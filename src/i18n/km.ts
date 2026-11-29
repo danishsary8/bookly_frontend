@@ -1060,6 +1060,13 @@ export const km: Translations = {
     yourAccount: "គណនីរបស់អ្នក",
     help: "ជំនួយ",
   },
+  install: {
+    title: "ដំឡើងកម្មវិធី Bookly",
+    body: "បន្ថែម Bookly ទៅអេក្រង់ដើម ឬកុំព្យូទ័ររបស់អ្នក។ វាបើកក្នុងផ្ទាំងផ្ទាល់ខ្លួន លឿន ហើយមិនចាំបាច់ចូល App Store ទេ។",
+    install: "ដំឡើង",
+    later: "ពេលក្រោយ",
+    close: "បិទ",
+  },
   shell: {
     preferences: "ភាសា រូបិយប័ណ្ណ និងរចនាប័ទ្ម",
     accountMenuFor: (name: string) => `ម៉ឺនុយគណនីសម្រាប់ ${name}`,

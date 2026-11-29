@@ -1054,6 +1054,13 @@ export const en = {
     yourAccount: "Your account",
     help: "Help",
   },
+  install: {
+    title: "Install the Bookly app",
+    body: "Add Bookly to your home screen or desktop. It opens in its own window, fast, with no app store and no download size to worry about.",
+    install: "Install",
+    later: "Not now",
+    close: "Close",
+  },
   shell: {
     preferences: "Language, currency and theme",
     accountMenuFor: (name: string) => `Account menu for ${name}`,

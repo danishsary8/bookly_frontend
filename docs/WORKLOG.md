@@ -1300,3 +1300,8 @@ component's own dependencies). Values still glide between periods. Rules: design
 
 ### 2026-11-27 — README redesign (main, at the owner's request)
 - README restyled for the portfolio: centred header with badges and link buttons, a six-card highlights grid, a screenshot gallery (shopping, checkout and KHQR, account, admin, five phone screens), the full feature list folded into a details block. New screenshots from the running app against the local API: catalogue, cart, checkout (payment step), account, admin reports, admin books, phone catalogue, phone account. Docs only.
+
+### 2026-11-29 — Installable web app (Android and desktop)
+- Bookly can now be installed from Chrome/Edge on Android and desktop: `public/manifest.webmanifest`, icons in `public/icons/` (from the favicon, plus a maskable one and an Apple touch icon), and `public/sw.js`, which caches nothing (every request still goes to the network) and only shows a short offline page when a navigation fails.
+- No install button. After 20 s on the shop a small popup (`InstallPrompt`, EN + KM) asks "Install the Bookly app" with Install / Not now. "Not now" hides it for 14 days. It never shows on admin, staff or checkout pages, or inside the installed app. iPhone Safari has no install event, so nothing shows there (customers can still use Share → Add to Home Screen).
+- Checks: lint, typecheck, 749 unit tests (3 new), build OK. Browser (preview build, 390 px): manifest served, service worker registered, popup shown after the delay, Install calls the browser's install dialog and closes the popup. The real Chrome install dialog was not run (headless can't show it).

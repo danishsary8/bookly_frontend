@@ -9,9 +9,11 @@ import { initMonitoring } from './lib/monitoring'
 import { syncReducedMotion } from './lib/reducedMotion'
 
 import { dismissSplash } from './lib/splash'
+import { registerServiceWorker } from './lib/installPrompt'
 
 initMonitoring()
 syncReducedMotion()
+registerServiceWorker()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
