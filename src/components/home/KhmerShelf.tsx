@@ -12,7 +12,9 @@ import { useT } from "@/i18n";
 export function KhmerShelf({ enabled = true }: { enabled?: boolean }) {
   const { dict } = useT();
   const t = dict.home;
-  const books = useQuery({ ...catalogQueries.books({ language: "Khmer", sort: "newest", per_page: 12 }), enabled });
+  // Earliest uploads first (owner 2026-12-01): the API sorts newest first, so take up to 100 and read them backwards.
+  const books = useQuery({ ...catalogQueries.books({ language: "Khmer", sort: "newest", per_page: 100 }), enabled });
+  const firstUploaded = books.data ? [...books.data.data].reverse().slice(0, 12) : undefined;
   if (books.isSuccess && books.data.data.length === 0) return null;
 
   return (
@@ -22,7 +24,7 @@ export function KhmerShelf({ enabled = true }: { enabled?: boolean }) {
         id="khmer-books"
         eyebrow={t.khmerBooksEyebrow}
         title="សៀវភៅខ្មែរ"
-        books={books.data?.data}
+        books={firstUploaded}
         loading={books.isPending}
         error={books.isError ? books.error : undefined}
         onRetry={() => books.refetch()}
