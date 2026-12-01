@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, BookHeart, BookOpen, BookX, Building2, CalendarClock, Check, Clock3, Eye, Globe, Heart, Plus, RotateCcw, Share2, ShoppingBag, Truck, Wallet } from "lucide-react";
+import { ArrowLeft, Bell, BookHeart, BookOpen, BookX, Building2, CalendarClock, Check, Clock3, Eye, Globe, Heart, Plus, RotateCcw, Share2, ShoppingBag, Truck, Wallet } from "lucide-react";
 import { Popover } from "radix-ui";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { catalogQueries } from "@/api/endpoints/catalog";
@@ -594,6 +594,23 @@ function SimilarBooks({ bookId, alreadyShown, othersLoading }: { bookId: number;
   );
 }
 
+/** A pill that goes back one page, or to the catalogue when the book was opened directly (no history in the app). */
+function BackButton() {
+  const navigate = useNavigate();
+  const { dict } = useT();
+  const back = () => ((window.history.state as { idx?: number } | null)?.idx ? navigate(-1) : navigate("/books"));
+  return (
+    <button
+      type="button"
+      onClick={back}
+      className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-border bg-card pl-3 pr-4 text-sm font-semibold text-foreground shadow-[0_1px_2px_rgb(20_32_122/0.06)] outline-none transition-[background-color,border-color,transform] duration-150 hover:border-foreground/25 hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] motion-reduce:transition-none"
+    >
+      <ArrowLeft className="size-4" aria-hidden="true" />
+      {dict.common.back}
+    </button>
+  );
+}
+
 export default function BookDetailPage() {
   const { id } = useParams();
   const bookId = Number(id);
@@ -708,6 +725,11 @@ export default function BookDetailPage() {
 
   return (
     <div className="book-detail-page container-shell pb-24 pt-5 sm:pt-7">
+      {/* Back to wherever the reader came from (owner 2026-12-01); straight links open the catalogue instead. */}
+      <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+      <BackButton />
+      {/* Phones: the breadcrumb shrinks to its own "Back to …" link, so only the Back button shows there. */}
+      <div className="hidden min-w-0 sm:block">
       <Breadcrumb
         items={[
           { label: b.home, to: "/" },
@@ -716,6 +738,8 @@ export default function BookDetailPage() {
           { label: shown?.title ?? b.book },
         ]}
       />
+      </div>
+      </div>
 
       {jsonLdData ? <JsonLd data={jsonLdData} /> : null}
 
