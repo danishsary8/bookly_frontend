@@ -109,6 +109,7 @@ export const en = {
     rights: "All rights reserved.",
   },
   home: {
+    khmerBooksLabel: "Khmer books", khmerBooksEyebrow: "Khmer books · Local writers", khmerBooksAll: "See all Khmer books",
     heroTitle: "Books delivered across Cambodia",
     heroSubtitle: "Browse classics, contemporary fiction, history, and literature. Cash on delivery in Phnom Penh and all provinces.",
     browseCatalogue: "Shop all books",

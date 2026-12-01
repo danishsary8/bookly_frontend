@@ -1390,3 +1390,14 @@ html { scroll-padding-bottom: var(--bottom-bar, 0px); }
     display: none;
   }
 }
+
+/* Home "សៀវភៅខ្មែរ" band (owner 2026-12-01): warm paper, and along the top a thin gold rule with a small lattice of
+   diamonds, a quiet nod to Khmer ornament. Dark mode keeps the same idea on the dark surface. */
+.khmer-band { background: color-mix(in srgb, var(--card) 55%, #F3E9D2); }
+.dark .khmer-band { background: color-mix(in srgb, var(--card) 85%, #3B332B); }
+.khmer-band-rule {
+  background:
+    linear-gradient(var(--gold), var(--gold)) top / 100% 2px no-repeat,
+    conic-gradient(from 45deg at 50% 50%, transparent 0 25%, color-mix(in srgb, var(--gold) 70%, transparent) 0 50%, transparent 0) 0 3px / 14px 8px repeat-x;
+  opacity: 0.85;
+}
