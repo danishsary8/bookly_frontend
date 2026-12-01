@@ -1,3 +1,4 @@
+import { KhmerShelf } from "@/components/home/KhmerShelf";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { QrCode, RotateCcw, Truck, Wallet } from "lucide-react";
@@ -114,6 +115,9 @@ export default function HomePage() {
           <section aria-labelledby="categories-title">
             <CategoryTiles categories={categories.data} loading={categories.isPending} headingId="categories-title" eyebrow={h.browse} title={h.byCategory} allHref="/books" allLabel={h.allBooks} />
           </section>
+        </AnimatedContent>
+        <AnimatedContent distance={32} duration={0.7} threshold={0.1}>
+          <KhmerShelf enabled={sectionsEnabled} />
         </AnimatedContent>
         <AnimatedContent distance={32} duration={0.7} threshold={0.1}>
           <BookShelf
