@@ -123,13 +123,14 @@ export function BookCard({ book, instanceKey, saved = false, adding = false, onA
             aria-busy={adding || undefined}
             aria-label={dict.cards.addToCart(title)}
             className={cn(
-              "absolute bottom-2 right-2 inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-3.5 text-sm font-semibold text-primary-foreground shadow-md transition-[opacity,translate,filter] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-80",
-              "translate-y-1 group-hover:translate-y-0 group-focus-within:translate-y-0 [@media(hover:none)]:translate-y-0 [@media(hover:none)]:size-11 [@media(hover:none)]:px-0",
+              // A quiet white pill like the heart button (owner 2026-12-01): hover only warms the fill and lifts it a little.
+              "absolute bottom-2 right-2 inline-flex h-11 items-center justify-center gap-2 rounded-full bg-card/95 pl-3.5 pr-4 text-sm font-semibold text-foreground shadow-[0_2px_10px_-2px_rgb(20_32_122/0.25)] ring-1 ring-black/5 backdrop-blur-sm transition-[opacity,translate,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-[color-mix(in_srgb,var(--card)_88%,var(--primary))] hover:shadow-[0_6px_16px_-4px_rgb(20_32_122/0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-80 motion-reduce:transition-none motion-reduce:hover:translate-y-0 dark:ring-white/10",
+              "translate-y-1 group-hover:translate-y-0 group-focus-within:translate-y-0 [@media(hover:none)]:translate-y-0",
               adding ? "opacity-100" : reveal,
             )}
           >
-            {adding ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <ShoppingBag className="size-4" aria-hidden="true" />}
-            <span className="[@media(hover:none)]:hidden" aria-hidden="true">{dict.cards.add}</span>
+            {adding ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <ShoppingBag className="size-[18px]" aria-hidden="true" />}
+            <span aria-hidden="true">{dict.cards.add}</span>
           </button>
         ) : null}
       </div>
