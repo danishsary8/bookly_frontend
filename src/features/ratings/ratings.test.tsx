@@ -48,10 +48,27 @@ it("does not show another customer's cached comment after switching accounts", a
   signIn(1);
   const own = vi.spyOn(ratingsApi, "own").mockResolvedValue({ id: 1, stars: 4, comment: "Private delivery detail", can_edit: true });
   renderWithProviders(<OrderRatingForm orderId={7} />);
-  await screen.findByDisplayValue("Private delivery detail");
+  // A saved rating shows as the confirmation card (owner 2026-12-01).
+  await screen.findByText(/Private delivery detail/);
   own.mockResolvedValue(null);
   act(() => signIn(2));
-  expect(screen.queryByDisplayValue("Private delivery detail")).not.toBeInTheDocument();
+  expect(screen.queryByText(/Private delivery detail/)).not.toBeInTheDocument();
   await screen.findByRole("button", { name: "Save rating" });
   expect(screen.getByLabelText("Comment (optional)")).toHaveValue("");
+});
+
+it("shows a thank-you card after saving, with Edit to change it", async () => {
+  signIn(1);
+  vi.spyOn(ratingsApi, "own").mockResolvedValue(null);
+  const save = vi.spyOn(ratingsApi, "save").mockResolvedValue({ id: 3, stars: 5, comment: "Good service", can_edit: true } as never);
+  renderWithProviders(<OrderRatingForm orderId={7} />);
+  await screen.findByRole("button", { name: "Save rating" });
+  await userEvent.click(screen.getByRole("radio", { name: /5/ }));
+  await userEvent.type(screen.getByLabelText("Comment (optional)"), "Good service");
+  await userEvent.click(screen.getByRole("button", { name: "Save rating" }));
+  expect(await screen.findByRole("heading", { name: "Thanks for rating your order!" })).toBeInTheDocument();
+  expect(screen.getByLabelText("You rated this order 5 out of 5")).toBeInTheDocument();
+  expect(save).toHaveBeenCalled();
+  await userEvent.click(screen.getByRole("button", { name: /Edit rating/ }));
+  expect(screen.getByRole("button", { name: "Save rating" })).toBeInTheDocument();
 });
