@@ -10,7 +10,7 @@ import { noAxeViolations } from "./axe";
  */
 
 const API = process.env.E2E_API_URL ?? "http://localhost:8000/api/v1";
-const CUSTOMER = { email: process.env.E2E_CUSTOMER_EMAIL ?? "demo@bookly.test", password: process.env.E2E_CUSTOMER_PASSWORD ?? "Password123!" };
+const CUSTOMER = { email: process.env.E2E_CUSTOMER_EMAIL ?? "sokha@bookly.test", password: process.env.E2E_CUSTOMER_PASSWORD ?? "Password123!" };
 const STAFF = { email: process.env.E2E_STAFF_EMAIL ?? "admin@bookly.test", password: process.env.E2E_STAFF_PASSWORD, secret: process.env.E2E_STAFF_TOTP_SECRET };
 
 

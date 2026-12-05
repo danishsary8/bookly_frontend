@@ -13,7 +13,7 @@ import { noAxeViolations } from "./axe";
 const API = process.env.E2E_API_URL ?? "http://localhost:8000/api/v1";
 const MAIL_LOG = process.env.E2E_MAIL_LOG;
 const STAFF_SESSION = process.env.E2E_STAFF_SESSION;
-const CUSTOMER = { email: process.env.E2E_CUSTOMER_EMAIL ?? "demo@bookly.test", password: process.env.E2E_CUSTOMER_PASSWORD ?? "Password123!" };
+const CUSTOMER = { email: process.env.E2E_CUSTOMER_EMAIL ?? "sokha@bookly.test", password: process.env.E2E_CUSTOMER_PASSWORD ?? "Password123!" };
 const json = { Accept: "application/json" };
 
 // Reduced motion: headings fade in with JavaScript motion, which axe would catch half-visible.

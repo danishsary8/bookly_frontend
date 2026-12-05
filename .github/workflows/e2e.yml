@@ -145,6 +145,8 @@ jobs:
           E2E_API_URL: http://127.0.0.1:8000/api/v1
           E2E_MAIL_LOG: ${{ github.workspace }}/backend/storage/logs/laravel.log
           E2E_STAFF_EMAIL: admin@bookly.test
+          # A regular seeded shopper: the shared demo account may not place, cancel or return orders.
+          E2E_CUSTOMER_EMAIL: sokha@bookly.test
           E2E_STAFF_PASSWORD: ${{ env.E2E_STAFF_PASSWORD }}
           E2E_STAFF_TOTP_SECRET: ${{ env.E2E_STAFF_TOTP_SECRET }}
 

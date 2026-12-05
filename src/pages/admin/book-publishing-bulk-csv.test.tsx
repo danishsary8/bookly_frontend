@@ -92,7 +92,7 @@ const scheduledBook: StaffBook = {
   id: 102,
   title: "Future Chronicles",
   status: "scheduled",
-  publish_at: "2026-12-01T10:00:00Z",
+  publish_at: "2099-12-01T10:00:00Z",
 };
 
 const draftBook: StaffBook = {

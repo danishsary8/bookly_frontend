@@ -9,12 +9,12 @@ test.beforeEach(async ({ context }) => {
 /*
  * WCAG 2.1 A/AA checks with axe in light and dark, desktop and phone: every public page, and (when sessions are
  * given) the customer account and the staff area. Signed-in pages need the API: the customer signs in through it
- * (E2E_CUSTOMER_EMAIL / E2E_CUSTOMER_PASSWORD, demo data by default) and staff use E2E_STAFF_SESSION.
+ * (E2E_CUSTOMER_EMAIL / E2E_CUSTOMER_PASSWORD, the seeded shopper sokha@bookly.test by default) and staff use E2E_STAFF_SESSION.
  */
 
 const API = process.env.E2E_API_URL ?? "http://localhost:8000/api/v1";
 const STAFF_SESSION = process.env.E2E_STAFF_SESSION;
-const CUSTOMER = { email: process.env.E2E_CUSTOMER_EMAIL ?? "demo@bookly.test", password: process.env.E2E_CUSTOMER_PASSWORD ?? "Password123!" };
+const CUSTOMER = { email: process.env.E2E_CUSTOMER_EMAIL ?? "sokha@bookly.test", password: process.env.E2E_CUSTOMER_PASSWORD ?? "Password123!" };
 
 const PAGES = [
   "/", "/books", "/books/1", "/authors", "/authors/1", "/series", "/search?q=holmes", "/cart", "/login", "/register", "/forgot-password",
