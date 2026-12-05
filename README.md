@@ -33,6 +33,30 @@ and run the whole shop from a real back office.
 
 <br />
 
+## 👤 About this project
+
+I'm **Danish Sary**, a software development student aiming to become an API developer. I built Bookly end to end
+on my own: the shop website (this repo) and its [Laravel API](https://github.com/danishsary8/bookly_backend_v2),
+from the database design to the design system, payments, tests and deployment.
+
+**How I worked.** I used AI coding assistants for parts of the implementation, the way many teams do today. I set the
+product goals and the design, reviewed every change, and checked it with the tests and in a real browser before it
+went live. I can walk through any part of the code and explain why it works the way it does.
+
+**Problems I solved along the way**
+- **A 3D bookshelf that stays smooth:** one animation loop moves 30 book spines on the GPU, with no re-renders per frame,
+  and it respects "reduce motion".
+- **Bulk price changes you can trust:** admins preview every format's old and new price and margin before saving,
+  ebooks are left out of cost changes, and one click undoes the whole change.
+- **"Any 5 books for $20" bundles:** the cart groups the dearest books first so the customer always gets the best
+  saving, and a bundle never makes a book cost more.
+- **Filters that don't lose each other:** quick changes to several filters used to undo each other; the list now
+  builds each change from the latest state, and "← Books" brings you back to the same filtered list.
+- **Mobile first:** every customer page is checked on small phones for overflow, and a sticky toolbar bug that jumped
+  over content on scroll was traced and fixed.
+
+<br />
+
 ## ✨ Highlights
 
 <table>
