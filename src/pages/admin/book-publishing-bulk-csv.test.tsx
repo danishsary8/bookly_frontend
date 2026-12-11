@@ -108,9 +108,13 @@ describe("Book Publishing, Bulk Actions and CSV Import/Export", () => {
     clearSession("staff");
     dismissToast();
     vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it("displays status badges and filter radio options on books page", async () => {
+    // Freeze "now" before the scheduled book's publish_at, so the test never goes stale.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-15T00:00:00Z"));
     signIn(admin);
     vi.spyOn(staffApi, "books").mockResolvedValue(
       page([liveBook, scheduledBook, draftBook]),
