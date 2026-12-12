@@ -280,15 +280,18 @@ function Purchase({ book }: { book: BookDetail }) {
 
   const activeAlert = alerts.data?.find((a) => a.book_variant_id === variant?.id && !a.notified_at);
 
+  // Only an ebook has a reader; asking for any other book is a guaranteed 404.
+  const hasEbook = variants.some((v) => v.format === "ebook");
+
   const readerInfo = useQuery({
     ...ebookQueries.meta(book.id!),
-    enabled: Boolean(session?.token && book.id),
+    enabled: Boolean(session?.token && book.id && hasEbook),
     retry: false,
   });
 
   const previewInfo = useQuery({
     ...ebookQueries.previewMeta(book.id!),
-    enabled: Boolean(book.id),
+    enabled: Boolean(book.id && hasEbook),
     retry: false,
   });
 
