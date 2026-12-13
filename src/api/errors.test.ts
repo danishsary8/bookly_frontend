@@ -1,5 +1,6 @@
 import { AxiosError, AxiosHeaders, type AxiosResponse } from "axios";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { setLanguage } from "@/i18n";
 import { ApiError, errorMessage } from "./errors";
 
 const httpError = (status: number, data: unknown, headers: Record<string, string> = {}) => {
@@ -65,5 +66,18 @@ describe("ApiError.from", () => {
     expect(ApiError.from(httpError(404, { message: "No query results" })).message).toBe("We couldn't find that.");
     expect(ApiError.from(httpError(409, { message: "Already reviewed" })).kind).toBe("conflict");
     expect(ApiError.from(httpError(405, { message: "Method not allowed" })).kind).toBe("unexpected");
+  });
+});
+
+describe("ApiError messages in Khmer", () => {
+  afterEach(() => setLanguage("en"));
+
+  it("uses the shopper's language for the messages the app writes itself", () => {
+    setLanguage("km");
+    expect(ApiError.from(httpError(404, { message: "No query results" })).message).toBe("រកមិនឃើញទេ។");
+    expect(ApiError.from(httpError(500, {})).message).toBe("មានបញ្ហានៅខាងយើង។ សូមព្យាយាមម្តងទៀតបន្តិចទៀត។");
+    expect(ApiError.from(new AxiosError("Network Error", "ERR_NETWORK")).message).toBe("មិនអាចភ្ជាប់ទៅម៉ាស៊ីនមេ Bookly បានទេ។ សូមពិនិត្យការតភ្ជាប់របស់អ្នក ហើយព្យាយាមម្តងទៀត។");
+    expect(ApiError.from(httpError(429, {}, { "retry-after": "900" })).message).toBe("ព្យាយាមច្រើនដងពេក។ សូមរង់ចាំ 15 នាទី ហើយព្យាយាមម្តងទៀត។");
+    expect(ApiError.from(httpError(429, {})).message).toBe("ព្យាយាមច្រើនដងពេក។ សូមរង់ចាំបន្តិច ហើយព្យាយាមម្តងទៀត។");
   });
 });

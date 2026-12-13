@@ -7,6 +7,15 @@ import { credit } from "./credit-km";
 
 /** Khmer translations for Bookly storefront. */
 export const km: Translations = {
+  apiErrors: {
+    server: "មានបញ្ហានៅខាងយើង។ សូមព្យាយាមម្តងទៀតបន្តិចទៀត។",
+    network: "មិនអាចភ្ជាប់ទៅម៉ាស៊ីនមេ Bookly បានទេ។ សូមពិនិត្យការតភ្ជាប់របស់អ្នក ហើយព្យាយាមម្តងទៀត។",
+    notFound: "រកមិនឃើញទេ។",
+    tooManyWait: (wait) => `ព្យាយាមច្រើនដងពេក។ សូមរង់ចាំ ${wait} ហើយព្យាយាមម្តងទៀត។`,
+    tooMany: "ព្យាយាមច្រើនដងពេក។ សូមរង់ចាំបន្តិច ហើយព្យាយាមម្តងទៀត។",
+    seconds: (n) => `${n} វិនាទី`,
+    minutes: (n) => `${n} នាទី`,
+  },
   accountUi: {
     personalDetails: "ព័ត៌មានផ្ទាល់ខ្លួន",
     preferences: "ចំណូលចិត្តរបស់អ្នក",

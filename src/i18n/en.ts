@@ -3,6 +3,15 @@ import { support } from "./support-en";
 import { assistant } from "./assistant-en";
 import { credit } from "./credit-en";
 export const en = {
+  apiErrors: {
+    server: "Something went wrong on our side. Please try again in a moment.",
+    network: "Can't reach the Bookly server. Check your connection and try again.",
+    notFound: "We couldn't find that.",
+    tooManyWait: (wait: string) => `Too many attempts. Please wait ${wait} and try again.`,
+    tooMany: "Too many attempts. Please wait a moment and try again.",
+    seconds: (n: number) => `${n} ${n === 1 ? "second" : "seconds"}`,
+    minutes: (n: number) => `${n} minutes`,
+  },
   accountUi: {
     personalDetails: "Personal details",
     preferences: "Your preferences",
