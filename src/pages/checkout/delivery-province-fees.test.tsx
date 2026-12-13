@@ -8,6 +8,7 @@ import { setSession } from "@/api/session";
 import type { Address, Cart, CheckoutPreview, Customer, Order } from "@/api/types";
 import { FreeShippingBar } from "@/components/cart/FreeShippingBar";
 import { CAMBODIA_PROVINCES, findProvince } from "@/lib/provinces";
+import { setLanguage } from "@/i18n";
 import { renderWithProviders } from "@/test/render";
 import CheckoutPage from "./CheckoutPage";
 import OrderConfirmationPage from "./OrderConfirmationPage";
@@ -115,6 +116,55 @@ describe("CheckoutPage with free delivery and estimated dates", () => {
 
     expect(await screen.findByText("Delivering to Phnom Penh")).toBeInTheDocument();
     expect(screen.getByText(/Est\. delivery: 1 working day \(Sat, 17 Oct – Mon, 19 Oct\)/)).toBeInTheDocument();
+  });
+});
+
+describe("CheckoutPage province name in Khmer", () => {
+  it("names the delivery province in Khmer", async () => {
+    setLanguage("km");
+    try {
+      setSession("customer", { token: "t", expiresAt: null, user: customer });
+      vi.spyOn(cartApi, "cart").mockResolvedValue(cart);
+      vi.spyOn(accountApi, "addresses").mockResolvedValue([home]);
+      vi.spyOn(accountApi, "wishlist").mockResolvedValue({ data: [], meta: { current_page: 1, last_page: 1, per_page: 100, total: 0 } } as never);
+      vi.spyOn(cartApi, "preview").mockResolvedValue({
+        subtotal: amount("20.00"),
+        discount: amount("0.00"),
+        shipping_fee: amount("3.00"),
+        tax: amount("0.00"),
+        total: amount("23.00"),
+        coupon_code: null,
+        requires_shipping: true,
+        delivery_area: "provinces",
+        can_checkout: true,
+        is_free_shipping: false,
+        free_shipping_threshold: amount("50.00"),
+        amount_needed_for_free_shipping: amount("30.00"),
+        province_code: "siem_reap",
+        province_name: "Siem Reap",
+        estimated_delivery: {
+          days_min: 2,
+          days_max: 3,
+          delivery_time_en: "2 to 3 working days",
+          delivery_time_km: "២ ទៅ ៣ ថ្ងៃធ្វើការ",
+          earliest_date: "2026-12-15",
+          latest_date: "2026-12-16",
+          formatted: "2 to 3 working days (Tue, 15 Dec – Wed, 16 Dec)",
+        },
+      });
+
+      renderWithProviders(
+        <Routes>
+          <Route path="/checkout" element={<CheckoutPage />} />
+        </Routes>,
+        { route: "/checkout" },
+      );
+
+      expect(await screen.findByText(/សៀមរាប/)).toBeInTheDocument();
+      expect(screen.queryByText(/Siem Reap/)).not.toBeInTheDocument();
+    } finally {
+      setLanguage("en");
+    }
   });
 });
 

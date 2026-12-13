@@ -36,6 +36,7 @@ import { offerLineText } from "@/features/offers/offerLineText";
 import { percentLabel } from "@/features/offers/percent";
 import { PromoReminder } from "@/features/promotions/PromoReminder";
 import { shopFeaturesQuery } from "@/api/endpoints/credit";
+import { provinceLabel } from "@/lib/provinces";
 
 /*
  * /checkout (verified customers): 3 focused steps on the warm paper:
@@ -116,7 +117,7 @@ function Row({ label, amount, className, negative }: { label: ReactNode; amount:
 }
 
 export default function CheckoutPage() {
-  const { dict } = useT();
+  const { dict, lang } = useT();
   const k = dict.checkoutPage;
   useDocumentTitle(dict.checkout.title);
   const navigate = useNavigate();
@@ -403,7 +404,7 @@ export default function CheckoutPage() {
                       </span>
                       <div className="min-w-0">
                         <p className="font-semibold text-foreground">
-                          {data.province_name ? dict.shopping.deliveringTo(data.province_name) : k.delivery}
+                          {data.province_name ? dict.shopping.deliveringTo(provinceLabel(data.province_code ?? data.province_name, data.province_name, lang)) : k.delivery}
                         </p>
                         <p className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                           <CalendarClock className="size-3.5 shrink-0 text-success" aria-hidden="true" />

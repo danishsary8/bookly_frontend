@@ -46,3 +46,9 @@ export function findProvince(nameOrCode: string | null | undefined): ProvinceOpt
       p.nameKm.replace(/[\s\-_.]+/g, "") === clean,
   );
 }
+
+// The API names the province in English only; show the Khmer name from this list when Khmer is chosen.
+export function provinceLabel(codeOrName: string | null | undefined, fallback: string, lang: "en" | "km"): string {
+  if (lang !== "km") return fallback;
+  return findProvince(codeOrName)?.nameKm ?? findProvince(fallback)?.nameKm ?? fallback;
+}
