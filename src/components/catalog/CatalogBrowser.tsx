@@ -4,12 +4,29 @@ import { useSearchParams } from "react-router-dom";
 import type { BookFilters } from "@/api/endpoints/catalog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Drawer, DrawerBody, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
+import {
+  Drawer,
+  DrawerBody,
+  DrawerContent,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@/components/ui/drawer";
 import { ErrorState } from "@/components/ui/error-state";
 import { Pagination } from "@/components/ui/pagination";
 import useSkeletonVisible from "@/hooks/useSkeletonVisible";
 import { useScrollMemory } from "@/hooks/useScrollMemory";
-import { activeFilterCount, clearFilters, effectiveSort, isbnDigits, parseBookFilters, toSearchParams, withFilter } from "@/lib/catalog";
+import {
+  activeFilterCount,
+  clearFilters,
+  effectiveSort,
+  isbnDigits,
+  parseBookFilters,
+  toSearchParams,
+  withFilter,
+  SEARCH_MAX_LENGTH,
+} from "@/lib/catalog";
 import { rangeText, useT } from "@/i18n";
 import { ActiveFilters } from "./ActiveFilters";
 import { useFilterChips } from "./filterChips";
@@ -38,7 +55,15 @@ type Props = {
   searchBox?: boolean;
 };
 
-function SearchWithin({ filters, onApply, idPrefix }: { filters: BookFilters; onApply: (q: string | undefined) => void; idPrefix: string }) {
+function SearchWithin({
+  filters,
+  onApply,
+  idPrefix,
+}: {
+  filters: BookFilters;
+  onApply: (q: string | undefined) => void;
+  idPrefix: string;
+}) {
   const { dict } = useT();
   const [term, setTerm] = useState(filters.q ?? "");
   const [termFor, setTermFor] = useState(filters.q);
@@ -53,14 +78,23 @@ function SearchWithin({ filters, onApply, idPrefix }: { filters: BookFilters; on
   };
   const id = `${idPrefix}-catalog-search`;
   return (
-    <form role="search" aria-label={dict.browse.searchWithinLabel} onSubmit={submit} className="relative">
+    <form
+      role="search"
+      aria-label={dict.browse.searchWithinLabel}
+      onSubmit={submit}
+      className="relative"
+    >
       <label htmlFor={id} className="sr-only">
         {dict.browse.searchWithinLabel}
       </label>
-      <Search className="pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+      <Search
+        className="pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-muted-foreground"
+        aria-hidden="true"
+      />
       <input
         id={id}
         type="search"
+        maxLength={SEARCH_MAX_LENGTH}
         enterKeyHint="search"
         value={term}
         onChange={(e) => setTerm(e.target.value)}
@@ -71,7 +105,11 @@ function SearchWithin({ filters, onApply, idPrefix }: { filters: BookFilters; on
   );
 }
 
-export function CatalogBrowser({ locked = {}, noun: nounFor, searchBox = true }: Props) {
+export function CatalogBrowser({
+  locked = {},
+  noun: nounFor,
+  searchBox = true,
+}: Props) {
   const { dict } = useT();
   const t = dict.browse;
   const noun = nounFor ?? dict.nouns.book;
@@ -85,7 +123,8 @@ export function CatalogBrowser({ locked = {}, noun: nounFor, searchBox = true }:
 
   const apply = (next: BookFilters) => {
     const own = { ...next };
-    for (const key of Object.keys(locked) as (keyof BookFilters)[]) delete own[key];
+    for (const key of Object.keys(locked) as (keyof BookFilters)[])
+      delete own[key];
     setSearchParams(toSearchParams(own));
   };
   const clearAll = () => apply({ ...clearFilters(filters), ...locked });
@@ -95,10 +134,13 @@ export function CatalogBrowser({ locked = {}, noun: nounFor, searchBox = true }:
   const meta = query.data?.meta;
   const total = meta?.total ?? 0;
   const lastPage = meta?.last_page ?? 1;
-  const hrefFor = (page: number) => `?${toSearchParams(withFilter(urlFilters, "page", page)).toString()}`;
+  const hrefFor = (page: number) =>
+    `?${toSearchParams(withFilter(urlFilters, "page", page)).toString()}`;
 
   // A page number past the end (an old link, or fewer results now) → show the last page instead.
-  const pageTooFar = Boolean(meta && urlFilters.page && urlFilters.page > lastPage);
+  const pageTooFar = Boolean(
+    meta && urlFilters.page && urlFilters.page > lastPage,
+  );
   useEffect(() => {
     if (!pageTooFar) return;
     setSearchParams(
@@ -119,13 +161,31 @@ export function CatalogBrowser({ locked = {}, noun: nounFor, searchBox = true }:
   const facets = query.data?.facets;
   const panel = (prefix: string) => (
     <div className="grid gap-5">
-      {searchBox ? <SearchWithin filters={filters} idPrefix={prefix} onApply={(q) => apply(withFilter(filters, "q", q))} /> : null}
-      <CatalogFilters filters={filters} onChange={apply} locked={locked} idPrefix={prefix} facets={facets} hideCategories={categoryChips} hideAudience={audienceChips} />
+      {searchBox ? (
+        <SearchWithin
+          filters={filters}
+          idPrefix={prefix}
+          onApply={(q) => apply(withFilter(filters, "q", q))}
+        />
+      ) : null}
+      <CatalogFilters
+        filters={filters}
+        onChange={apply}
+        locked={locked}
+        idPrefix={prefix}
+        facets={facets}
+        hideCategories={categoryChips}
+        hideAudience={audienceChips}
+      />
     </div>
   );
   const countBadge =
     count > 0 ? (
-      <Badge tone="info" shape="solid" className="h-5 px-1.5 font-sans tracking-normal">
+      <Badge
+        tone="info"
+        shape="solid"
+        className="h-5 px-1.5 font-sans tracking-normal"
+      >
         {count}
       </Badge>
     ) : null;
@@ -145,7 +205,10 @@ export function CatalogBrowser({ locked = {}, noun: nounFor, searchBox = true }:
         </div>
       </aside>
 
-      <section aria-labelledby="catalogue-results-heading" className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4 short:gap-3">
+      <section
+        aria-labelledby="catalogue-results-heading"
+        className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4 short:gap-3"
+      >
         <h2 id="catalogue-results-heading" className="sr-only">
           {dict.catalogue.results}
         </h2>
@@ -165,32 +228,65 @@ export function CatalogBrowser({ locked = {}, noun: nounFor, searchBox = true }:
               </DrawerHeader>
               <DrawerBody>{panel("sheet")}</DrawerBody>
               <DrawerFooter className="grid grid-cols-2 gap-3">
-                <Button variant="outline" onClick={clearAll} disabled={count === 0}>
+                <Button
+                  variant="outline"
+                  onClick={clearAll}
+                  disabled={count === 0}
+                >
                   {t.clearAll}
                 </Button>
-                <Button onClick={() => setSheetOpen(false)}>{meta ? t.showN(total, noun(total)) : t.showResults}</Button>
+                <Button onClick={() => setSheetOpen(false)}>
+                  {meta ? t.showN(total, noun(total)) : t.showResults}
+                </Button>
               </DrawerFooter>
             </DrawerContent>
           </Drawer>
           {/* One live region for the count: the full "Showing 1–24 of 53 books", shortened to "53 books" on phones. */}
-          <p className="min-w-0 flex-1 text-[15px] text-muted-foreground max-sm:shrink-0 max-sm:whitespace-nowrap sm:truncate" role="status" aria-live="polite">
+          <p
+            className="min-w-0 flex-1 text-[15px] text-muted-foreground max-sm:shrink-0 max-sm:whitespace-nowrap sm:truncate"
+            role="status"
+            aria-live="polite"
+          >
             {meta ? (
               <>
                 <span className="sm:hidden" aria-hidden="true">
                   {dict.catalogue.countShort(total, noun(total))}
                 </span>
-                <span className="max-sm:sr-only">{rangeText(dict, meta.from, meta.to, total, noun(total))}</span>
+                <span className="max-sm:sr-only">
+                  {rangeText(dict, meta.from, meta.to, total, noun(total))}
+                </span>
               </>
             ) : (
               " "
             )}
           </p>
-          <SortSelect value={effectiveSort(filters)} searching={Boolean(filters.q)} onChange={(sort) => apply(withFilter(filters, "sort", sort))} className="ml-auto min-w-0 max-sm:flex-1 max-sm:justify-end" />
+          <SortSelect
+            value={effectiveSort(filters)}
+            searching={Boolean(filters.q)}
+            onChange={(sort) => apply(withFilter(filters, "sort", sort))}
+            className="ml-auto min-w-0 max-sm:flex-1 max-sm:justify-end"
+          />
         </div>
 
-        {categoryChips ? <CategoryChips filters={filters} onChange={apply} counts={filters.category_id === undefined ? facets?.categories : undefined} /> : null}
-        {audienceChips ? <QuickFacets filters={filters} facets={facets} onChange={apply} /> : null}
-        {filters.q ? <SearchNotices q={filters.q} typoTolerant={Boolean(query.data?.search?.typo_tolerant)} books={query.data?.data ?? []} /> : null}
+        {categoryChips ? (
+          <CategoryChips
+            filters={filters}
+            onChange={apply}
+            counts={
+              filters.category_id === undefined ? facets?.categories : undefined
+            }
+          />
+        ) : null}
+        {audienceChips ? (
+          <QuickFacets filters={filters} facets={facets} onChange={apply} />
+        ) : null}
+        {filters.q ? (
+          <SearchNotices
+            q={filters.q}
+            typoTolerant={Boolean(query.data?.search?.typo_tolerant)}
+            books={query.data?.data ?? []}
+          />
+        ) : null}
         <ActiveFilters filters={filters} onChange={apply} locked={locked} />
 
         {query.isError && !query.data ? (
@@ -205,8 +301,18 @@ export function CatalogBrowser({ locked = {}, noun: nounFor, searchBox = true }:
             empty={
               query.isPending ? null : (
                 <NoResults
-                  title={filters.q ? t.noMatchQuery(filters.q) : t.noMatchFilters}
-                  lead={isbn ? dict.catalogue.isbnNone : filterChips.length > 0 ? dict.catalogue.noMatchFiltersLead : filters.q ? dict.pages.noMatchLead : t.noMatchLead}
+                  title={
+                    filters.q ? t.noMatchQuery(filters.q) : t.noMatchFilters
+                  }
+                  lead={
+                    isbn
+                      ? dict.catalogue.isbnNone
+                      : filterChips.length > 0
+                        ? dict.catalogue.noMatchFiltersLead
+                        : filters.q
+                          ? dict.pages.noMatchLead
+                          : t.noMatchLead
+                  }
                   suggestions={filterChips}
                   onClearAll={clearAll}
                 />
@@ -215,7 +321,12 @@ export function CatalogBrowser({ locked = {}, noun: nounFor, searchBox = true }:
           />
         )}
 
-        <Pagination page={meta?.current_page ?? 1} lastPage={lastPage} hrefFor={hrefFor} className="mt-6" />
+        <Pagination
+          page={meta?.current_page ?? 1}
+          lastPage={lastPage}
+          hrefFor={hrefFor}
+          className="mt-6"
+        />
       </section>
     </div>
   );

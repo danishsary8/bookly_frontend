@@ -16,7 +16,8 @@ export const FORMATS: { value: NonNullable<BookFormat>; label: string }[] = [
 ];
 
 export const formatLabel = (format: string | null | undefined) =>
-  FORMATS.find((f) => f.value === format)?.label ?? (format ? format[0].toUpperCase() + format.slice(1) : "");
+  FORMATS.find((f) => f.value === format)?.label ??
+  (format ? format[0].toUpperCase() + format.slice(1) : "");
 
 export const LANGUAGES = ["English", "Khmer"] as const;
 
@@ -63,15 +64,23 @@ const price = (value: string | null) => {
   return Number(value);
 };
 
+/** The longest search the API accepts (`q` max:200); longer ones get a 422. */
+export const SEARCH_MAX_LENGTH = 200;
+
+/** A search term as the API takes it: trimmed and no longer than it accepts. */
+export const searchTerm = (value: string | null | undefined): string =>
+  (value ?? "").trim().slice(0, SEARCH_MAX_LENGTH).trim();
+
 /** Reads filters from the URL, dropping anything malformed instead of sending it to the API. */
 export function parseBookFilters(params: URLSearchParams): BookFilters {
   const sort = params.get("sort");
   const format = params.get("format");
   const language = params.get("language");
-  const q = params.get("q")?.trim();
+  const q = searchTerm(params.get("q"));
   let min = price(params.get("min_price"));
   let max = price(params.get("max_price"));
-  if (min !== undefined && max !== undefined && max < min) [min, max] = [max, min];
+  if (min !== undefined && max !== undefined && max < min)
+    [min, max] = [max, min];
 
   return {
     q: q || undefined,
@@ -79,7 +88,9 @@ export function parseBookFilters(params: URLSearchParams): BookFilters {
     author_id: positiveInt(params.get("author_id")),
     series_id: positiveInt(params.get("series_id")),
     publisher_id: positiveInt(params.get("publisher_id")),
-    format: FORMATS.some((f) => f.value === format) ? (format as BookFilters["format"]) : undefined,
+    format: FORMATS.some((f) => f.value === format)
+      ? (format as BookFilters["format"])
+      : undefined,
     language: language && language.length <= 50 ? language : undefined,
     min_price: min,
     max_price: max,
@@ -94,14 +105,38 @@ export function parseBookFilters(params: URLSearchParams): BookFilters {
   };
 }
 
-const ORDER: (keyof BookFilters)[] = ["q", "category_id", "author_id", "series_id", "publisher_id", "format", "language", "age", "school_grade", "level", "min_price", "max_price", "in_stock", "has_ebook", "coming_soon", "sort", "page"];
+const ORDER: (keyof BookFilters)[] = [
+  "q",
+  "category_id",
+  "author_id",
+  "series_id",
+  "publisher_id",
+  "format",
+  "language",
+  "age",
+  "school_grade",
+  "level",
+  "min_price",
+  "max_price",
+  "in_stock",
+  "has_ebook",
+  "coming_soon",
+  "sort",
+  "page",
+];
 
 /** Writes filters back as a stable, minimal query string (no empty values, page 1 omitted). */
 export function toSearchParams(filters: BookFilters): URLSearchParams {
   const params = new URLSearchParams();
   for (const key of ORDER) {
     const value = filters[key];
-    if (value === undefined || value === null || value === "" || value === false) continue;
+    if (
+      value === undefined ||
+      value === null ||
+      value === "" ||
+      value === false
+    )
+      continue;
     if (key === "page" && value === 1) continue;
     params.set(key, value === true ? "1" : String(value));
   }
@@ -110,19 +145,44 @@ export function toSearchParams(filters: BookFilters): URLSearchParams {
 
 /** A sort's name in the shop's language (the newer sorts live under catalogFilters). */
 export function sortLabel(dict: Translations, sort: BookSort): string {
-  return sort === "best_selling" || sort === "most_reviewed" || sort === "release_soon" ? dict.catalogFilters.sorts[sort] : dict.browse.sorts[sort];
+  return sort === "best_selling" ||
+    sort === "most_reviewed" ||
+    sort === "release_soon"
+    ? dict.catalogFilters.sorts[sort]
+    : dict.browse.sorts[sort];
 }
 
 /** The sort the API applies when none is chosen: relevance for a search, newest otherwise. */
-export const effectiveSort = (filters: BookFilters): BookSort => filters.sort ?? (filters.q ? "relevance" : "newest");
+export const effectiveSort = (filters: BookFilters): BookSort =>
+  filters.sort ?? (filters.q ? "relevance" : "newest");
 
 /** Filters a visitor can clear (search text, sort and page are not "filters"). */
-const FILTER_KEYS = ["category_id", "author_id", "series_id", "publisher_id", "format", "language", "age", "school_grade", "level", "min_price", "max_price", "in_stock", "has_ebook", "coming_soon"] as const;
+const FILTER_KEYS = [
+  "category_id",
+  "author_id",
+  "series_id",
+  "publisher_id",
+  "format",
+  "language",
+  "age",
+  "school_grade",
+  "level",
+  "min_price",
+  "max_price",
+  "in_stock",
+  "has_ebook",
+  "coming_soon",
+] as const;
 
-export const activeFilterCount = (filters: BookFilters) => FILTER_KEYS.filter((key) => filters[key] !== undefined).length;
+export const activeFilterCount = (filters: BookFilters) =>
+  FILTER_KEYS.filter((key) => filters[key] !== undefined).length;
 
 /** Sets or clears one filter; any filter change goes back to page 1. */
-export function withFilter<K extends keyof BookFilters>(filters: BookFilters, key: K, value: BookFilters[K] | undefined): BookFilters {
+export function withFilter<K extends keyof BookFilters>(
+  filters: BookFilters,
+  key: K,
+  value: BookFilters[K] | undefined,
+): BookFilters {
   const next = { ...filters, [key]: value };
   if (key !== "page") delete next.page;
   return next;
@@ -137,13 +197,17 @@ export function clearFilters(filters: BookFilters): BookFilters {
  * removable chip so the visitor can see why the order looks the way it does.
  */
 export const customSort = (filters: BookFilters): BookSort | undefined =>
-  filters.sort && filters.sort !== (filters.q ? "relevance" : "newest") ? filters.sort : undefined;
+  filters.sort && filters.sort !== (filters.q ? "relevance" : "newest")
+    ? filters.sort
+    : undefined;
 
 /** The digits of an ISBN-10 or ISBN-13 typed with or without hyphens/spaces ("978-1-84…"), else null. */
 export function isbnDigits(query: string | undefined): string | null {
   if (!query) return null;
   const compact = query.replace(/[\s-]/g, "");
-  return /^(97[89]\d{10}|\d{9}[\dXx])$/.test(compact) ? compact.toUpperCase() : null;
+  return /^(97[89]\d{10}|\d{9}[\dXx])$/.test(compact)
+    ? compact.toUpperCase()
+    : null;
 }
 
 function editDistance(a: string, b: string): number {
@@ -151,7 +215,11 @@ function editDistance(a: string, b: string): number {
   for (let i = 1; i <= a.length; i++) {
     const current = [i];
     for (let j = 1; j <= b.length; j++) {
-      current[j] = Math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      current[j] = Math.min(
+        previous[j] + 1,
+        current[j - 1] + 1,
+        previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
     }
     previous = current;
   }
@@ -164,7 +232,13 @@ function editDistance(a: string, b: string): number {
  * when nothing would change.
  */
 export function suggestSpelling(query: string, texts: string[]): string | null {
-  const vocabulary = Array.from(new Set(texts.flatMap((t) => t.toLowerCase().split(/[^\p{L}\p{N}']+/u)).filter((w) => w.length > 2)));
+  const vocabulary = Array.from(
+    new Set(
+      texts
+        .flatMap((t) => t.toLowerCase().split(/[^\p{L}\p{N}']+/u))
+        .filter((w) => w.length > 2),
+    ),
+  );
   let changed = false;
   const words = query
     .trim()
@@ -176,7 +250,10 @@ export function suggestSpelling(query: string, texts: string[]): string | null {
       let bestDistance = Math.max(1, Math.floor(lower.length / 3));
       for (const candidate of vocabulary) {
         const distance = editDistance(lower, candidate);
-        if (distance <= bestDistance && (best === null || distance < bestDistance)) {
+        if (
+          distance <= bestDistance &&
+          (best === null || distance < bestDistance)
+        ) {
           best = candidate;
           bestDistance = distance;
         }
