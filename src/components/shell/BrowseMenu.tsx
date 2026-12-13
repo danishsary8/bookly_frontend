@@ -46,7 +46,7 @@ export function BrowseMenu({ className }: { className?: string }) {
       <div onPointerEnter={hover(true)} onPointerLeave={hover(false)} className={className}>
         <Popover.Trigger
           className={cn(
-            "nav-link group inline-flex h-11 items-center gap-1 rounded-md px-3 text-[15px] font-medium outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring",
+            "nav-link group inline-flex h-11 items-center gap-1 whitespace-nowrap rounded-md px-3 text-[15px] font-medium outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring",
             active || open ? "text-foreground" : "text-muted-foreground hover:text-foreground",
           )}
           data-active={active || undefined}
