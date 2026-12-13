@@ -10,6 +10,7 @@ import { clearSession, setSession } from "@/api/session";
 import type { BookCard, BookDetail, Paginated } from "@/api/types";
 import { Toaster } from "@/components/ui/toaster";
 import LegacyBrowseRedirect from "@/routes/LegacyBrowseRedirect";
+import { setLanguage } from "@/i18n";
 import { renderWithProviders } from "@/test/render";
 import { setCurrency } from "@/stores/currency";
 import { clearRecentlyViewed, getRecentlyViewed } from "@/stores/recentlyViewed";
@@ -234,6 +235,18 @@ describe("BookDetailPage", () => {
     vi.spyOn(catalogApi, "books").mockResolvedValue(page([]));
     vi.spyOn(catalogApi, "related").mockResolvedValue([]);
     vi.spyOn(catalogApi, "bookReviews").mockResolvedValue({ data: [], meta: { current_page: 1, last_page: 1, per_page: 5, total: 0, rating_summary: { average: null, count: 0, distribution: {} } } } as never);
+  });
+
+  it("names the book's language in Khmer when the API sends the English word", async () => {
+    setLanguage("km");
+    try {
+      vi.spyOn(catalogApi, "book").mockResolvedValue({ ...detail, language: "English" } as BookDetail);
+      renderDetail();
+      expect((await screen.findAllByText("ភាសាអង់គ្លេស")).length).toBeGreaterThan(0);
+      expect(screen.queryByText("English", { selector: "dd" })).not.toBeInTheDocument();
+    } finally {
+      setLanguage("en");
+    }
   });
 
   it("preselects the cheapest format, switches price, and remembers the book", async () => {
