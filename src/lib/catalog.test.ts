@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  NAME_SEARCH_MAX_LENGTH,
+  searchTerm,
   activeFilterCount,
   clearFilters,
   customSort,
@@ -14,6 +16,12 @@ import {
 const parse = (query: string) => parseBookFilters(new URLSearchParams(query));
 
 describe("parseBookFilters", () => {
+  it("cuts an author or publisher search down to the 150 characters the API accepts", () => {
+    expect(searchTerm("y".repeat(600), NAME_SEARCH_MAX_LENGTH)).toHaveLength(
+      150,
+    );
+  });
+
   it("cuts a pasted search down to the 200 characters the API accepts", () => {
     const q = parseBookFilters(new URLSearchParams({ q: "x".repeat(600) })).q;
     expect(q).toHaveLength(200);

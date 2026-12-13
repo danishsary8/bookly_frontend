@@ -67,9 +67,14 @@ const price = (value: string | null) => {
 /** The longest search the API accepts (`q` max:200); longer ones get a 422. */
 export const SEARCH_MAX_LENGTH = 200;
 
+/** The longest author or publisher search the API accepts (`q` max:150). */
+export const NAME_SEARCH_MAX_LENGTH = 150;
+
 /** A search term as the API takes it: trimmed and no longer than it accepts. */
-export const searchTerm = (value: string | null | undefined): string =>
-  (value ?? "").trim().slice(0, SEARCH_MAX_LENGTH).trim();
+export const searchTerm = (
+  value: string | null | undefined,
+  max: number = SEARCH_MAX_LENGTH,
+): string => (value ?? "").trim().slice(0, max).trim();
 
 /** Reads filters from the URL, dropping anything malformed instead of sending it to the API. */
 export function parseBookFilters(params: URLSearchParams): BookFilters {
