@@ -5,6 +5,7 @@ import { OrderStatusBadge } from "@/components/orders/OrderStatusBadge";
 import { cn } from "@/lib/utils";
 import { orderDateTime, orderShortDate } from "./format";
 import { useT, type Translations } from "@/i18n";
+import { deliveryEstimateText } from "@/lib/delivery";
 
 /** Customer view: status, note, time. The staff view adds who made the change. */
 type History = Array<NonNullable<Order["status_history"]>[number] & { changed_by?: { name: string } | null }>;
@@ -99,10 +100,7 @@ export function OrderTimeline({
   const awaitingKhqrPayment = currentStatus === "pending" && paymentMethod === "khqr" && paymentStatus !== "succeeded";
   const headlineTitle = awaitingKhqrPayment ? t.headlinePendingKhqr : headlineMeta ? t[headlineMeta.title] : null;
   const headlineSub = awaitingKhqrPayment ? t.subPendingKhqr : headlineMeta ? t[headlineMeta.sub] : null;
-  const estimateText =
-    estimatedDelivery?.formatted ??
-    (lang === "km" ? estimatedDelivery?.delivery_time_km : estimatedDelivery?.delivery_time_en) ??
-    estimatedDelivery?.delivery_time_en;
+  const estimateText = deliveryEstimateText(estimatedDelivery, lang);
   const showEstimate =
     Boolean(estimateText) &&
     currentStatus !== "delivered" &&

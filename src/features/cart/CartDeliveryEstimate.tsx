@@ -8,13 +8,14 @@ import { InlineError } from "@/components/ui/error-state";
 import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { formatMoney, useCurrency } from "@/stores/currency";
+import { deliveryEstimateText } from "@/lib/delivery";
 
 /*
  * Cart summary: the delivery fee and date from the checkout preview (with an area choice when there is no saved
  * address yet), then the free-delivery progress. pages/shopping.md.
  */
 export function CartDeliveryEstimate({ version, coupon, className, barClassName }: { version: string; coupon: string | null; className?: string; barClassName?: string }) {
-  const { dict } = useT();
+  const { dict, lang } = useT();
   const currency = useCurrency();
   const [area, setArea] = useState<"phnom_penh" | "provinces">("phnom_penh");
   const preview = useQuery({ queryKey: ["cart", "preview", "estimate", version, coupon, area], queryFn: () => cartApi.preview(coupon, null, area) });
@@ -39,7 +40,7 @@ export function CartDeliveryEstimate({ version, coupon, className, barClassName 
                 <p className="font-semibold text-foreground">
                   {dict.shopExtras.deliveryEstimate}: {formatMoney(data.shipping_fee?.usd, data.shipping_fee?.khr, currency)}
                 </p>
-                {data.estimated_delivery?.formatted ? <p className="text-muted-foreground">{dict.checkoutPage.estDelivery(data.estimated_delivery.formatted)}</p> : null}
+                {data.estimated_delivery?.formatted ? <p className="text-muted-foreground">{dict.checkoutPage.estDelivery(deliveryEstimateText(data.estimated_delivery, lang))}</p> : null}
                 {data.shipping_notice ? <p className="text-muted-foreground">{data.shipping_notice}</p> : null}
               </div>
             </div>

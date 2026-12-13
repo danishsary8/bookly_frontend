@@ -59,6 +59,7 @@ import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n";
 import { Rich } from "@/i18n/Rich";
+import { deliveryEstimateText } from "@/lib/delivery";
 
 /*
  * /checkout/success/:id: thank-you page (pages/shopping.md): the checkout rail at "Done", a thank-you panel (a
@@ -81,7 +82,7 @@ export default function OrderConfirmationPage() {
   const fromCheckout = state?.order;
   const covers = fromCheckout?.id === id ? (state?.covers ?? []) : [];
   const order = useQuery({ ...orderQueries.order(id), enabled: Number.isInteger(id) && id > 0, initialData: fromCheckout?.id === id ? fromCheckout : undefined });
-  const { dict, locale } = useT();
+  const { dict, lang, locale } = useT();
   const k = dict.checkoutPage;
   const s = dict.shopping;
   useDocumentTitle(order.data ? dict.orders.orderNumber(order.data.order_number ?? "") : k.orderConfirmed);
@@ -188,7 +189,7 @@ export default function OrderConfirmationPage() {
                   <dt className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">{s.arriving}</dt>
                   <dd className="flex items-start gap-1.5 text-[15px] font-medium">
                     <Truck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-                    <span>{k.estDelivery(o.estimated_delivery.formatted)}</span>
+                    <span>{k.estDelivery(deliveryEstimateText(o.estimated_delivery, lang))}</span>
                   </dd>
                 </div>
               ) : null}
