@@ -143,7 +143,7 @@ function ContinueReadingBanner() {
           <span className="account-feature-icon" aria-hidden="true">
             <BookOpenText className="size-5" />
           </span>
-          <div className="grid min-w-0 flex-1 gap-0.5">
+          <div className="grid min-w-36 flex-1 gap-0.5">
             <h2 id="continue-reading-heading" className="text-[14px] font-semibold text-white">
               {d.continueReading}
             </h2>
@@ -167,7 +167,7 @@ function ContinueReadingBanner() {
         <span className="account-feature-cover">
           <BookCover src={latest.book.cover_image_url} title={latest.book.title ?? ""} />
         </span>
-        <div className="grid min-w-0 flex-1 gap-1.5">
+        <div className="grid min-w-36 flex-1 gap-1.5">
           <div className="flex items-center gap-2">
             <h2 id="continue-reading-heading" className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-gold">
               {d.continueReading}
