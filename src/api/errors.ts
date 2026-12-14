@@ -1,4 +1,5 @@
 import { isAxiosError } from "axios";
+import { getLanguage, translations } from "@/i18n";
 
 /** What went wrong, in terms the UI can act on. */
 export type ApiErrorKind =
@@ -14,15 +15,12 @@ export type ApiErrorKind =
   | "server" // 5xx
   | "unexpected"; // any other status
 
-const SERVER_MESSAGE = "Something went wrong on our side. Please try again in a moment.";
-const NETWORK_MESSAGE = "Can't reach the Bookly server. Check your connection and try again.";
+/** The messages the app writes itself (not the API's), in the shopper's language. */
+const text = () => translations[getLanguage()].apiErrors;
 
-/** "42 seconds", "1 minute", "15 minutes": coupon lock-outs answer with Retry-After 900. */
-const waitText = (seconds: number): string => {
-  if (seconds < 120) return `${seconds} ${seconds === 1 ? "second" : "seconds"}`;
-  const minutes = Math.ceil(seconds / 60);
-  return `${minutes} minutes`;
-};
+/** "42 seconds", "15 minutes": coupon lock-outs answer with Retry-After 900. */
+const waitText = (seconds: number): string =>
+  seconds < 120 ? text().seconds(seconds) : text().minutes(Math.ceil(seconds / 60));
 
 export class ApiError extends Error {
   readonly kind: ApiErrorKind;
@@ -64,11 +62,11 @@ export class ApiError extends Error {
     if (error instanceof ApiError) return error;
     if (!isAxiosError(error)) {
       // Not an HTTP failure (a bug in our code): never show its technical text.
-      return new ApiError({ kind: "unexpected", message: SERVER_MESSAGE });
+      return new ApiError({ kind: "unexpected", message: text().server });
     }
 
     const response = error.response;
-    if (!response) return new ApiError({ kind: "network", message: NETWORK_MESSAGE });
+    if (!response) return new ApiError({ kind: "network", message: text().network });
 
     const status = response.status;
     const body = (typeof response.data === "object" && response.data !== null ? response.data : {}) as {
@@ -82,13 +80,13 @@ export class ApiError extends Error {
     };
     const requestId = header("x-request-id");
     // The API's own messages are written for customers; axios's ("Request failed with status code 400") aren't.
-    const message = body.message || SERVER_MESSAGE;
+    const message = body.message || text().server;
 
     // 503 with a real message is a temporary, explained problem (e.g. "We couldn't send the email just now…").
     if (status === 503 && body.message && body.message !== "Service Unavailable") {
       return new ApiError({ kind: "server", status, message: body.message, requestId });
     }
-    if (status >= 500) return new ApiError({ kind: "server", status, message: SERVER_MESSAGE, requestId });
+    if (status >= 500) return new ApiError({ kind: "server", status, message: text().server, requestId });
     if (status === 401) return new ApiError({ kind: "unauthenticated", status, message, requestId });
     if (status === 403) {
       const kind: ApiErrorKind = body.two_factor_setup_required
@@ -99,7 +97,7 @@ export class ApiError extends Error {
       // data keeps `reason` (e.g. "sign_in_again": the API wants a recent sign-in before this change).
       return new ApiError({ kind, status, message, requestId, data: body as Record<string, unknown> });
     }
-    if (status === 404) return new ApiError({ kind: "not_found", status, message: "We couldn't find that.", requestId });
+    if (status === 404) return new ApiError({ kind: "not_found", status, message: text().notFound, requestId });
     if (status === 409) return new ApiError({ kind: "conflict", status, message, requestId });
     if (status === 422) return new ApiError({ kind: "validation", status, message, fieldErrors: body.errors ?? {}, requestId, data: body as Record<string, unknown> });
     if (status === 429) {
@@ -107,7 +105,7 @@ export class ApiError extends Error {
       return new ApiError({
         kind: "rate_limited",
         status,
-        message: retryAfter ? `Too many attempts. Please wait ${waitText(retryAfter)} and try again.` : "Too many attempts. Please wait a moment and try again.",
+        message: retryAfter ? text().tooManyWait(waitText(retryAfter)) : text().tooMany,
         retryAfter,
         requestId,
       });
