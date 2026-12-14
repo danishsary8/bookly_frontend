@@ -5,7 +5,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useT } from "@/i18n";
 
-/** Page-level "not found" for a catalogue item (author, series, category, publisher). */
+/** Page-level "not found" for a catalogue item, order, return or admin record. */
 export function NotFoundState({ what, backTo, backLabel }: { what: string; backTo: string; backLabel: string }) {
   const { dict } = useT();
   useDocumentTitle(dict.ui.notFoundDocTitle(what));

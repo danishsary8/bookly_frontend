@@ -216,7 +216,7 @@ export const km: Translations = {
     none: (noun: string) => `${noun} 0`,
     notFoundTitle: (what: string) => `យើងរកមិនឃើញ${what}នោះទេ`,
     notFoundDocTitle: (what: string) => `រកមិនឃើញ${what}`,
-    notFoundLead: "តំណនេះប្រហែលជាហួសសម័យ ឬត្រូវបានដកចេញពីកាតាឡុក។",
+    notFoundLead: "តំណនេះប្រហែលជាហួសសម័យ ឬវាលែងមានទៀតហើយ។",
     loadingPage: "កំពុងផ្ទុក...",
     decreaseQuantity: "បន្ថយចំនួន",
     increaseQuantity: "បង្កើនចំនួន",

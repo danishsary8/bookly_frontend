@@ -212,7 +212,7 @@ export const en = {
     none: (noun: string) => `0 ${noun}`,
     notFoundTitle: (what: string) => `We couldn't find that ${what}`,
     notFoundDocTitle: (what: string) => `${what[0].toUpperCase()}${what.slice(1)} not found`,
-    notFoundLead: "The link may be out of date, or it was removed from the catalogue.",
+    notFoundLead: "The link may be out of date, or it is no longer available.",
     loadingPage: "Loading...",
     decreaseQuantity: "Decrease quantity",
     increaseQuantity: "Increase quantity",
