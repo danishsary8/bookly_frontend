@@ -6,6 +6,7 @@ import { ebookApi, type EbookDeviceItem, type EbookLibraryItem } from "@/api/end
 import { clearSession, setSession } from "@/api/session";
 import type { Customer } from "@/api/types";
 import { Toaster } from "@/components/ui/toaster";
+import { setLanguage } from "@/i18n";
 import { renderWithProviders } from "@/test/render";
 import { dismissToast } from "@/stores/toast";
 import MyEbooksPage from "./MyEbooksPage";
@@ -64,6 +65,21 @@ describe("MyEbooksPage", () => {
 
     expect(await screen.findByText(/No ebooks yet/i)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Browse books/i })).toBeInTheDocument();
+  });
+
+  it("says there are no reading devices in Khmer", async () => {
+    setLanguage("km");
+    try {
+      vi.spyOn(ebookApi, "library").mockResolvedValue([]);
+      vi.spyOn(ebookApi, "devices").mockResolvedValue({ data: [], meta: { max_devices: 3, next_removal_at: null } });
+
+      renderPage();
+
+      expect(await screen.findByText("មិនទាន់មានឧបករណ៍អានដែលបានចុះឈ្មោះនៅឡើយទេ។")).toBeInTheDocument();
+      expect(screen.queryByText(/No registered reading devices/)).not.toBeInTheDocument();
+    } finally {
+      setLanguage("en");
+    }
   });
 
   it("renders library items with progress and continue reading button", async () => {

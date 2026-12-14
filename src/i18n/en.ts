@@ -1975,6 +1975,7 @@ export const en = {
     noChapters: "This ebook has no chapter list yet, so jump by page.",
   },
   ebook: {
+    noDevices: "No registered reading devices yet.",
     reader: "Ebook reader",
     readPreview: "Read free preview",
     readNow: "Read now",

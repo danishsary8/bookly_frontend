@@ -204,7 +204,7 @@ export default function MyEbooksPage() {
         ) : devicesQuery.isError ? (
           <ErrorState error={devicesQuery.error} onRetry={() => devicesQuery.refetch()} headingLevel="h3" showHomeLink={false} />
         ) : devices.length === 0 ? (
-          <p className="text-sm text-muted-foreground italic">No registered reading devices yet.</p>
+          <p className="text-sm text-muted-foreground italic">{e.noDevices}</p>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {devices.map((device: EbookDeviceItem) => {
