@@ -5,6 +5,7 @@ import { Route, Routes, useLocation } from "react-router-dom";
 import { accountApi } from "@/api/endpoints/account";
 import { cartApi } from "@/api/endpoints/cart";
 import { catalogApi } from "@/api/endpoints/catalog";
+import { ebookApi } from "@/api/endpoints/ebooks";
 import { ApiError } from "@/api/errors";
 import { clearSession, setSession } from "@/api/session";
 import type { BookCard, BookDetail, Paginated } from "@/api/types";
@@ -247,6 +248,26 @@ describe("BookDetailPage", () => {
     } finally {
       setLanguage("en");
     }
+  it("only asks for the ebook reader and preview when the book has an ebook", async () => {
+    const preview = vi.spyOn(ebookApi, "previewMeta").mockResolvedValue({ page_count: 10, preview_pages: 3 } as never);
+    const meta = vi.spyOn(ebookApi, "meta").mockResolvedValue({} as never);
+    setSession("customer", { token: "t", expiresAt: null, user: { id: 1, name: "Dara" } });
+    vi.spyOn(catalogApi, "book").mockResolvedValue(detail);
+    const printOnly = renderDetail();
+    await screen.findByRole("heading", { level: 1, name: "Pride and Prejudice" });
+    expect(preview).not.toHaveBeenCalled();
+    expect(meta).not.toHaveBeenCalled();
+    printOnly.unmount();
+
+    vi.spyOn(catalogApi, "book").mockResolvedValue({
+      ...detail,
+      formats: ["paperback", "ebook"],
+      variants: [...detail.variants!, { id: 73, format: "ebook", price_usd: "5.99", price_khr: "24559", in_stock: true, isbn: "333" }],
+    });
+    renderDetail();
+    await screen.findByRole("heading", { level: 1, name: "Pride and Prejudice" });
+    await waitFor(() => expect(preview).toHaveBeenCalledWith(7));
+    expect(meta).toHaveBeenCalledWith(7);
   });
 
   it("preselects the cheapest format, switches price, and remembers the book", async () => {
