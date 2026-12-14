@@ -36,6 +36,7 @@ import { offerLineText } from "@/features/offers/offerLineText";
 import { percentLabel } from "@/features/offers/percent";
 import { PromoReminder } from "@/features/promotions/PromoReminder";
 import { shopFeaturesQuery } from "@/api/endpoints/credit";
+import { deliveryEstimateText } from "@/lib/delivery";
 
 /*
  * /checkout (verified customers): 3 focused steps on the warm paper:
@@ -116,7 +117,7 @@ function Row({ label, amount, className, negative }: { label: ReactNode; amount:
 }
 
 export default function CheckoutPage() {
-  const { dict } = useT();
+  const { dict, lang } = useT();
   const k = dict.checkoutPage;
   useDocumentTitle(dict.checkout.title);
   const navigate = useNavigate();
@@ -407,7 +408,7 @@ export default function CheckoutPage() {
                         </p>
                         <p className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                           <CalendarClock className="size-3.5 shrink-0 text-success" aria-hidden="true" />
-                          <span>{k.estDelivery(data.estimated_delivery.formatted)}</span>
+                          <span>{k.estDelivery(deliveryEstimateText(data.estimated_delivery, lang))}</span>
                         </p>
                       </div>
                     </div>
@@ -544,7 +545,7 @@ export default function CheckoutPage() {
                         <span className="review-status-icon" aria-hidden="true">
                           <Truck className="size-3.5" />
                         </span>
-                        <span className="min-w-0 leading-snug">{k.estDelivery(data.estimated_delivery.formatted)}</span>
+                        <span className="min-w-0 leading-snug">{k.estDelivery(deliveryEstimateText(data.estimated_delivery, lang))}</span>
                       </div>
                     ) : null}
                   </div>
