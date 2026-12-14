@@ -238,16 +238,6 @@ describe("BookDetailPage", () => {
     vi.spyOn(catalogApi, "bookReviews").mockResolvedValue({ data: [], meta: { current_page: 1, last_page: 1, per_page: 5, total: 0, rating_summary: { average: null, count: 0, distribution: {} } } } as never);
   });
 
-  it("names the book's language in Khmer when the API sends the English word", async () => {
-    setLanguage("km");
-    try {
-      vi.spyOn(catalogApi, "book").mockResolvedValue({ ...detail, language: "English" } as BookDetail);
-      renderDetail();
-      expect((await screen.findAllByText("ភាសាអង់គ្លេស")).length).toBeGreaterThan(0);
-      expect(screen.queryByText("English", { selector: "dd" })).not.toBeInTheDocument();
-    } finally {
-      setLanguage("en");
-    }
   it("only asks for the ebook reader and preview when the book has an ebook", async () => {
     const preview = vi.spyOn(ebookApi, "previewMeta").mockResolvedValue({ page_count: 10, preview_pages: 3 } as never);
     const meta = vi.spyOn(ebookApi, "meta").mockResolvedValue({} as never);
@@ -268,6 +258,18 @@ describe("BookDetailPage", () => {
     await screen.findByRole("heading", { level: 1, name: "Pride and Prejudice" });
     await waitFor(() => expect(preview).toHaveBeenCalledWith(7));
     expect(meta).toHaveBeenCalledWith(7);
+  });
+
+  it("names the book's language in Khmer when the API sends the English word", async () => {
+    setLanguage("km");
+    try {
+      vi.spyOn(catalogApi, "book").mockResolvedValue({ ...detail, language: "English" } as BookDetail);
+      renderDetail();
+      expect((await screen.findAllByText("ភាសាអង់គ្លេស")).length).toBeGreaterThan(0);
+      expect(screen.queryByText("English", { selector: "dd" })).not.toBeInTheDocument();
+    } finally {
+      setLanguage("en");
+    }
   });
 
   it("preselects the cheapest format, switches price, and remembers the book", async () => {

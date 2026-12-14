@@ -121,8 +121,6 @@ describe("CheckoutPage with free delivery and estimated dates", () => {
 
 describe("CheckoutPage delivery estimate in Khmer", () => {
   it("shows the Khmer delivery time and no English dates", async () => {
-describe("CheckoutPage province name in Khmer", () => {
-  it("names the delivery province in Khmer", async () => {
     setLanguage("km");
     try {
       setSession("customer", { token: "t", expiresAt: null, user: customer });
@@ -152,28 +150,6 @@ describe("CheckoutPage province name in Khmer", () => {
           earliest_date: "2026-12-13",
           latest_date: "2026-12-14",
           formatted: "Same day or next day (Sun, 13 Dec – Mon, 14 Dec)",
-        subtotal: amount("20.00"),
-        discount: amount("0.00"),
-        shipping_fee: amount("3.00"),
-        tax: amount("0.00"),
-        total: amount("23.00"),
-        coupon_code: null,
-        requires_shipping: true,
-        delivery_area: "provinces",
-        can_checkout: true,
-        is_free_shipping: false,
-        free_shipping_threshold: amount("50.00"),
-        amount_needed_for_free_shipping: amount("30.00"),
-        province_code: "siem_reap",
-        province_name: "Siem Reap",
-        estimated_delivery: {
-          days_min: 2,
-          days_max: 3,
-          delivery_time_en: "2 to 3 working days",
-          delivery_time_km: "២ ទៅ ៣ ថ្ងៃធ្វើការ",
-          earliest_date: "2026-12-15",
-          latest_date: "2026-12-16",
-          formatted: "2 to 3 working days (Tue, 15 Dec – Wed, 16 Dec)",
         },
       });
 
@@ -187,8 +163,6 @@ describe("CheckoutPage province name in Khmer", () => {
       const estimates = await screen.findAllByText(/ថ្ងៃដដែល ឬថ្ងៃបន្ទាប់/);
       expect(estimates.length).toBeGreaterThan(0);
       expect(screen.queryByText(/Same day or next day/)).not.toBeInTheDocument();
-      expect(await screen.findByText(/សៀមរាប/)).toBeInTheDocument();
-      expect(screen.queryByText(/Siem Reap/)).not.toBeInTheDocument();
     } finally {
       setLanguage("en");
     }
@@ -236,5 +210,52 @@ describe("OrderConfirmationPage with estimated delivery", () => {
     );
 
     expect(await screen.findByText(/Est\. delivery: 1 working day \(Sat, 17 Oct\)/)).toBeInTheDocument();
+  });
+
+  it("names the delivery province in Khmer", async () => {
+    setLanguage("km");
+    try {
+      setSession("customer", { token: "t", expiresAt: null, user: customer });
+      vi.spyOn(cartApi, "cart").mockResolvedValue(cart);
+      vi.spyOn(accountApi, "addresses").mockResolvedValue([home]);
+      vi.spyOn(accountApi, "wishlist").mockResolvedValue({ data: [], meta: { current_page: 1, last_page: 1, per_page: 100, total: 0 } } as never);
+      vi.spyOn(cartApi, "preview").mockResolvedValue({
+        subtotal: amount("20.00"),
+        discount: amount("0.00"),
+        shipping_fee: amount("3.00"),
+        tax: amount("0.00"),
+        total: amount("23.00"),
+        coupon_code: null,
+        requires_shipping: true,
+        delivery_area: "provinces",
+        can_checkout: true,
+        is_free_shipping: false,
+        free_shipping_threshold: amount("50.00"),
+        amount_needed_for_free_shipping: amount("30.00"),
+        province_code: "siem_reap",
+        province_name: "Siem Reap",
+        estimated_delivery: {
+          days_min: 2,
+          days_max: 3,
+          delivery_time_en: "2 to 3 working days",
+          delivery_time_km: "២ ទៅ ៣ ថ្ងៃធ្វើការ",
+          earliest_date: "2026-12-15",
+          latest_date: "2026-12-16",
+          formatted: "2 to 3 working days (Tue, 15 Dec – Wed, 16 Dec)",
+        },
+      });
+
+      renderWithProviders(
+        <Routes>
+          <Route path="/checkout" element={<CheckoutPage />} />
+        </Routes>,
+        { route: "/checkout" },
+      );
+
+      expect(await screen.findByText(/សៀមរាប/)).toBeInTheDocument();
+      expect(screen.queryByText(/Siem Reap/)).not.toBeInTheDocument();
+    } finally {
+      setLanguage("en");
+    }
   });
 });
