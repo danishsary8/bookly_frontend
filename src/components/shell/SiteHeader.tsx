@@ -29,7 +29,7 @@ export function Wordmark({ className }: { className?: string }) {
     <Link
       to="/"
       aria-label={dict.navLinks.homeLabel}
-      className={cn("inline-flex min-h-11 items-center rounded-md font-display text-[1.75rem] leading-none text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4", className)}
+      className={cn("inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-md font-display text-[1.75rem] leading-none text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4", className)}
     >
       Bookly
     </Link>
@@ -132,7 +132,7 @@ export function SiteHeader() {
       <div className="container-shell flex h-full flex-wrap items-center gap-x-3 gap-y-2 py-3 md:flex-nowrap md:gap-4 md:py-0 lg:gap-6">
         <Wordmark />
 
-        <nav aria-label={dict.navLinks.main} className="hidden lg:block">
+        <nav aria-label={dict.navLinks.main} className="hidden shrink-0 lg:block">
           <ul className="flex items-center gap-0.5">
             <li>
               <BrowseMenu />
