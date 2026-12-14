@@ -271,6 +271,7 @@ The local API only accepts the website from `http://localhost:5173` (its `CORS_A
 | `E2E_BASE_URL` | `http://localhost:5173` |
 | `E2E_API_URL` | `http://localhost:8000/api/v1` |
 | `E2E_CUSTOMER_EMAIL` / `E2E_CUSTOMER_PASSWORD` | the demo customer |
+| `E2E_ORDER_CUSTOMER_EMAIL` / `E2E_ORDER_CUSTOMER_PASSWORD` | `sokha@bookly.test`, used by the smoke checkout (the demo account cannot check out) |
 | `E2E_STAFF_EMAIL` / `E2E_STAFF_PASSWORD` / `E2E_STAFF_TOTP_SECRET` | the staff test is skipped without them |
 | `PW_CHROMIUM` | path to an existing Chromium (otherwise run `npx playwright install chromium`) |
 
