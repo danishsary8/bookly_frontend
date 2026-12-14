@@ -55,8 +55,10 @@ import "./book-detail.css";
 const MAX_QTY = 10;
 const DIGITAL = new Set(["ebook", "audiobook"]);
 
-function displayLanguage(value: string | null | undefined, locale: string | string[]) {
+// The API sends a language as a word ("English") or a code ("km"); words use the same names as the catalogue filters.
+function displayLanguage(value: string | null | undefined, locale: string | string[], names: Record<string, string>) {
   if (!value) return "—";
+  if (names[value]) return names[value];
   if (!/^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(value)) return value;
   try { return new Intl.DisplayNames(locale, { type: "language" }).of(value) ?? value; }
   catch { return value; }
@@ -848,7 +850,7 @@ export default function BookDetailPage() {
               <div>
                 <div className={cn("detail-story-text max-w-[65ch] whitespace-pre-line text-foreground", (book.description?.length ?? 0) > 160 && "has-dropcap")}>{book.description || b.noDescription}</div>
                 <dl className="detail-story-facts grid grid-cols-1 sm:grid-cols-3">
-                  <div><dt><Globe aria-hidden="true" />{b.language}</dt><dd>{displayLanguage(book.language, locale)}</dd></div>
+                  <div><dt><Globe aria-hidden="true" />{b.language}</dt><dd>{displayLanguage(book.language, locale, dict.browse.languages)}</dd></div>
                   {book.page_count ? <div><dt><BookOpen aria-hidden="true" />{b.pages}</dt><dd>{book.page_count}</dd></div> : null}
                   {book.publisher ? <div><dt><Building2 aria-hidden="true" />{b.publisher}</dt><dd>{book.publisher.name}</dd></div> : null}
                 </dl>
@@ -911,7 +913,7 @@ export default function BookDetailPage() {
                 ) : null}
               </Detail>
               <Detail label={b.published}>{book.publish_date ? new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric" }).format(new Date(book.publish_date)) : null}</Detail>
-              <Detail label={b.language}>{displayLanguage(book.language, locale)}</Detail>
+              <Detail label={b.language}>{displayLanguage(book.language, locale, dict.browse.languages)}</Detail>
               <Detail label={b.pages}>{book.page_count ? book.page_count.toLocaleString("en-US") : null}</Detail>
               <Detail label={b.formats}>{(book.variants ?? []).map((v) => formatName(dict, v.format)).join(", ")}</Detail>
               <Detail label={b.isbn}>
