@@ -14,22 +14,25 @@ export const RECENT_LIMIT = 12;
 
 const listeners = new Set<() => void>();
 
+const EMPTY_IDS: number[] = [];
+
 let cachedRaw: string | null = "__initial__";
-let cachedIds: number[] = [];
+let cachedIds: number[] = EMPTY_IDS;
 
 export const getRecentlyViewedIds = (): number[] => {
+  if (typeof window === "undefined") return EMPTY_IDS;
   let raw: string | null = null;
   try {
     raw = window.localStorage.getItem(KEY);
   } catch {
-    return [];
+    return EMPTY_IDS;
   }
   if (raw === cachedRaw) {
     return cachedIds;
   }
   cachedRaw = raw;
   if (!raw) {
-    cachedIds = [];
+    cachedIds = EMPTY_IDS;
     return cachedIds;
   }
   try {
@@ -89,7 +92,6 @@ const subscribe = (listener: () => void) => {
   };
 };
 
-const EMPTY_IDS: number[] = [];
 export const useRecentlyViewedIds = () =>
   useSyncExternalStore(subscribe, getRecentlyViewedIds, () => EMPTY_IDS);
 

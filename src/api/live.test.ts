@@ -47,11 +47,11 @@ describe.skipIf(!live)("API layer against a live API", () => {
   });
 
   it("logs in, shops and places a cash-on-delivery order", async () => {
-    await authApi.login("demo@bookly.test", "Password123!");
+    await authApi.login("sokha@bookly.test", "Password123!");
     expect(getSession("customer")?.token).toBeTruthy();
 
     const me = await accountApi.me();
-    expect(me.email).toBe("demo@bookly.test");
+    expect(me.email).toBe("sokha@bookly.test");
 
     const [address] = await accountApi.addresses();
     const book = await catalogApi.book((await catalogApi.books({ in_stock: true, format: "paperback", per_page: 1 })).data[0].id!);

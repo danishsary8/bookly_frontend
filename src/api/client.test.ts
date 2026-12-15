@@ -138,4 +138,16 @@ describe("error reporting", () => {
 
     expect(reportError).not.toHaveBeenCalled();
   });
+
+  it("parses JSON error bodies returned as a Blob (e.g. reader pages and file exports)", async () => {
+    http.defaults.adapter = async (config) => {
+      const { AxiosError } = await import("axios");
+      const blob = new Blob([JSON.stringify({ message: "Device limit reached.", code: "device_limit" })], { type: "application/json" });
+      throw new AxiosError("fail", "ERR_BAD_RESPONSE", config, undefined, { status: 403, data: blob, headers: {}, statusText: "Forbidden", config });
+    };
+    const err = await http.get("/reader/1/pages/1", { responseType: "blob" }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect((err as ApiError).status).toBe(403);
+    expect((err as ApiError).message).toBe("Device limit reached.");
+  });
 });

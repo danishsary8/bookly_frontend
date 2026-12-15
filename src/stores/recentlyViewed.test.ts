@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { RECENT_LIMIT, addRecentlyViewed, clearRecentlyViewed, getRecentlyViewed } from "./recentlyViewed";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { RECENT_LIMIT, addRecentlyViewed, clearRecentlyViewed, getRecentlyViewed, getRecentlyViewedIds } from "./recentlyViewed";
 
 beforeEach(() => clearRecentlyViewed());
 
@@ -23,5 +23,19 @@ describe("recently viewed", () => {
   it("ignores corrupt storage", () => {
     localStorage.setItem("bookly.recentlyViewed", "{not json");
     expect(getRecentlyViewed()).toEqual([]);
+  });
+
+  it("returns a stable empty snapshot reference when localStorage throws", () => {
+    const spy = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    try {
+      const first = getRecentlyViewedIds();
+      const second = getRecentlyViewedIds();
+      expect(first).toEqual([]);
+      expect(Object.is(first, second)).toBe(true);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

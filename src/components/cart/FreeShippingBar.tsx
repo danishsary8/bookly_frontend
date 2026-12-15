@@ -23,8 +23,10 @@ export function FreeShippingBar({ subtotalUsd, thresholdUsd, free = false, class
   const { dict } = useT();
   const f = dict.freeShipping;
 
-  const subtotal = Number(subtotalUsd || 0);
-  const threshold = Number(thresholdUsd || policy.freeShippingThresholdUsd || 50);
+  const parsedSubtotal = Number(subtotalUsd ?? 0);
+  const subtotal = Number.isFinite(parsedSubtotal) ? Math.max(0, parsedSubtotal) : 0;
+  const parsedThreshold = Number(thresholdUsd || policy.freeShippingThresholdUsd || 50);
+  const threshold = Number.isFinite(parsedThreshold) ? parsedThreshold : 50;
   if (threshold <= 0 && !free) return null;
 
   const diff = free ? 0 : Math.max(0, threshold - subtotal);

@@ -1,5 +1,5 @@
 import "./khqr-pay.css";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clock, Download, FlaskConical, Loader2, QrCode, ShieldCheck, XCircle } from "lucide-react";
 import QRCode from "qrcode";
@@ -35,13 +35,15 @@ const money = (currency: string, amount: string, locale: string[]) =>
 
 /** Seconds left, counted down locally from the API's answer (so the phone's clock does not matter). */
 function useSecondsLeft(data: KhqrPayment | undefined, updatedAt: number) {
+  const active = data?.status === "awaiting_payment";
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
+    if (!active) return;
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
-  }, []);
-  if (!data || data.status !== "awaiting_payment") return 0;
-  return Math.max(0, Math.round((data.seconds_left ?? 0) - (now - updatedAt) / 1000));
+  }, [active]);
+  if (!active || !data) return 0;
+  return Math.max(0, Math.round((data.seconds_left ?? 0) - Math.max(0, now - updatedAt) / 1000));
 }
 
 function QrImage({ qr, label }: { qr: string; label: string }) {
@@ -65,6 +67,10 @@ function QrImage({ qr, label }: { qr: string; label: string }) {
 export default function KhqrPayPage() {
   const { id } = useParams();
   const orderId = Number(id);
+  return <KhqrPayView key={id ?? ""} orderId={orderId} />;
+}
+
+function KhqrPayView({ orderId }: { orderId: number }) {
   const valid = Number.isInteger(orderId) && orderId > 0;
   const { dict, locale, lang } = useT();
   const t = dict.pay;
@@ -78,6 +84,11 @@ export default function KhqrPayPage() {
   const [startLeft, setStartLeft] = useState(0);
   if (data?.status === "awaiting_payment" && startLeft === 0) setStartLeft(Math.max(1, data.seconds_left ?? 0));
   const [currency, setCurrency] = useState<KhqrCurrency>("USD");
+  const statusCardRef = useRef<HTMLDivElement>(null);
+  const terminalStatus = data?.status === "paid" || data?.status === "expired" || data?.status === "cancelled" ? data.status : null;
+  useEffect(() => {
+    if (terminalStatus) statusCardRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [terminalStatus]);
   const qr = data?.qrs?.find((q) => q.currency === currency);
   const order = useQuery({ ...orderQueries.order(orderId), enabled: valid && (data?.status === "expired" || data?.status === "cancelled") });
 
@@ -171,10 +182,10 @@ export default function KhqrPayPage() {
   const amount = qr ? money(qr.currency ?? currency, qr.amount ?? "0", locale) : "";
   const s = dict.shopping;
 
-  if (data.status === "paid" || data.status === "expired" || data.status === "cancelled") {
-    const paidNow = data.status === "paid";
+  if (terminalStatus) {
+    const paidNow = terminalStatus === "paid";
     return (
-      <div role="status" ref={(el) => el?.scrollIntoView?.({ block: "nearest" })} className="shop-card mx-auto grid w-full max-w-xl justify-items-center gap-4 rounded-3xl border border-border bg-card px-6 py-12 text-center sm:px-12">
+      <div role="status" ref={statusCardRef} className="shop-card mx-auto grid w-full max-w-xl justify-items-center gap-4 rounded-3xl border border-border bg-card px-6 py-12 text-center sm:px-12">
         {paidNow ? (
           <Seal className="size-20" />
         ) : (

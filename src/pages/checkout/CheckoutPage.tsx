@@ -730,20 +730,26 @@ export default function CheckoutPage() {
                   {Number(data.tax?.usd) > 0 ? <Row label={<span className="text-muted-foreground">{k.tax}</span>} amount={data.tax} /> : null}
                   {Number(data.credit_used?.usd) > 0 ? (
                     <>
+                      <Row label={<span className="text-muted-foreground">{k.total}</span>} amount={data.total} />
                       <Row label={dict.credit.used} amount={data.credit_used} negative className="font-medium text-success" />
-                      <Row label={dict.credit.due} amount={data.payment_due} className="font-semibold" />
                     </>
                   ) : null}
                   <div className="checkout-grand-total mt-1 flex items-center justify-between gap-4 border-t border-border pt-2.5">
                     <dt className="grid gap-1">
-                      <span className="font-semibold">{k.total}</span>
+                      <span className="font-semibold">{Number(data.credit_used?.usd) > 0 ? dict.credit.due : k.total}</span>
                       {totalSavingsUsd > 0 ? (
                         <span className="w-fit rounded-full bg-success-tint px-2 py-0.5 text-[11px] font-semibold text-success">
                           {dict.cartPage.savedShort(formatMoney(totalSavingsUsd.toFixed(2), totalSavingsKhr, currency))}
                         </span>
                       ) : null}
                     </dt>
-                    <dd className="font-display text-[1.75rem] leading-none tabular-nums">{formatMoney(data.total?.usd, data.total?.khr, currency)}</dd>
+                    <dd className="font-display text-[1.75rem] leading-none tabular-nums">
+                      {formatMoney(
+                        (Number(data.credit_used?.usd) > 0 ? data.payment_due : data.total)?.usd,
+                        (Number(data.credit_used?.usd) > 0 ? data.payment_due : data.total)?.khr,
+                        currency,
+                      )}
+                    </dd>
                   </div>
                 </dl>
               ) : null}
@@ -809,11 +815,15 @@ export default function CheckoutPage() {
           <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="truncate text-xs font-medium text-muted-foreground">
-                {k.total}
+                {Number(data.credit_used?.usd) > 0 ? dict.credit.due : k.total}
                 {Number(data.khqr_discount?.usd) > 0 ? ` · −${percentLabel(data.khqr_discount_percent ?? "0")}% KHQR` : ""}
               </p>
               <p className="font-display text-[1.45rem] leading-tight tabular-nums text-foreground">
-                {formatMoney(data.total?.usd, data.total?.khr, currency)}
+                {formatMoney(
+                  (Number(data.credit_used?.usd) > 0 ? data.payment_due : data.total)?.usd,
+                  (Number(data.credit_used?.usd) > 0 ? data.payment_due : data.total)?.khr,
+                  currency,
+                )}
               </p>
             </div>
             <Button
@@ -862,13 +872,23 @@ export default function CheckoutPage() {
                   </span>
                 </div>
               ) : null}
+              {Number(data.credit_used?.usd) > 0 ? (
+                <div className="flex items-center justify-between gap-3 text-success">
+                  <span>{dict.credit.used}</span>
+                  <span className="font-medium tabular-nums">−{formatMoney(data.credit_used?.usd, data.credit_used?.khr, currency)}</span>
+                </div>
+              ) : null}
               <div className="flex items-baseline justify-between gap-3 border-t border-dashed border-border pt-2.5">
                 <span className="font-semibold text-foreground">
-                  {k.total}{" "}
+                  {Number(data.credit_used?.usd) > 0 ? dict.credit.due : k.total}{" "}
                   <span className="text-xs font-normal text-muted-foreground">({dict.cartPage.items(cart.data.item_count ?? 0)})</span>
                 </span>
                 <span className="font-display text-xl font-semibold tabular-nums text-primary">
-                  {formatMoney(data.total?.usd, data.total?.khr, currency)}
+                  {formatMoney(
+                    (Number(data.credit_used?.usd) > 0 ? data.payment_due : data.total)?.usd,
+                    (Number(data.credit_used?.usd) > 0 ? data.payment_due : data.total)?.khr,
+                    currency,
+                  )}
                 </span>
               </div>
               {paymentMethod === "khqr" ? (

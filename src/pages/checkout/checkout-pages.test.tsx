@@ -131,10 +131,12 @@ describe("CheckoutPage", () => {
     const user = userEvent.setup(); app("/checkout");
     await user.click((await screen.findAllByRole("button", { name: "Continue to payment" }))[0]);
     await user.click(await screen.findByRole("checkbox", { name: /Use credit balance/ }));
-    await screen.findByText("$22.48");
+    expect((await screen.findAllByText("$22.48")).length).toBeGreaterThanOrEqual(2);
     await user.click(screen.getAllByRole("button", { name: "Review order" })[0]);
     await user.click(screen.getAllByRole("button", { name: "Confirm & place order" })[0]);
     const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText("$22.48")).toBeInTheDocument();
+    expect(within(dialog).queryByText("$27.48")).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
     await waitFor(() => expect(place).toHaveBeenCalledWith(expect.objectContaining({ use_credit: true, expected_payment_due_usd: "22.48" }), expect.any(String)));
   });
