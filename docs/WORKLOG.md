@@ -1300,3 +1300,6 @@ component's own dependencies). Values still glide between periods. Rules: design
 
 ### 2026-11-27 — README redesign (main, at the owner's request)
 - README restyled for the portfolio: centred header with badges and link buttons, a six-card highlights grid, a screenshot gallery (shopping, checkout and KHQR, account, admin, five phone screens), the full feature list folded into a details block. New screenshots from the running app against the local API: catalogue, cart, checkout (payment step), account, admin reports, admin books, phone catalogue, phone account. Docs only.
+
+### 2026-12-15 — Dropshipping plan (docs only, branch `claude/serene-hopper-v5yf96`)
+- Owner chose "one codebase, two shops": the dropship shop runs from the same code with `DROPSHIP_ENABLED=true` on its own API, database and Vercel project; the current shop keeps the default (off) and must not change. Summary in `docs/DROPSHIP.md`; full plan in the backend's `docs/DROPSHIP_PLAN.md`. No code changed; waiting for the owner's answers to the plan's 4 decisions and "confirm".
