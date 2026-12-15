@@ -48,8 +48,15 @@ test("keyboard: skip link, cart drawer focus and Escape", async ({ page }) => {
 });
 
 test("customer: book → cart → cash on delivery → order page", async ({ page, request }) => {
-  const books = (await (await request.get(`${API}/books?per_page=50`)).json()) as { data: Array<{ id: number; title: string; in_stock: boolean }> };
-  const book = books.data.find((b) => b.in_stock);
+  let booksRes = await request.get(`${API}/books?per_page=50`, { headers: { Accept: "application/json" } });
+  if (booksRes.status() === 429) {
+    const retryAfter = Math.min(Number(booksRes.headers()["retry-after"] ?? 5), 15);
+    await page.waitForTimeout((Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : 5) * 1000);
+    booksRes = await request.get(`${API}/books?per_page=50`, { headers: { Accept: "application/json" } });
+  }
+  expect(booksRes.ok(), `GET /books failed (${booksRes.status()}): ${await booksRes.text()}`).toBe(true);
+  const books = (await booksRes.json()) as { data?: Array<{ id: number; title: string; in_stock: boolean }> };
+  const book = (books.data ?? []).find((b) => b.in_stock);
   test.skip(!book, "No book in stock in the demo data");
 
   await page.goto("/login?next=%2Fcart");

@@ -748,8 +748,11 @@ function Shelf({ items, row: current, order, placeholder }: { items: ShelfItem[]
     if (g?.moved) {
       st.current.T = Math.round(st.current.T);
       st.current.dragging = false;
-      // swallow the click that ends a drag
-      window.addEventListener("click", (ev) => ev.stopPropagation(), { capture: true, once: true });
+      // Swallow only the immediate synthetic click that follows a pointer drag; clean up on the next tick
+      // so pointercancel / touch drags / outside releases never leave a dangling capture listener on window.
+      const stopClick = (ev: MouseEvent) => ev.stopPropagation();
+      window.addEventListener("click", stopClick, { capture: true, once: true });
+      window.setTimeout(() => window.removeEventListener("click", stopClick, { capture: true }), 0);
     }
   };
   const onLeave = () => {

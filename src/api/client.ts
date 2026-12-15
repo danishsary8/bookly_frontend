@@ -28,9 +28,32 @@ http.interceptors.request.use((config) => {
   return config;
 });
 
+function readBlobText(blob: Blob): Promise<string> {
+  if (typeof blob.text === "function") return blob.text();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ""));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(blob);
+  });
+}
+
 http.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
+    const rawData = axios.isAxiosError(error) ? error.response?.data : undefined;
+    const isBlob =
+      typeof rawData === "object" &&
+      rawData !== null &&
+      ((typeof Blob !== "undefined" && rawData instanceof Blob) || Object.prototype.toString.call(rawData) === "[object Blob]");
+    if (isBlob && error.response) {
+      try {
+        const text = await readBlobText(rawData as Blob);
+        error.response.data = JSON.parse(text);
+      } catch {
+        // Non-JSON blob error: let ApiError.from handle the status.
+      }
+    }
     const apiError = ApiError.from(error);
     const sentToken = Boolean(error?.config?.headers?.Authorization);
 

@@ -10,17 +10,19 @@ export const RECENT_SEARCHES_LIMIT = 8;
 
 const listeners = new Set<() => void>();
 
+const EMPTY_QUERIES: string[] = [];
+
 let cachedRaw: string | null = "__initial__";
-let cachedQueries: string[] = [];
+let cachedQueries: string[] = EMPTY_QUERIES;
 
 export const getRecentSearches = (): string[] => {
-  if (typeof window === "undefined") return [];
+  if (typeof window === "undefined") return EMPTY_QUERIES;
 
   let raw: string | null = null;
   try {
     raw = window.localStorage.getItem(KEY);
   } catch {
-    return [];
+    return EMPTY_QUERIES;
   }
 
   if (raw === cachedRaw) {
@@ -29,7 +31,7 @@ export const getRecentSearches = (): string[] => {
 
   cachedRaw = raw;
   if (!raw) {
-    cachedQueries = [];
+    cachedQueries = EMPTY_QUERIES;
     return cachedQueries;
   }
 
@@ -112,6 +114,5 @@ const subscribe = (listener: () => void) => {
   };
 };
 
-const EMPTY_QUERIES: string[] = [];
 export const useRecentSearches = (): string[] =>
   useSyncExternalStore(subscribe, getRecentSearches, () => EMPTY_QUERIES);

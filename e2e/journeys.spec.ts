@@ -13,7 +13,8 @@ import { noAxeViolations } from "./axe";
 const API = process.env.E2E_API_URL ?? "http://localhost:8000/api/v1";
 const MAIL_LOG = process.env.E2E_MAIL_LOG;
 const STAFF_SESSION = process.env.E2E_STAFF_SESSION;
-const CUSTOMER = { email: process.env.E2E_CUSTOMER_EMAIL ?? "demo@bookly.test", password: process.env.E2E_CUSTOMER_PASSWORD ?? "Password123!" };
+// The shared demo account is blocked from checkout/returns (not.demo middleware), so use another seeded customer.
+const CUSTOMER = { email: process.env.E2E_ORDER_CUSTOMER_EMAIL ?? "sokha@bookly.test", password: process.env.E2E_ORDER_CUSTOMER_PASSWORD ?? "Password123!" };
 const json = { Accept: "application/json" };
 
 // Reduced motion: headings fade in with JavaScript motion, which axe would catch half-visible.
@@ -60,10 +61,14 @@ test("new customer: sign up → email code → verified", async ({ page }) => {
 async function deliveredPrintedOrder(request: APIRequestContext, customerToken: string, staffToken: string) {
   const asCustomer = { ...json, Authorization: `Bearer ${customerToken}` };
   const asStaff = { ...json, Authorization: `Bearer ${staffToken}` };
-  const books = (await (await request.get(`${API}/books?per_page=50`)).json()) as { data: Array<{ id: number; in_stock: boolean }> };
+  const booksRes = await request.get(`${API}/books?per_page=50`, { headers: json });
+  expect(booksRes.ok(), `GET /books failed (${booksRes.status()}): ${await booksRes.text()}`).toBe(true);
+  const books = (await booksRes.json()) as { data?: Array<{ id: number; in_stock: boolean }> };
   let variantId: number | undefined;
-  for (const book of books.data.filter((b) => b.in_stock)) {
-    const detail = (await (await request.get(`${API}/books/${book.id}`)).json()) as { data: { variants: Array<{ id: number; format: string; in_stock: boolean }> } };
+  for (const book of (books.data ?? []).filter((b) => b.in_stock)) {
+    const detailRes = await request.get(`${API}/books/${book.id}`, { headers: json });
+    expect(detailRes.ok(), `GET /books/${book.id} failed (${detailRes.status()}): ${await detailRes.text()}`).toBe(true);
+    const detail = (await detailRes.json()) as { data: { variants: Array<{ id: number; format: string; in_stock: boolean }> } };
     variantId = detail.data.variants.find((v) => v.in_stock && (v.format === "paperback" || v.format === "hardcover"))?.id;
     if (variantId) break;
   }

@@ -4,10 +4,24 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - '.agents/**'
+      - 'design-system/**'
   pull_request:
     branches:
       - main
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - '.agents/**'
+      - 'design-system/**'
   workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -122,12 +136,13 @@ jobs:
           USER_JSON=$(curl -fsS -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8000/api/v1/staff/auth/me | jq -c '.data')
           export E2E_STAFF_SESSION=$(jq -n --arg token "$TOKEN" --argjson user "$USER_JSON" '{token: $token, expiresAt: null, user: $user}')
 
-          # Start Vite frontend server
-          VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1 nohup npm run dev -- --host 127.0.0.1 --port 5173 > /tmp/vite.log 2>&1 &
+          # Build and serve the production bundle (much faster than dev mode for 180+ page loads)
+          VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1 npm run build
+          nohup npx vite preview --host 127.0.0.1 --port 5173 --strictPort > /tmp/vite.log 2>&1 &
           disown
           for i in $(seq 1 30); do
             if curl -fs http://127.0.0.1:5173 >/dev/null; then
-              echo "Vite server is responding."
+              echo "Vite preview server is responding."
               break
             fi
             sleep 1
@@ -138,8 +153,11 @@ jobs:
             exit 1
           fi
 
-          # Run Playwright tests
-          npx playwright test 2>&1 | tee /tmp/playwright.log
+          # Run functional specs first so a11y's 184 navigations never exhaust the 120 req/min catalog rate limit
+          CORE_SPECS=$(ls e2e/*.spec.ts | grep -v 'e2e/a11y.spec.ts')
+          npx playwright test $CORE_SPECS 2>&1 | tee /tmp/playwright.log
+          (cd backend && php artisan cache:clear)
+          npx playwright test e2e/a11y.spec.ts 2>&1 | tee -a /tmp/playwright.log
         env:
           E2E_BASE_URL: http://127.0.0.1:5173
           E2E_API_URL: http://127.0.0.1:8000/api/v1

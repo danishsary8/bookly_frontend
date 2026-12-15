@@ -1,20 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { isAxiosError } from "axios";
 import { api, http } from "../client";
-import { ApiError } from "../errors";
-
-async function normalizeBlobError(err: unknown): Promise<never> {
-  if (isAxiosError(err) && err.response?.data instanceof Blob) {
-    try {
-      const text = await err.response.data.text();
-      err.response.data = JSON.parse(text);
-    } catch {
-      // Non-JSON blob error: let ApiError.from handle the status.
-    }
-    throw ApiError.from(err);
-  }
-  throw err;
-}
 import type { BookCard } from "../types";
 
 const DEVICE_STORAGE_KEY = "bookly:reader-device";
@@ -111,29 +96,21 @@ export const ebookApi = {
    */
   fetchPageBlobUrl: async (bookId: number, page: number): Promise<string> => {
     const deviceId = getReaderDeviceId();
-    try {
-      const res = await http.get(`/reader/${bookId}/pages/${page}`, {
-        responseType: "blob",
-        headers: { "X-Reader-Device": deviceId },
-      });
-      return URL.createObjectURL(res.data as Blob);
-    } catch (err) {
-      return normalizeBlobError(err);
-    }
+    const res = await http.get(`/reader/${bookId}/pages/${page}`, {
+      responseType: "blob",
+      headers: { "X-Reader-Device": deviceId },
+    });
+    return URL.createObjectURL(res.data as Blob);
   },
 
   /**
    * Fetches a preview page image as a blob URL (public, no account needed).
    */
   fetchPreviewPageBlobUrl: async (bookId: number, page: number): Promise<string> => {
-    try {
-      const res = await http.get(`/reader/${bookId}/preview/pages/${page}`, {
-        responseType: "blob",
-      });
-      return URL.createObjectURL(res.data as Blob);
-    } catch (err) {
-      return normalizeBlobError(err);
-    }
+    const res = await http.get(`/reader/${bookId}/preview/pages/${page}`, {
+      responseType: "blob",
+    });
+    return URL.createObjectURL(res.data as Blob);
   },
 
   saveProgress: (bookId: number, page: number) =>

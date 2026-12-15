@@ -25,4 +25,9 @@ describe("FreeShippingBar", () => {
     renderWithProviders(<FreeShippingBar subtotalUsd="24.00" thresholdUsd="50.00" free />);
     expect(screen.getByText("You've unlocked free delivery")).toBeInTheDocument();
   });
+
+  it("treats non-finite subtotals as $0 instead of NaN", () => {
+    renderWithProviders(<FreeShippingBar subtotalUsd="NaN" thresholdUsd="50.00" />);
+    expect(screen.getByRole("region", { name: "Free delivery progress" })).toHaveTextContent("Add $50.00 more for FREE delivery (orders over $50.00)");
+  });
 });

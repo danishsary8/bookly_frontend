@@ -253,6 +253,14 @@ export function LiveSearch({ id, shortcut = false, onNavigate, className, inputC
 
       {expanded ? (
         <div className="ui-pop absolute inset-x-0 top-[calc(100%+6px)] z-(--z-popover) min-w-[min(28rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-overlay" data-state="open">
+          {!waiting && results.isError ? (
+            <div role="alert" className="px-4 py-3 text-sm text-muted-foreground">
+              {dict.shell.searchDown}{" "}
+              <button type="button" onClick={() => results.refetch()} className="font-semibold text-primary underline-offset-4 hover:underline">
+                {dict.ui.tryAgain}
+              </button>
+            </div>
+          ) : null}
           <ul id={listboxId} role="listbox" aria-label={dict.shell.suggestions} className="max-h-[min(28rem,70dvh)] overflow-y-auto p-1.5">
             {showSkeleton ? (
               <li role="option" aria-disabled="true" className="grid gap-3 p-2">
@@ -260,15 +268,6 @@ export function LiveSearch({ id, shortcut = false, onNavigate, className, inputC
                 <SkeletonRow className="[&>div:first-child]:h-12 [&>div:first-child]:w-8" />
                 <SkeletonRow className="[&>div:first-child]:h-12 [&>div:first-child]:w-8" />
                 <SkeletonRow className="[&>div:first-child]:h-12 [&>div:first-child]:w-8" />
-              </li>
-            ) : null}
-
-            {!waiting && results.isError ? (
-              <li role="option" aria-disabled="true" className="px-3 py-3 text-sm text-muted-foreground">
-                {dict.shell.searchDown}{" "}
-                <button type="button" onClick={() => results.refetch()} className="font-semibold text-primary underline-offset-4 hover:underline">
-                  {dict.ui.tryAgain}
-                </button>
               </li>
             ) : null}
 

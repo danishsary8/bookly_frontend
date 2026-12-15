@@ -45,7 +45,7 @@ export function CartDeliveryEstimate({ version, coupon, className, barClassName 
               </div>
             </div>
             {data.requires_shipping && (data.free_shipping_threshold?.usd || data.is_free_shipping) ? (
-              <FreeShippingBar subtotalUsd={String(Math.max(0, Number(data.subtotal?.usd) - Number(data.discount?.usd)))} thresholdUsd={data.free_shipping_threshold?.usd} free={data.is_free_shipping} className={barClassName} />
+              <FreeShippingBar subtotalUsd={String(Math.max(0, Number(data.subtotal?.usd ?? 0) - Number(data.discount?.usd ?? 0)))} thresholdUsd={data.free_shipping_threshold?.usd} free={data.is_free_shipping} className={barClassName} />
             ) : null}
           </>
         ) : null}

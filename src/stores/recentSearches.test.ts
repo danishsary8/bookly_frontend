@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   addRecentSearch,
   clearRecentSearches,
@@ -52,5 +52,19 @@ describe("recentSearches store", () => {
     clearRecentSearches();
 
     expect(getRecentSearches()).toEqual([]);
+  });
+
+  it("returns a stable empty snapshot reference when localStorage throws", () => {
+    const spy = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    try {
+      const first = getRecentSearches();
+      const second = getRecentSearches();
+      expect(first).toEqual([]);
+      expect(Object.is(first, second)).toBe(true);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
