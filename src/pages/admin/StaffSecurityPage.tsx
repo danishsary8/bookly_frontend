@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Pagination } from "@/components/ui/pagination";
 import { AdminPage } from "@/features/admin/AdminPage";
+import { clearStaffCache } from "@/features/admin/staffSession";
 import { usePortalPath } from "@/features/admin/portal";
 import { ListState, TableCard, td, th, thead } from "@/features/admin/listKit";
 import { clearSession } from "@/api/session";
@@ -121,7 +122,7 @@ export default function StaffSecurityPage() {
     onSuccess: () => {
       toast.success("All sessions signed out. Please sign in again.");
       clearSession("staff");
-      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] === "staff" });
+      clearStaffCache(queryClient);
       navigate(toPortal("login"), { replace: true });
     },
     onError: () => toast.error({ title: "Could not sign out of all sessions" }),

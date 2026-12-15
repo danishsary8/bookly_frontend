@@ -1,4 +1,5 @@
 import { clearCustomerCache } from "./customerCache";
+import { clearStaffCache } from "@/features/admin/staffSession";
 import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "react-router-dom";
@@ -28,12 +29,10 @@ export function SessionWatcher() {
     let shownAt = 0;
     const onExpired = (event: Event) => {
       const kind = (event as CustomEvent<{ kind: SessionKind }>).detail?.kind;
-      queryClient.removeQueries({ queryKey: ["support"] });
-      queryClient.removeQueries({ queryKey: ["support-orders"] });
       // Several requests can fail together; one message is enough.
       const repeat = Date.now() - shownAt < 5000;
       if (kind === "staff") {
-        queryClient.removeQueries({ queryKey: ["staff"] });
+        clearStaffCache(queryClient);
         if (repeat) return;
         shownAt = Date.now();
         const portal = portalFromPathname(here.current);

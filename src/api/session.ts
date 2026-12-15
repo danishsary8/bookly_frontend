@@ -84,7 +84,21 @@ export const clearSession = (kind: SessionKind) => {
   emit();
 };
 
-export const getToken = (kind: SessionKind): string | null => getSession(kind)?.token ?? null;
+/** Returns the active token, or clears storage and emits session-expired if a stored token has passed expiresAt. */
+export const getToken = (kind: SessionKind): string | null => {
+  const raw = readStorage(storageKey(kind));
+  if (!raw) return null;
+  const session = getSession(kind);
+  if (session) return session.token;
+  // Storage held a session that is now expired (or corrupt): purge it and notify listeners so UI doesn't stay stuck.
+  writeStorage(storageKey(kind), null);
+  cache.set(kind, { raw: null, value: null });
+  emit();
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("bookly:session-expired", { detail: { kind } }));
+  }
+  return null;
+};
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener);

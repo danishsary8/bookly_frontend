@@ -117,4 +117,36 @@ describe("error-report tunnel", () => {
     const otherIp = await postWithIp("5.6.7.8");
     expect(otherIp.status).toBe(200);
   });
+
+  it("ignores spoofed leftmost X-Forwarded-For and prefers trusted edge headers", async () => {
+    vi.stubEnv("VITE_SENTRY_DSN", DSN);
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 200 }));
+
+    for (let i = 0; i < 30; i++) {
+      const res = await POST(
+        new Request("https://bookly.test/api/report", {
+          method: "POST",
+          headers: { "x-forwarded-for": `10.0.0.${i}, 203.0.113.9` },
+          body: envelope(DSN),
+        }),
+      );
+      expect(res.status).toBe(200);
+    }
+
+    const blocked = await POST(
+      new Request("https://bookly.test/api/report", {
+        method: "POST",
+        headers: { "x-forwarded-for": "10.0.0.99, 203.0.113.9" },
+        body: envelope(DSN),
+      }),
+    );
+    expect(blocked.status).toBe(429);
+  });
+
+  it("returns 502 instead of throwing when upstream Sentry fetch fails", async () => {
+    vi.stubEnv("VITE_SENTRY_DSN", DSN);
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("timeout"));
+    const res = await post(envelope(DSN));
+    expect(res.status).toBe(502);
+  });
 });
