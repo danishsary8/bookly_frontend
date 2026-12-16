@@ -11,25 +11,39 @@ const MAX_BYTES = 200 * 1024; // 200 KB
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 30;
 
+const MAX_IP_ENTRIES = 10_000;
+const UPSTREAM_TIMEOUT_MS = 10_000;
+
 // Best-effort in-memory rate limit per serverless instance
 const ipLimits = new Map<string, { count: number; resetAt: number }>();
 
 export function clientIp(request: Request): string {
+  const vercelIp = request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim();
+  if (vercelIp) return vercelIp;
+  const realIp = request.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
+    // Use the rightmost hop appended by the trusted proxy rather than a client-forged leftmost value.
+    const parts = forwarded.split(",").map((s) => s.trim()).filter(Boolean);
+    const last = parts[parts.length - 1];
+    if (last) return last;
   }
-  return request.headers.get("x-real-ip")?.trim() || "unknown";
+  return "unknown";
 }
 
 export function checkRateLimit(
   ip: string,
   now: number = Date.now(),
 ): { limited: boolean; retryAfter?: number } {
-  if (ipLimits.size > 10_000) {
+  if (ipLimits.size >= MAX_IP_ENTRIES) {
     for (const [key, val] of ipLimits.entries()) {
       if (val.resetAt <= now) ipLimits.delete(key);
+    }
+    while (ipLimits.size >= MAX_IP_ENTRIES) {
+      const oldest = ipLimits.keys().next().value;
+      if (oldest === undefined) break;
+      ipLimits.delete(oldest);
     }
   }
 
@@ -110,13 +124,18 @@ export async function POST(request: Request): Promise<Response> {
     return new Response("Unknown project", { status: 400 });
   }
 
-  const forwarded = await fetch(
-    `https://${ours.host}/api/${ours.projectId}/envelope/`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/x-sentry-envelope" },
-      body,
-    },
-  );
-  return new Response(null, { status: forwarded.ok ? 200 : forwarded.status });
+  try {
+    const forwarded = await fetch(
+      `https://${ours.host}/api/${ours.projectId}/envelope/`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/x-sentry-envelope" },
+        body,
+        signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+      },
+    );
+    return new Response(null, { status: forwarded.ok ? 200 : forwarded.status });
+  } catch {
+    return new Response("Upstream unavailable", { status: 502 });
+  }
 }

@@ -11,6 +11,7 @@ import { PasswordField, TextField } from "@/components/form/Field";
 import { FormAlert } from "@/components/form/FormAlert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { clearCustomerCache } from "@/features/auth/customerCache";
 import { isReady, prepare, requestToken, SocialCancelled, socialEnabled, type Provider } from "@/features/auth/social";
 import { toast } from "@/stores/toast";
 import { useT } from "@/i18n";
@@ -58,7 +59,7 @@ export function CloseAccount({ customer }: { customer: Customer | undefined }) {
     try {
       const response = await accountApi.closeAccount({ confirm: "DELETE", ...proof });
       clearSession("customer");
-      queryClient.clear();
+      clearCustomerCache(queryClient);
       toast.success({ title: t.closed, description: response.message });
       navigate("/", { replace: true });
     } catch (err) {

@@ -19,14 +19,23 @@ describe("session store", () => {
     expect(getToken("customer")).toBe("c-token");
   });
 
-  it("treats an expired session as logged out", () => {
+  it("treats an expired session as logged out and purges storage on getToken", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-10-02T10:00:00Z"));
     setSession("customer", { token: "t", expiresAt: "2026-10-02T11:00:00Z", user: {} });
     expect(getToken("customer")).toBe("t");
 
-    vi.setSystemTime(new Date("2026-10-02T11:00:01Z"));
-    expect(getSession("customer")).toBeNull();
+    const onExpired = vi.fn();
+    window.addEventListener("bookly:session-expired", onExpired);
+    try {
+      vi.setSystemTime(new Date("2026-10-02T11:00:01Z"));
+      expect(getSession("customer")).toBeNull();
+      expect(getToken("customer")).toBeNull();
+      expect(window.localStorage.getItem("bookly.session.customer")).toBeNull();
+      expect(onExpired).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener("bookly:session-expired", onExpired);
+    }
   });
 
   it("updates the stored user and keeps the token", () => {

@@ -68,7 +68,7 @@ export function validSignature(body: string, signature: string | null, secret: s
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** Sentry sends tags as [key, value] pairs, {key, value} objects or a plain object. */
 export function tagsOf(tags: Tags | undefined): Record<string, string> {
@@ -145,7 +145,8 @@ export function messageFor(resource: string | null, payload: SentryPayload): str
   const tags = tagsOf(event.tags);
   const project = event.project_name ?? tags.project ?? (typeof event.project === "string" ? event.project : undefined);
   const status = statusLine(tags);
-  const link = event.web_url ?? event.issue_url ?? event.url;
+  const rawLink = event.web_url ?? event.issue_url ?? event.url;
+  const link = rawLink && /^https:\/\//i.test(rawLink) ? rawLink : null;
   const language = LANGUAGES[event.platform ?? ""] ?? "log";
 
   const header = [
@@ -157,16 +158,19 @@ export function messageFor(resource: string | null, payload: SentryPayload): str
   ].filter(Boolean);
   const footer = link ? `<a href="${escapeHtml(link)}">Open in Sentry</a>` : "";
 
-  // Keep the whole message under Telegram's limit by trimming the end of the log.
-  const room = MAX_MESSAGE - header.join("\n").length - footer.length - 80;
-  let log = errorLog(event);
-  if (log.length > room) log = `${log.slice(0, Math.max(0, room - 20))}\n  … (trimmed)`;
+  // Keep the whole escaped HTML message under Telegram's 4096-char limit without cutting an HTML entity in half.
+  const room = Math.max(40, MAX_MESSAGE - header.join("\n").length - footer.length - 80);
+  let escapedLog = escapeHtml(errorLog(event));
+  if (escapedLog.length > room) {
+    const cut = escapedLog.slice(0, Math.max(0, room - 20)).replace(/&[a-z#0-9]*$/i, "");
+    escapedLog = `${cut}\n  … (trimmed)`;
+  }
 
-  return [...header, "", `<pre><code class="language-${language}">${escapeHtml(log)}</code></pre>`, footer].filter((part) => part !== "").join("\n");
+  return [...header, "", `<pre><code class="language-${language}">${escapedLog}</code></pre>`, footer].filter((part) => part !== "").join("\n");
 }
 
 const stripHtml = (html: string) =>
-  html.replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+  html.replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 
 export async function POST(request: Request): Promise<Response> {
   const secret = process.env.SENTRY_WEBHOOK_SECRET;
@@ -194,10 +198,15 @@ export async function POST(request: Request): Promise<Response> {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true, ...(parseMode ? { parse_mode: parseMode } : {}) }),
+      signal: AbortSignal.timeout(10_000),
     });
 
-  let sent = await send(html, "HTML");
-  // If Telegram can't read the formatting for some reason, still deliver the alert as plain text.
-  if (!sent.ok && sent.status === 400) sent = await send(stripHtml(html));
-  return new Response(sent.ok ? "Sent" : "Telegram refused the message", { status: sent.ok ? 200 : 502 });
+  try {
+    let sent = await send(html, "HTML");
+    // If Telegram can't read the formatting for some reason, still deliver the alert as plain text.
+    if (!sent.ok && sent.status === 400) sent = await send(stripHtml(html));
+    return new Response(sent.ok ? "Sent" : "Telegram refused the message", { status: sent.ok ? 200 : 502 });
+  } catch {
+    return new Response("Telegram unavailable", { status: 502 });
+  }
 }
