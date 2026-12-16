@@ -45,6 +45,8 @@ async function auditPages(page: Page, paths: string[]) {
 // Each test visits 20-25 pages; give it room on slower CI machines.
 test.describe.configure({ timeout: 180_000 });
 
+let cachedCustomerSession: string | null = null;
+
 for (const scheme of ["light", "dark"] as const) {
   for (const [label, viewport] of [["desktop", { width: 1366, height: 900 }], ["phone", { width: 375, height: 800 }]] as const) {
     test(`no WCAG A/AA violations · ${scheme} · ${label}`, async ({ page }) => {
@@ -56,15 +58,18 @@ for (const scheme of ["light", "dark"] as const) {
 
     test(`no WCAG A/AA violations · signed in · ${scheme} · ${label}`, async ({ page, context, request }) => {
       test.skip(!STAFF_SESSION, "Set E2E_STAFF_SESSION (see .github/workflows/e2e.yml)");
-      const login = await request.post(`${API}/auth/login`, { headers: { Accept: "application/json" }, data: CUSTOMER });
-      expect(login.ok(), await login.text()).toBe(true);
-      const { token, customer } = (await login.json()) as { token: string; customer: unknown };
+      if (!cachedCustomerSession) {
+        const login = await request.post(`${API}/auth/login`, { headers: { Accept: "application/json" }, data: CUSTOMER });
+        expect(login.ok(), await login.text()).toBe(true);
+        const { token, customer } = (await login.json()) as { token: string; customer: unknown };
+        cachedCustomerSession = JSON.stringify({ token, expiresAt: null, user: customer });
+      }
       await context.addInitScript(
         ([customerSession, staffSession]) => {
           localStorage.setItem("bookly.session.customer", customerSession);
           localStorage.setItem("bookly.session.staff", staffSession);
         },
-        [JSON.stringify({ token, expiresAt: null, user: customer }), STAFF_SESSION!] as const,
+        [cachedCustomerSession, STAFF_SESSION!] as const,
       );
       await page.setViewportSize(viewport);
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
