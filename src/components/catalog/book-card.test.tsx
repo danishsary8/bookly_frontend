@@ -75,4 +75,24 @@ describe("BookCard audience tag", () => {
     expect(screen.queryByText("Similar in theme")).not.toBeInTheDocument();
     expect(screen.queryByText("ប្រធានបទស្រដៀងគ្នា")).not.toBeInTheDocument();
   });
+
+  it.each([
+    ["series", "Same series", "ស៊េរីដដែល"],
+    ["also_bought", "Bought together", "ទិញជាមួយគ្នា"],
+    ["same_author", "Same author", "អ្នកនិពន្ធដដែល"],
+    ["same_category", "Similar topic", "ប្រធានបទជិតគ្នា"],
+    ["popular", "Popular now", "ពេញនិយម"],
+  ] as const)("says why a related book is listed: %s", (reason, en, km) => {
+    const { unmount } = renderWithProviders(<BookCard book={sampleBook({ recommendation_reason: reason })} />);
+    expect(screen.getByText(en)).toBeInTheDocument();
+    unmount();
+    act(() => setLanguage("km"));
+    renderWithProviders(<BookCard book={sampleBook({ recommendation_reason: reason })} />);
+    expect(screen.getByText(km)).toBeInTheDocument();
+  });
+
+  it("shows no reason badge for a reason it does not know", () => {
+    const { container } = renderWithProviders(<BookCard book={sampleBook({ recommendation_reason: "mystery" as never })} />);
+    expect(container.querySelector("[data-reason]")).toBeNull();
+  });
 });

@@ -1587,6 +1587,11 @@ export const en = {
     sale: "Sale",
     new: "New",
     similarTheme: "Similar in theme",
+    reasonSeries: "Same series",
+    reasonAlsoBought: "Bought together",
+    reasonSameAuthor: "Same author",
+    reasonSameCategory: "Similar topic",
+    reasonPopular: "Popular now",
     onlyLeft: (n: number) => `Only ${n} left`,
   },
   infoPages: {

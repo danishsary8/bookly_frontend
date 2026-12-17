@@ -1,4 +1,4 @@
-import { Ban, Compass, Sparkles, Tag } from "lucide-react";
+import { Ban, Compass, Layers, PenLine, ShoppingBag, Sparkles, Tag, TrendingUp, type LucideIcon } from "lucide-react";
 import { useT, type Translations } from "@/i18n";
 import { cn } from "@/lib/utils";
 
@@ -48,17 +48,36 @@ export const OutOfStockBadge = ({ className }: { className?: string }) => (
   </span>
 );
 
-export const SimilarThemeBadge = ({ className }: { className?: string }) => (
-  <span
-    className={cn(
-      "inline-flex h-5.5 items-center gap-1.5 whitespace-nowrap rounded-md bg-secondary px-2 text-[11px] font-semibold text-secondary-foreground shadow-xs border border-border/50",
-      className
-    )}
-  >
-    <Compass className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />
-    <Word pick={(d) => d.cards.similarTheme} />
-  </span>
-);
+type ReasonWord = "similarTheme" | "reasonSeries" | "reasonAlsoBought" | "reasonSameAuthor" | "reasonSameCategory" | "reasonPopular";
+
+/** Why a related book is listed (GET /books/{id}/related `recommendation_reason`). */
+const REASONS: Record<string, { icon: LucideIcon; word: ReasonWord }> = {
+  similar: { icon: Compass, word: "similarTheme" },
+  series: { icon: Layers, word: "reasonSeries" },
+  also_bought: { icon: ShoppingBag, word: "reasonAlsoBought" },
+  same_author: { icon: PenLine, word: "reasonSameAuthor" },
+  same_category: { icon: Tag, word: "reasonSameCategory" },
+  popular: { icon: TrendingUp, word: "reasonPopular" },
+};
+
+/** Small chip on related-book cards; renders nothing for a reason it does not know. */
+export const ReasonBadge = ({ reason, className }: { reason: string | null | undefined; className?: string }) => {
+  const known = reason ? REASONS[reason] : undefined;
+  if (!known) return null;
+  const Icon = known.icon;
+  return (
+    <span
+      data-reason={reason}
+      className={cn(
+        "inline-flex h-5.5 items-center gap-1.5 whitespace-nowrap rounded-md bg-secondary px-2 text-[11px] font-semibold text-secondary-foreground shadow-xs border border-border/50",
+        className
+      )}
+    >
+      <Icon className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />
+      <Word pick={(d) => d.cards[known.word]} />
+    </span>
+  );
+};
 
 const LOW_STOCK_THRESHOLD = 5;
 

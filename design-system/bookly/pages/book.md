@@ -43,3 +43,10 @@ This revision replaces the framed reading-room presentation above.
 - Desktop (≥1024px): the cover column stretches to the info column's height, so the cover top lines up with the series/category row and the button bottom lines up with the delivery promises. Cover height = column height − button − gap, width from 2:3, capped at 40rem tall overall; column min height 28rem. Centred in its 5/12 column; no longer sticky.
 - Mobile: column is min(78%, 270px), centred.
 - Hover: a lapis ink fill sweeps in from the left (scaleX, 420ms ease-out-expo), text turns primary-foreground, 2px lift with a soft lapis shadow, heart does one beat. Press settles to scale .98. Reduced motion: no sweep, lift or beat.
+
+## Why each related book is listed (2026-12-17)
+
+"You may also like" cards carry one reason chip from the API's `recommendation_reason`, in the same chip style as
+the former "Similar in theme" badge (secondary bg, 11px 600, lapis icon): Same series (Layers), Similar in theme
+(Compass, AI only), Bought together (ShoppingBag), Same author (PenLine), Similar topic (Tag), Popular now
+(TrendingUp). An unknown reason shows no chip.

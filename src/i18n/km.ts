@@ -1593,6 +1593,11 @@ export const km: Translations = {
     sale: "បញ្ចុះតម្លៃ",
     new: "ថ្មី",
     similarTheme: "ប្រធានបទស្រដៀងគ្នា",
+    reasonSeries: "ស៊េរីដដែល",
+    reasonAlsoBought: "ទិញជាមួយគ្នា",
+    reasonSameAuthor: "អ្នកនិពន្ធដដែល",
+    reasonSameCategory: "ប្រធានបទជិតគ្នា",
+    reasonPopular: "ពេញនិយម",
     onlyLeft: (n: number) => `នៅសល់តែ ${n}`,
   },
   infoPages: {
