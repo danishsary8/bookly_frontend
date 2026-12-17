@@ -12960,7 +12960,7 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         AssistantResponse: {
-            /** @description e.g. books, author (books by an author), similar (books like a title), order, faq, delivery, unknown */
+            /** @description e.g. books, author (books by an author), similar (books like a title), book (one fact about one book: author, price or stock; link /books/{id}), order, faq, delivery, unknown */
             intent: string;
             text: string;
             link: string | null;
@@ -12987,9 +12987,10 @@ export interface components {
                 /** @enum {integer} */
                 has_ebook?: 1;
                 /** @enum {string} */
-                sort?: "best_selling" | "newest";
+                sort?: "best_selling" | "newest" | "price_asc" | "rating";
                 level?: string;
                 school_grade?: number;
+                age?: number;
             };
         };
         SearchSuggestions: {
