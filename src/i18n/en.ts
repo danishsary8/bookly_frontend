@@ -1920,6 +1920,8 @@ export const en = {
     digitalOnly: "Digital only",
     sortedBy: (sort: string) => `Sorted: ${sort}`,
     didYouMean: "Did you mean",
+    goTo: "Go to",
+    alsoSearched: "People also search for",
     isbnSearch: (isbn: string) => `Looking for the edition with ISBN ${isbn}.`,
     isbnNone: "We don't stock an edition with this ISBN. Check the digits on the back cover, or search by title.",
     isbnTip: "Tip: type the 13-digit ISBN from the back cover to find one exact edition.",
