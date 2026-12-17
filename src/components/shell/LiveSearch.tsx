@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Clock, Search, X } from "lucide-react";
+import { ArrowRight, Clock, Layers, Search, SpellCheck, Tag, TrendingUp, UserRound, X, type LucideIcon } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { catalogQueries } from "@/api/endpoints/catalog";
-import type { BookCard } from "@/api/types";
+import type { BookCard, SearchSuggestions } from "@/api/types";
 import { CoverThumb } from "@/components/CoverThumb";
 import { SkeletonRow } from "@/components/ui/skeleton";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
@@ -17,7 +17,10 @@ import { useT } from "@/i18n";
 
 /*
  * MASTER §6.20 header live search, an ARIA 1.2 combobox:
- * - 250ms debounce, at least 2 characters, up to 6 books + "See all results".
+ * - 250ms debounce, at least 2 characters. GET /search/suggest gives grouped options (pages/header.md "Search
+ *   suggestions"): "Did you mean …?" first, then Books, Authors, Categories, Series, then "See all results". An API
+ *   without /search/suggest falls back to up to 6 books from GET /books.
+ * - The empty, focused box shows recent searches, then trending searches and popular categories.
  * - ↑/↓ move through the options (aria-activedescendant keeps focus in the field),
  *   Enter opens the active option or, with none, the full results page.
  * - Esc clears the field, a second Esc closes; "/" anywhere focuses the header field.
@@ -25,6 +28,80 @@ import { useT } from "@/i18n";
 
 const MIN_QUERY = 2;
 const LIMIT = 6;
+
+/** One row of the flat option list (↑/↓ move through all groups in this order). */
+type Option =
+  | { kind: "book"; key: string; to: string; book: BookCard }
+  | {
+      kind: "author" | "category" | "series";
+      key: string;
+      to: string;
+      label: string;
+      detail?: string;
+    }
+  | {
+      kind: "didYouMean";
+      key: string;
+      to: string;
+      label: string;
+      search: string;
+    }
+  | { kind: "seeAll"; key: string; to: string; search: string };
+
+const GROUP_ICONS: Record<"author" | "category" | "series", LucideIcon> = {
+  author: UserRound,
+  category: Tag,
+  series: Layers,
+};
+
+function buildOptions(s: SearchSuggestions | undefined, books: BookCard[], query: string, authorBooks: (n: number) => string): Option[] {
+  const options: Option[] = [];
+  if (s?.did_you_mean)
+    options.push({
+      kind: "didYouMean",
+      key: "dym",
+      to: searchPath(s.did_you_mean),
+      label: s.did_you_mean,
+      search: s.did_you_mean,
+    });
+  for (const book of books)
+    if (book.id)
+      options.push({
+        kind: "book",
+        key: `b${book.id}`,
+        to: `/books/${book.id}`,
+        book,
+      });
+  for (const a of s?.authors ?? [])
+    options.push({
+      kind: "author",
+      key: `a${a.id}`,
+      to: `/authors/${a.id}`,
+      label: a.name,
+      detail: authorBooks(a.books_count),
+    });
+  for (const c of s?.categories ?? [])
+    options.push({
+      kind: "category",
+      key: `c${c.id}`,
+      to: `/categories/${c.slug}`,
+      label: c.name,
+    });
+  for (const x of s?.series ?? [])
+    options.push({
+      kind: "series",
+      key: `s${x.id}`,
+      to: `/series/${x.id}`,
+      label: x.name,
+    });
+  options.push({
+    kind: "seeAll",
+    key: "all",
+    to: searchPath(query),
+    search: query,
+  });
+  return options;
+}
 
 type LiveSearchProps = {
   id: string;
@@ -53,20 +130,38 @@ export function LiveSearch({ id, shortcut = false, onNavigate, className, inputC
 
   const term = useDebouncedValue(query.trim(), 250);
   const enabled = term.length >= MIN_QUERY;
-  const results = useQuery({
-    ...catalogQueries.books({ q: term, sort: "relevance", per_page: LIMIT }),
+  // Keyed by term: a slow answer for an older term never shows under a newer one.
+  const suggest = useQuery({
+    ...catalogQueries.suggest(term),
     enabled,
+    placeholderData: undefined,
+  });
+  // Older API without /search/suggest: the plain book search, as before.
+  const fallback = useQuery({
+    ...catalogQueries.books({ q: term, sort: "relevance", per_page: LIMIT }),
+    enabled: enabled && suggest.isError,
     placeholderData: undefined,
     staleTime: 60_000,
   });
-  const books: BookCard[] = enabled ? (results.data?.data ?? []) : [];
-  const total = results.data?.meta?.total ?? books.length;
-  const waiting = query.trim().length >= MIN_QUERY && (query.trim() !== term || results.isFetching) && books.length === 0;
+  const results = suggest.isError ? fallback : suggest;
+  const books: BookCard[] = !enabled ? [] : suggest.isError ? (fallback.data?.data ?? []) : (suggest.data?.books ?? []);
+  const total = suggest.isError ? (fallback.data?.meta?.total ?? books.length) : null;
+  const options = enabled && results.isSuccess ? buildOptions(suggest.isError ? undefined : suggest.data, books, query.trim(), dict.shell.authorBooks) : [];
+  const matchCount = options.filter((o) => o.kind !== "seeAll" && o.kind !== "didYouMean").length;
+  const waiting =
+    query.trim().length >= MIN_QUERY && (query.trim() !== term || results.isFetching || (suggest.isError && !fallback.isFetched)) && matchCount === 0;
   const showSkeleton = useSkeletonVisible(waiting);
   const recentSearches = useRecentSearches();
   const expanded = open && query.trim().length >= MIN_QUERY;
-  const showRecent = open && query.trim().length < MIN_QUERY && recentSearches.length > 0;
-  const optionCount = books.length + 1; // + "See all results"
+  const idle = useQuery({
+    ...catalogQueries.suggest(""),
+    enabled: open && query.trim().length < MIN_QUERY,
+    staleTime: 10 * 60_000,
+  });
+  const trending = idle.data?.trending ?? [];
+  const popular = idle.data?.categories ?? [];
+  const showRecent = open && query.trim().length < MIN_QUERY && (recentSearches.length > 0 || trending.length > 0 || popular.length > 0);
+  const optionCount = waiting ? 0 : Math.max(options.length, 1); // always at least "See all results"
 
   // Close when the route changes (a result was opened) and on a click outside.
   const [lastPath, setLastPath] = useState(location.pathname);
@@ -104,10 +199,16 @@ export function LiveSearch({ id, shortcut = false, onNavigate, className, inputC
     onNavigate?.();
   };
 
+  const choose = (option: Option) => {
+    if (option.kind === "seeAll" || option.kind === "didYouMean") addRecentSearch(option.search);
+    go(option.to);
+  };
+
   const submit = () => {
     const q = query.trim();
     if (!q) return;
-    if (active >= 0 && active < books.length && books[active].id) return go(`/books/${books[active].id}`);
+    const option = active >= 0 ? options[active] : undefined;
+    if (option) return choose(option);
     addRecentSearch(q);
     go(searchPath(q));
   };
@@ -117,12 +218,12 @@ export function LiveSearch({ id, shortcut = false, onNavigate, className, inputC
       case "ArrowDown":
         if (!expanded) return setOpen(true);
         event.preventDefault();
-        setActive((i) => (i + 1) % optionCount);
+        if (optionCount > 0) setActive((i) => (i + 1) % optionCount);
         break;
       case "ArrowUp":
         if (!expanded) return;
         event.preventDefault();
-        setActive((i) => (i <= 0 ? optionCount - 1 : i - 1));
+        if (optionCount > 0) setActive((i) => (i <= 0 ? optionCount - 1 : i - 1));
         break;
       case "Enter":
         event.preventDefault();
@@ -206,53 +307,81 @@ export function LiveSearch({ id, shortcut = false, onNavigate, className, inputC
       ) : null}
 
       {showRecent ? (
-        <div className="ui-pop absolute inset-x-0 top-[calc(100%+6px)] z-(--z-popover) min-w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-overlay" data-state="open">
-          <div className="mb-2 flex items-center justify-between gap-2 px-1">
-            <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-              <Clock className="size-3.5" aria-hidden="true" />
-              {dict.search.recentSearches}
-            </span>
-            <button
-              type="button"
-              onClick={() => clearRecentSearches()}
-              className="text-xs font-semibold text-primary underline-offset-4 hover:underline"
-            >
-              {dict.search.clearRecent}
-            </button>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {recentSearches.map((item) => (
-              <span
-                key={item}
-                className="inline-flex items-center rounded-full border border-border bg-surface-2/60 text-sm text-foreground transition-colors hover:border-primary/40 hover:bg-lapis-tint/40"
-              >
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuery(item);
-                    addRecentSearch(item);
-                    go(searchPath(item));
-                  }}
-                  className="px-3 py-1 font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-l-full"
-                >
-                  {item}
+        <div
+          className="ui-pop absolute inset-x-0 top-[calc(100%+6px)] z-(--z-popover) min-w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-overlay"
+          data-state="open"
+        >
+          {recentSearches.length > 0 ? (
+            <>
+              <div className="mb-2 flex items-center justify-between gap-2 px-1">
+                <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                  <Clock className="size-3.5" aria-hidden="true" />
+                  {dict.search.recentSearches}
+                </span>
+                <button type="button" onClick={() => clearRecentSearches()} className="text-xs font-semibold text-primary underline-offset-4 hover:underline">
+                  {dict.search.clearRecent}
                 </button>
-                <button
-                  type="button"
-                  aria-label={`${dict.shell.clearSearch}: ${item}`}
-                  onClick={() => removeRecentSearch(item)}
-                  className="grid size-7 place-items-center rounded-r-full pr-1 text-muted-foreground hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <X className="size-3.5" aria-hidden="true" />
-                </button>
-              </span>
-            ))}
-          </div>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {recentSearches.map((item) => (
+                  <span
+                    key={item}
+                    className="inline-flex items-center rounded-full border border-border bg-surface-2/60 text-sm text-foreground transition-colors hover:border-primary/40 hover:bg-lapis-tint/40"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuery(item);
+                        addRecentSearch(item);
+                        go(searchPath(item));
+                      }}
+                      className="px-3 py-1 font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-l-full"
+                    >
+                      {item}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`${dict.shell.clearSearch}: ${item}`}
+                      onClick={() => removeRecentSearch(item)}
+                      className="grid size-7 place-items-center rounded-r-full pr-1 text-muted-foreground hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <X className="size-3.5" aria-hidden="true" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            </>
+          ) : null}
+          <ChipGroup
+            icon={TrendingUp}
+            label={dict.shell.trending}
+            items={trending.map((t) => ({
+              key: t,
+              label: t,
+              onClick: () => {
+                setQuery(t);
+                addRecentSearch(t);
+                go(searchPath(t));
+              },
+            }))}
+          />
+          <ChipGroup
+            icon={Tag}
+            label={dict.shell.popularCategories}
+            items={popular.map((c) => ({
+              key: String(c.id),
+              label: c.name,
+              onClick: () => go(`/categories/${c.slug}`),
+            }))}
+          />
         </div>
       ) : null}
 
       {expanded ? (
-        <div className="ui-pop absolute inset-x-0 top-[calc(100%+6px)] z-(--z-popover) min-w-[min(28rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-overlay" data-state="open">
+        <div
+          className="ui-pop absolute inset-x-0 top-[calc(100%+6px)] z-(--z-popover) min-w-[min(28rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-overlay"
+          data-state="open"
+        >
           {!waiting && results.isError ? (
             <div role="alert" className="px-4 py-3 text-sm text-muted-foreground">
               {dict.shell.searchDown}{" "}
@@ -261,74 +390,78 @@ export function LiveSearch({ id, shortcut = false, onNavigate, className, inputC
               </button>
             </div>
           ) : null}
-          <ul id={listboxId} role="listbox" aria-label={dict.shell.suggestions} className="max-h-[min(28rem,70dvh)] overflow-y-auto p-1.5">
+          <div id={listboxId} role="listbox" aria-label={dict.shell.suggestions} className="max-h-[min(28rem,70dvh)] overflow-y-auto p-1.5">
             {showSkeleton ? (
-              <li role="option" aria-disabled="true" className="grid gap-3 p-2">
+              <div role="option" aria-disabled="true" aria-selected="false" className="grid gap-3 p-2">
                 <span className="sr-only">{dict.shell.searching}</span>
                 <SkeletonRow className="[&>div:first-child]:h-12 [&>div:first-child]:w-8" />
                 <SkeletonRow className="[&>div:first-child]:h-12 [&>div:first-child]:w-8" />
                 <SkeletonRow className="[&>div:first-child]:h-12 [&>div:first-child]:w-8" />
-              </li>
+              </div>
             ) : null}
 
-            {!waiting && !results.isError && enabled && results.isSuccess && books.length === 0 ? (
-              <li role="option" aria-disabled="true" className="px-3 py-3 text-sm text-muted-foreground">
+            {!waiting && !results.isError && enabled && results.isSuccess && matchCount === 0 ? (
+              <div role="option" aria-disabled="true" aria-selected="false" className="px-3 py-3 text-sm text-muted-foreground">
                 {dict.shell.noMatch(term)}
-              </li>
+              </div>
             ) : null}
 
-            {books.map((book, index) => (
-              <li
-                key={book.id}
-                id={optionId(index)}
-                role="option"
-                aria-selected={active === index}
-                onPointerMove={() => setActive(index)}
-                onClick={() => book.id && go(`/books/${book.id}`)}
-                className={cn("flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2", active === index && "bg-secondary")}
-              >
-                <CoverThumb src={book.cover_image_url} className="h-12 w-8" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] text-foreground">
-                    <Highlighted text={book.title ?? ""} term={term} />
-                  </span>
-                  <span className="block truncate text-sm text-muted-foreground">
-                    {/* Search also matches author names, so bold them too: "austen" shows why Emma is listed. */}
-                    <Highlighted text={(book.authors ?? []).map((a) => a.name).join(", ") || dict.shell.unknownAuthor} term={term} />
-                  </span>
-                </span>
-                <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
-                  {formatMoney(book.price_from_usd, book.price_from_khr, currency)}
-                </span>
-              </li>
-            ))}
-
-            {!waiting ? (
-              <li
-                id={optionId(books.length)}
-                role="option"
-                aria-selected={active === books.length}
-                onPointerMove={() => setActive(books.length)}
-                onClick={() => {
-                  addRecentSearch(query.trim());
-                  go(searchPath(query));
-                }}
-                className={cn(
-                  "mt-1 flex cursor-pointer items-center justify-between gap-3 rounded-lg border-t border-border px-3 py-3 text-sm font-semibold text-primary",
-                  active === books.length && "bg-secondary",
-                )}
-              >
-                <span className="truncate">
-                  {dict.shell.seeAll(total > LIMIT ? total : null, query.trim())}
-                </span>
-                <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-              </li>
-            ) : null}
-          </ul>
+            {waiting
+              ? null
+              : groupOptions(options).map((group) => {
+                  const label =
+                    group.kind === "book"
+                      ? dict.shell.groupBooks
+                      : group.kind === "author"
+                        ? dict.shell.groupAuthors
+                        : group.kind === "category"
+                          ? dict.shell.groupCategories
+                          : group.kind === "series"
+                            ? dict.shell.groupSeries
+                            : undefined;
+                  const rows = group.items.map(({ option, index }) => (
+                    <div
+                      key={option.key}
+                      id={optionId(index)}
+                      role="option"
+                      aria-selected={active === index}
+                      onPointerMove={() => setActive(index)}
+                      onClick={() => choose(option)}
+                      className={cn(
+                        "flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2",
+                        option.kind === "seeAll" && "mt-1 justify-between border-t border-border px-3 py-3 text-sm font-semibold text-primary",
+                        active === index && "bg-secondary",
+                      )}
+                    >
+                      <OptionBody
+                        option={option}
+                        term={term}
+                        currency={currency}
+                        seeAll={dict.shell.seeAll(total && total > LIMIT ? total : null, query.trim())}
+                        didYouMean={dict.shell.didYouMean}
+                      />
+                    </div>
+                  ));
+                  if (!label) return rows;
+                  const headingId = `${id}-group-${group.kind}`;
+                  return (
+                    <div key={group.kind} role="group" aria-labelledby={headingId} className="pt-1 first:pt-0">
+                      <div
+                        id={headingId}
+                        role="presentation"
+                        className="px-2 pb-1 pt-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground"
+                      >
+                        {label}
+                      </div>
+                      {rows}
+                    </div>
+                  );
+                })}
+          </div>
         </div>
       ) : null}
       <p className="sr-only" role="status" aria-live="polite">
-        {expanded && !waiting && enabled && results.isSuccess ? `${books.length} suggestions` : ""}
+        {expanded && !waiting && enabled && results.isSuccess ? `${matchCount} suggestions` : ""}
       </p>
     </div>
   );
@@ -343,5 +476,112 @@ function Highlighted({ text, term }: { text: string; term: string }) {
     ) : (
       <span key={i}>{part.text}</span>
     ),
+  );
+}
+
+type Grouped = {
+  kind: Option["kind"];
+  items: Array<{ option: Option; index: number }>;
+};
+
+/** Consecutive options of one kind form a group (options are already in group order). */
+function groupOptions(options: Option[]): Grouped[] {
+  const groups: Grouped[] = [];
+  options.forEach((option, index) => {
+    const last = groups.at(-1);
+    if (last && last.kind === option.kind) last.items.push({ option, index });
+    else groups.push({ kind: option.kind, items: [{ option, index }] });
+  });
+  return groups;
+}
+
+function OptionBody({
+  option,
+  term,
+  currency,
+  seeAll,
+  didYouMean,
+}: {
+  option: Option;
+  term: string;
+  currency: ReturnType<typeof useCurrency>;
+  seeAll: string;
+  didYouMean: string;
+}) {
+  switch (option.kind) {
+    case "book": {
+      const { book } = option;
+      return (
+        <>
+          <CoverThumb src={book.cover_image_url} className="h-12 w-8" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[15px] text-foreground">
+              <Highlighted text={book.title ?? ""} term={term} />
+            </span>
+            <span className="block truncate text-sm text-muted-foreground">
+              {/* Search also matches author names, so bold them too: "austen" shows why Emma is listed. */}
+              <Highlighted text={(book.authors ?? []).map((a) => a.name).join(", ")} term={term} />
+            </span>
+          </span>
+          <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">{formatMoney(book.price_from_usd, book.price_from_khr, currency)}</span>
+        </>
+      );
+    }
+    case "didYouMean":
+      return (
+        <>
+          <SpellCheck className="size-4 shrink-0 text-primary" aria-hidden="true" />
+          <span className="min-w-0 flex-1 truncate text-[15px]">
+            {didYouMean} <span className="font-semibold text-primary">{option.label}</span>?
+          </span>
+        </>
+      );
+    case "seeAll":
+      return (
+        <>
+          <span className="truncate">{seeAll}</span>
+          <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+        </>
+      );
+    default: {
+      const Icon = GROUP_ICONS[option.kind];
+      return (
+        <>
+          <span className="grid size-8 shrink-0 place-items-center rounded-md bg-surface-2 text-muted-foreground">
+            <Icon className="size-4" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[15px] text-foreground">
+              <Highlighted text={option.label} term={term} />
+            </span>
+            {option.detail ? <span className="block truncate text-sm text-muted-foreground">{option.detail}</span> : null}
+          </span>
+        </>
+      );
+    }
+  }
+}
+
+function ChipGroup({ icon: Icon, label, items }: { icon: LucideIcon; label: string; items: Array<{ key: string; label: string; onClick: () => void }> }) {
+  if (items.length === 0) return null;
+  return (
+    <div className="mt-3 first:mt-0">
+      <span className="mb-2 flex items-center gap-1.5 px-1 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+        <Icon className="size-3.5" aria-hidden="true" />
+        {label}
+      </span>
+      <div className="flex flex-wrap gap-1.5">
+        {items.map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            onClick={item.onClick}
+            className="rounded-full border border-border bg-surface-2/60 px-3 py-1 text-sm font-medium text-foreground outline-none transition-colors hover:border-primary/40 hover:bg-lapis-tint/40 focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
