@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { ArrowRight, BookOpen, Bot, CreditCard, HelpCircle, Package, RotateCcw, Send, Sparkles, Tag, Truck, UserCheck } from "lucide-react";
-import { assistantApi, type AssistantAnswer } from "@/api/endpoints/assistant";
+import { assistantApi, type AssistantAnswer, type AssistantContext } from "@/api/endpoints/assistant";
 import { BookCard } from "@/components/catalog/BookCard";
 import { Button } from "@/components/ui/button";
 import { supportField } from "@/features/support/ConversationView";
@@ -206,6 +206,8 @@ function getLinkLabel(link: string, lang: "en" | "km", staff: boolean, defaultLa
   if (link === "/contact") return isKm ? "មើលទំព័រទំនាក់ទំនង" : "Open contact page";
   if (link === "/login") return isKm ? "ចូលគណនី" : "Sign in to your account";
   if (link === "/register") return isKm ? "បង្កើតគណនីឥតគិតថ្លៃ" : "Create a free account";
+  if (link.startsWith("/authors/")) return isKm ? "មើលសៀវភៅទាំងអស់របស់អ្នកនិពន្ធនេះ" : "See all books by this author";
+  if (/^\/books\/\d+$/.test(link)) return isKm ? "បើកសៀវភៅនេះ" : "Open this book";
   if (link.startsWith("/books")) return isKm ? "មើលសៀវភៅក្នុងបញ្ជី" : "Browse matching books";
   return defaultLabel;
 }
@@ -272,12 +274,17 @@ export function AssistantPanel({ staff = false, onHandoff }: { staff?: boolean; 
     }
   }, [storageKey, turns]);
 
+  // The last answer's book filters go back with the next question, so "cheaper ones" refines that search.
+  // Clearing the chat empties `turns`, which also forgets the context.
+  const lastAnswer = turns.at(-1)?.answer;
+  const lastContext: AssistantContext | null = lastAnswer && "context" in lastAnswer ? (lastAnswer.context ?? null) : null;
+
   const ask = useMutation({
-    mutationFn: async (value: string) => {
-      const raw = staff ? await assistantApi.staff(value) : await assistantApi.ask(value);
+    mutationFn: async ({ value, context }: { value: string; context: AssistantContext | null }) => {
+      const raw = staff ? await assistantApi.staff(value) : await assistantApi.ask(value, context);
       return enhanceWithLocalKnowledge(value, raw, lang, staff);
     },
-    onSuccess: (result, value) => {
+    onSuccess: (result, { value }) => {
       setTurns((prev) => [...prev, { id: Date.now(), asked: value, answer: result }]);
       setPendingQuestion("");
     },
@@ -291,7 +298,7 @@ export function AssistantPanel({ staff = false, onHandoff }: { staff?: boolean; 
     if (!trimmed || ask.isPending) return;
     setPendingQuestion(trimmed);
     setQuestion("");
-    ask.mutate(trimmed);
+    ask.mutate({ value: trimmed, context: lastContext });
   };
 
   useEffect(() => {
@@ -364,6 +371,10 @@ export function AssistantPanel({ staff = false, onHandoff }: { staff?: boolean; 
           const answer = turn.answer;
           const books = "books" in answer ? answer.books : [];
           const showHandoff = "handoff" in answer && answer.handoff && onHandoff;
+          // The API's follow-ups (each one a question it understands) win over the built-in ones.
+          const serverChips = "suggestions" in answer ? (answer.suggestions ?? []) : [];
+          const chips = serverChips.length ? serverChips : (answer.followUps ?? []);
+          const notice = "notice" in answer ? answer.notice : null;
           const linkText = answer.link ? getLinkLabel(answer.link, lang, staff, t.title, t.staffTitle) : null;
           return (
             <div key={turn.id} className="grid gap-2.5">
@@ -394,6 +405,7 @@ export function AssistantPanel({ staff = false, onHandoff }: { staff?: boolean; 
                       </Link>
                     </div>
                   ) : null}
+                  {notice ? <p className="text-[11px] leading-relaxed text-muted-foreground sm:text-xs">{notice}</p> : null}
                   {books?.length ? (
                     <div className="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-2">
                       {books.map((book) => (
@@ -401,10 +413,10 @@ export function AssistantPanel({ staff = false, onHandoff }: { staff?: boolean; 
                       ))}
                     </div>
                   ) : null}
-                  {answer.followUps?.length ? (
+                  {chips.length ? (
                     <div className="mt-0.5 border-t border-border/60 pt-2">
                       <div className="flex flex-wrap gap-1.5">
-                        {answer.followUps.map((followUp) => (
+                        {chips.map((followUp) => (
                           <button
                             key={followUp}
                             type="button"

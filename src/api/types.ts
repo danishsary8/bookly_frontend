@@ -11,8 +11,9 @@ export type PageLinks = Schemas["PageLinks"];
 
 /** Reader rating: a public score the shop enters per book with its source (e.g. 4.3, "Goodreads"), shown until customers review. */
 export type ReaderRating = { reader_rating?: number | string | null; reader_rating_source?: string | null };
+/** Why a related book is listed (GET /books/{id}/related); "similar" is the AI meaning match. */
+export type RecommendationReason = NonNullable<Schemas["BookCard"]["recommendation_reason"]>;
 export type BookCard = Schemas["BookCard"] & ReaderRating & {
-  recommendation_reason?: "similar" | string | null;
   match?: "meaning" | string | null;
 };
 export type BookDetail = Schemas["BookDetail"] & ReaderRating;
@@ -112,3 +113,7 @@ export interface ReturnableItems {
     returnable_quantity: number;
   }>;
 }
+
+/** GET /search/suggest: what the header search box lists while typing. */
+export type SearchSuggestions = Omit<Schemas["SearchSuggestions"], "books"> & { books: BookCard[] };
+export type SearchInsightRow = Schemas["SearchInsightRow"];

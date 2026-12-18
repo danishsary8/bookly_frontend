@@ -37,6 +37,7 @@ import { CategoryChips } from "./CategoryChips";
 import { NoResults } from "./NoResults";
 import { QuickFacets } from "./QuickFacets";
 import { SearchNotices } from "./SearchNotices";
+import { SearchShortcuts } from "./SearchShortcuts";
 import { SortSelect } from "./SortSelect";
 
 /*
@@ -285,6 +286,12 @@ export function CatalogBrowser({
             q={filters.q}
             typoTolerant={Boolean(query.data?.search?.typo_tolerant)}
             books={query.data?.data ?? []}
+          />
+        ) : null}
+        {filters.q && !isbn ? (
+          <SearchShortcuts
+            q={filters.q}
+            empty={query.isSuccess && (query.data?.data ?? []).length === 0}
           />
         ) : null}
         <ActiveFilters filters={filters} onChange={apply} locked={locked} />

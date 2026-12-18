@@ -186,7 +186,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Ask the local automatic assistant (optional customer token for own orders) */
+        /**
+         * Ask the local automatic assistant (optional customer token for own orders)
+         * @description Send back the previous answer's `context` so follow-ups ("cheaper ones", "in Khmer", "ebooks only") refine the last book search. The context is untrusted: unknown keys and bad values are dropped; a non-object is ignored.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -198,6 +201,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         question: string;
+                        context?: components["schemas"]["AssistantContext"];
                     };
                 };
             };
@@ -2883,6 +2887,61 @@ export interface paths {
                             data?: components["schemas"]["BookCard"][];
                         };
                     };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/search/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Header search box suggestions while typing
+         * @description Matching books (up to 5), authors with visible books, categories and series (up to 4 each). When no book or
+         *     author matches, the typo-tolerant search fills `books` and `did_you_mean` is the typed text with each misspelt
+         *     word swapped for the nearest word in those books. An empty `q` returns `trending` searches (3+ counted searches
+         *     in 30 days whose last search found books) and the 6 categories with most visible books. Cached 60 seconds;
+         *     not counted as a search (only page 1 of `GET /books?q=` is). Throttle `suggest`: 120 per minute per IP.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Grouped suggestions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["SearchSuggestions"];
+                        };
+                    };
+                };
+                422: components["responses"]["Validation"];
+                /** @description Too many requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
             };
         };
@@ -7419,6 +7478,193 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/variants/prices/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** (admin) Preview a bulk price change (variant_ids, sell_mode keep|set|percent|amount|markup, sell_value, cost_mode keep|set|percent|amount, cost_value, rounding none|90|50|whole, floor_at_cost); nothing is saved */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Per format: old/new price, old/new cost, margin_percent, changed, note (below_cost|no_cost) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not an admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid rule */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/variants/prices/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** (admin) Undo a bulk price change: items [{variant_id, price_usd, cost_price_usd}] (the old values); audit-logged as prices_restored */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description restored_count */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not an admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid items */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/variants/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** (admin) Apply a bulk price change (same body as the preview); each changed format is audit-logged */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Applied; updated_count and the same rows as the preview */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not an admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid rule */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/offers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A live automatic offer for its shop page (type, min_quantity, percent_off, amount_off, bundle_price, ends_at, target_label); its books: GET /books?offer_id= */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The offer */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Ended or not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/books/{id}/restore": {
         parameters: {
             query?: never;
@@ -7647,6 +7893,8 @@ export interface paths {
                     "application/json": {
                         quantity: number;
                         supplier?: string;
+                        /** @description An active supplier; its name is also written to supplier */
+                        supplier_id?: number | null;
                         unit_cost_usd?: number;
                         note?: string;
                     };
@@ -7709,6 +7957,129 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/staff/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suppliers with what was bought from them
+         * @description catalog:view. Active first, then by name. Each row: id, name, contact_name, phone, email, note, is_active, restocks, units, spend_usd (copies x unit cost of restocks linked to it), last_restock_at.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Name, contact or phone */
+                    q?: string;
+                    active?: "0" | "1";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Suppliers */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /**
+         * Add a supplier
+         * @description catalog:manage. Name is unique, case-insensitive. Audited.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        contact_name?: string | null;
+                        phone?: string | null;
+                        /** Format: email */
+                        email?: string | null;
+                        note?: string | null;
+                        is_active?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                422: components["responses"]["Validation"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/suppliers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit a supplier or switch it off (suppliers are never deleted)
+         * @description catalog:manage. Same fields as create, all optional. Audited.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Updated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                422: components["responses"]["Validation"];
+            };
+        };
         trace?: never;
     };
     "/staff/stock": {
@@ -10445,6 +10816,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/search-insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Most searched terms and searches that found no books
+         * @description Needs `catalog:view`. 20 rows each, from page 1 of `GET /books?q=` searches in the last `days` (1-90, default 30). One count per IP hash per term per day; only the normalized text is stored, never emails or phone numbers.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    days?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Search insights */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                days: number;
+                                top: components["schemas"]["SearchInsightRow"][];
+                                no_results: components["schemas"]["SearchInsightRow"][];
+                            };
+                        };
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/audit-logs": {
         parameters: {
             query?: never;
@@ -10452,23 +10871,41 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** (admin) Staff changes (staff_user_id, action, entity_type, entity_id, from, to) */
+        /**
+         * (admin) Search staff changes, inventory movements and order history
+         * @description Defaults to the original staff audit ledger. source=all combines existing ledgers without copying events. Entry identity is (source,id). Inventory sale means stock allocated, not cash received. Dates use SHOP_TIMEZONE. Inventory book titles/SKUs are current catalogue context; movement quantities and order status history are recorded events. No stock balance or missing historical event is invented.
+         */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    source?: "audit" | "inventory" | "orders" | "all";
+                    /** @description Search action, staff name/email, record ID and recorded values */
+                    q?: string;
+                    actor?: "system" | "staff";
+                    staff_user_id?: number;
+                    action?: string;
+                    entity_type?: string;
+                    entity_id?: number;
+                    from?: string;
+                    to?: string;
+                    page?: number;
+                    per_page?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
             };
             requestBody?: never;
             responses: {
-                /** @description Log entries */
+                /** @description Paginated events with source, staff, action, entity, before/after, timestamp. Metadata includes actions, actors, entity_types, sources and timezone. */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
                 };
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["Validation"];
             };
         };
         put?: never;
@@ -10639,6 +11076,10 @@ export interface paths {
                                 low_stock_threshold: number;
                                 waiting_quantity: number;
                                 quantity_to_buy: number;
+                                /** @description Copies in non-cancelled orders placed in the last 30 days */
+                                sold_last_30_days?: number;
+                                /** @description Days until it runs out at the last-30-days sales speed; null when it did not sell */
+                                days_left?: number | null;
                             }[];
                         };
                         "text/csv": string;
@@ -11072,6 +11513,317 @@ export interface paths {
                 };
                 403: components["responses"]["Forbidden"];
                 422: components["responses"]["Validation"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/reports/profit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * (admin) Profit - restock spending, cost of books sold, gross profit and margin
+         * @description Shop time zone, 5-minute cache. Spending = restocks made in the range (copies x unit_cost_usd; restocks without a cost are counted in restock_units_without_cost). Sales = book lines of orders delivered in the range after line discounts (no delivery fees). Cost of a sold copy = weighted average unit cost of that format's restocks up to the end of the range; ebooks/audiobooks cost 0. Gross profit and margin use only lines with a known cost; the rest is in sales_cost_unknown_usd and cost_unknown[]. profit_after_refunds = gross profit - refunds paid in the range + cost of the returned copies. Comparison = the same number of days just before. format=csv: one row per series bucket plus totals, UTF-8 BOM.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    from?: components["parameters"]["From"];
+                    to?: components["parameters"]["To"];
+                    group?: "day" | "week" | "month";
+                    format?: "json" | "csv";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Profit report data or CSV stream */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data?: {
+                                period?: {
+                                    /** Format: date */
+                                    from?: string;
+                                    /** Format: date */
+                                    to?: string;
+                                    group?: string;
+                                    timezone?: string;
+                                };
+                                totals?: {
+                                    /** @example 180.00 */
+                                    restock_spend_usd?: string;
+                                    restock_units?: number;
+                                    restock_units_without_cost?: number;
+                                    sales_usd?: string;
+                                    cost_of_goods_usd?: string;
+                                    gross_profit_usd?: string;
+                                    /** @example 50.9 */
+                                    margin_percent?: number | null;
+                                    units_sold_costed?: number;
+                                    sales_cost_unknown_usd?: string;
+                                    units_sold_cost_unknown?: number;
+                                    refunds_usd?: string;
+                                    returned_cost_usd?: string;
+                                    profit_after_refunds_usd?: string;
+                                };
+                                /** @description period, totals (same shape) and change_percent {restock_spend, sales, cost_of_goods, gross_profit, profit_after_refunds} */
+                                comparison?: Record<string, never>;
+                                series?: {
+                                    /** Format: date */
+                                    date?: string;
+                                    restock_spend_usd?: string;
+                                    sales_usd?: string;
+                                    cost_of_goods_usd?: string;
+                                    gross_profit_usd?: string;
+                                    margin_percent?: number | null;
+                                }[];
+                                by_supplier?: {
+                                    supplier?: string | null;
+                                    restocks?: number;
+                                    units?: number;
+                                    units_without_cost?: number;
+                                    spend_usd?: string;
+                                    average_unit_cost_usd?: string | null;
+                                }[];
+                                by_category?: Record<string, never>[];
+                                top_books?: Record<string, never>[];
+                                cost_unknown?: Record<string, never>[];
+                            };
+                        };
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["Validation"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/reports/inventory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * (admin) Inventory health - stock value, what runs out soon, what is not selling
+         * @description Today (not a date range), printed active formats only, 5-minute cache. Value at cost = copies x weighted average restock cost (formats without a cost are in copies_without_cost); value at selling price = copies x price; potential_profit = selling value - cost value for formats with a cost. Sales speed = copies in non-cancelled orders placed in the last `days` days. runs_out (top 20, days_left <= 30, suggested_buy covers 30 days). not_selling (top 20 by value): in stock, no order for 90 days. format=csv: totals + both lists.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    days?: 7 | 14 | 30 | 60 | 90;
+                    format?: "json" | "csv";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Inventory report data or CSV stream */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data?: {
+                                /** Format: date-time */
+                                as_of?: string;
+                                sales_days?: number;
+                                dead_days?: number;
+                                cover_days?: number;
+                                /** @description formats_in_stock, copies, copies_without_cost, value_cost_usd/khr, value_retail_usd/khr, potential_profit_usd/khr, low_stock, out_of_stock, runs_out_soon (<= 14 days), dead_formats, dead_copies, dead_value_usd/khr */
+                                totals?: Record<string, never>;
+                                runs_out?: Record<string, never>[];
+                                not_selling?: Record<string, never>[];
+                                by_category?: Record<string, never>[];
+                            };
+                        };
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["Validation"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/settings/shop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Store settings - delivery fees, free delivery threshold, monthly sales goal
+         * @description catalog:view. shipping_fee_phnom_penh_usd, shipping_fee_provinces_usd (strings), free_shipping_threshold_usd (null = off), monthly_sales_goal_usd (null = no goal), province_rates (read-only, from config). A missing saved value falls back to config/shop.php.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Settings */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * (admin) Change store settings
+         * @description Each field optional. Fees 0-100 (0 = free delivery for that area). free_shipping_threshold_usd and monthly_sales_goal_usd: null or 0 switches it off. Checkout uses the new fees for the next cart. Audited as shop_settings.updated.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @example 1.50 */
+                        shipping_fee_phnom_penh_usd?: string;
+                        /** @example 3.00 */
+                        shipping_fee_provinces_usd?: string;
+                        /** @example 50.00 */
+                        free_shipping_threshold_usd?: string | null;
+                        /** @example 2000.00 */
+                        monthly_sales_goal_usd?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Settings after the change */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Forbidden"];
+                422: components["responses"]["Validation"];
+            };
+        };
+        trace?: never;
+    };
+    "/staff/dashboard/goal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * (admin) This month's net revenue against the monthly sales goal
+         * @description Shop time zone, cash basis (delivered orders less refunds, like the dashboard). month (YYYY-MM), days_in_month, days_passed (today included), net_revenue_usd/khr, goal_usd (null = no goal), percent, expected_by_today_usd (goal x days passed / days in month), on_track, needed_per_day_usd for the days left.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Goal progress */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/books/{id}/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How one book sells - copies in 30 and 90 days, rank, per format
+         * @description catalog:view. Orders placed, not cancelled, not deleted. sold_30_days, sold_90_days, sales_90_days_usd (after line discounts), sold_all_time, rank_90_days (by copies among books that sold in 90 days; null when it did not sell), books_ranked, last_sold_at, by_format [{variant_id, format, units_sold}] for 90 days.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Book sales */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         put?: never;
@@ -11925,7 +12677,13 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Literal English or Khmer subject search */
+                    q?: string;
+                    status?: "draft" | "sending" | "sent";
+                    page?: number;
+                    per_page?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -12202,11 +12960,65 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         AssistantResponse: {
+            /** @description e.g. books, author (books by an author), similar (books like a title), book (one fact about one book: author, price or stock; link /books/{id}), order, faq, delivery, unknown */
             intent: string;
             text: string;
             link: string | null;
             books: components["schemas"]["BookCard"][];
             handoff: boolean;
+            /** @description Book filters used (books and author answers); send back with the next question. */
+            context: components["schemas"]["AssistantContext"] | null;
+            /** @description Follow-up questions in the request language; each one can be sent as a question. */
+            suggestions: string[];
+            /** @description Why the books differ from what was asked (similar spelling, or text dropped and filters kept). */
+            notice: string | null;
+        };
+        AssistantContext: {
+            filters?: {
+                q?: string;
+                category_id?: number;
+                author_id?: number;
+                /** @description Dollars, 2 decimals, 0-100000 */
+                max_price?: string;
+                /** @enum {string} */
+                language?: "Khmer" | "English";
+                /** @enum {string} */
+                format?: "paperback" | "hardcover" | "audiobook";
+                /** @enum {integer} */
+                has_ebook?: 1;
+                /** @enum {string} */
+                sort?: "best_selling" | "newest" | "price_asc" | "rating";
+                level?: string;
+                school_grade?: number;
+                age?: number;
+            };
+        };
+        SearchSuggestions: {
+            query: string;
+            books: components["schemas"]["BookCard"][];
+            authors: {
+                id: number;
+                name: string;
+                books_count: number;
+            }[];
+            categories: {
+                id: number;
+                name: string;
+                slug: string;
+            }[];
+            series: {
+                id: number;
+                name: string;
+            }[];
+            did_you_mean: string | null;
+            trending: string[];
+        };
+        SearchInsightRow: {
+            term: string;
+            searches: number;
+            last_results: number;
+            /** Format: date-time */
+            last_searched_at: string | null;
         };
         AssistantFaq: {
             id: number;
@@ -12675,11 +13487,13 @@ export interface components {
         CartOffer: {
             id?: number;
             /** @enum {string} */
-            type?: "buy_n_percent";
+            type?: "buy_n_percent" | "buy_n_amount";
             /** @example 2 */
             min_quantity?: number;
             /** @example 15.00 */
             percent_off?: string;
+            /** @example 3.00 */
+            amount_off?: string | null;
             /** Format: date-time */
             ends_at?: string | null;
             /** @description Series or category name when the offer has exactly one such target; else null. */
@@ -12790,6 +13604,16 @@ export interface components {
             low_stock_remaining?: number | null;
             offer?: components["schemas"]["BookOffer"];
             series_order?: number | null;
+            /**
+             * @description On related-book cards (GET /books/{id}/related): why the book is listed. "similar" is the AI meaning match.
+             * @enum {string|null}
+             */
+            recommendation_reason?: "series" | "similar" | "also_bought" | "same_author" | "same_category" | "popular" | null;
+            /**
+             * @description Optional match type in search, e.g. "meaning" for books matched semantically by topic.
+             * @enum {string|null}
+             */
+            match?: "meaning" | null;
         };
         OfferReportRow: {
             orders?: number;
@@ -12828,6 +13652,8 @@ export interface components {
             min_quantity?: number;
             /** @example 15.00 */
             percent_off?: string;
+            /** @example 3.00 */
+            amount_off?: string | null;
             /** Format: date-time */
             ends_at?: string | null;
             /** @description Series or category name when the offer has exactly one such target; else null. */
@@ -12984,6 +13810,8 @@ export interface components {
                 add_quantity?: number;
                 /** @example 15.00 */
                 percent_off?: string;
+                /** @example 3.00 */
+                amount_off?: string | null;
                 target_label?: string | null;
                 /** @description Set offer: add_quantity is the number of volumes still missing from the series. */
                 whole_series?: boolean;
@@ -13304,6 +14132,9 @@ export interface components {
     pathItems: never;
 }
 export type SchemaAssistantResponse = components['schemas']['AssistantResponse'];
+export type SchemaAssistantContext = components['schemas']['AssistantContext'];
+export type SchemaSearchSuggestions = components['schemas']['SearchSuggestions'];
+export type SchemaSearchInsightRow = components['schemas']['SearchInsightRow'];
 export type SchemaAssistantFaq = components['schemas']['AssistantFaq'];
 export type SchemaAssistantFaqInput = components['schemas']['AssistantFaqInput'];
 export type SchemaAssistantUnanswered = components['schemas']['AssistantUnanswered'];

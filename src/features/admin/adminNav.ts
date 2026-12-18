@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { ArrowLeftRight, BarChart3, Bot, BookCopy, BookMarked, Boxes, Building2, FolderTree, Gift, Headset, LayoutDashboard, Library, Mail, Megaphone, MessageSquareText, Package, PenTool, RotateCcw, ScrollText, ShieldCheck, Sparkles, Star, Tag, TicketPercent, Trash2, UserPlus, Users, Wallet, Settings, Truck } from "lucide-react";
+import { ArrowLeftRight, BarChart3, Bot, BookCopy, BookMarked, Boxes, Building2, FolderTree, Gift, Headset, LayoutDashboard, Library, Mail, Megaphone, MessageSquareText, Package, PenTool, RotateCcw, ScrollText, SearchCheck, ShieldCheck, Sparkles, Star, Tag, TicketPercent, Trash2, UserPlus, Users, Wallet, Settings, Truck } from "lucide-react";
 import type { StaffRole } from "@/api/endpoints/staff";
 import { rewriteAdminPath, type Portal } from "./portal";
 
@@ -64,6 +64,7 @@ export const adminNav: AdminNavGroup[] = [
       { to: "/admin/categories", label: "Categories", Icon: FolderTree },
       { to: "/admin/publishers", label: "Publishers", Icon: Building2 },
       { to: "/admin/series", label: "Series", Icon: Library },
+      { to: "/admin/search-insights", label: "Search insights", Icon: SearchCheck },
       { to: "/admin/trash", label: "Trash", Icon: Trash2, roles: ["admin"] },
     ],
   },

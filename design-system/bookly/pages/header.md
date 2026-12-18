@@ -31,6 +31,19 @@ primary purchase or discovery action" — on Home that is the hero's Browse butt
 A persistent header CTA would put a second vermilion on every page, so Sign In
 uses the lapis `primary` variant and GlareHover is dropped from this component.
 
+### 4. Search suggestions are grouped (2026-12-17), not §6.20's "up to 6 books"
+
+The live search reads `GET /search/suggest` and lists, in one ↑/↓ order:
+"Did you mean …?" (only when nothing matched; opens `/search?q=`), **Books** (up to 5),
+**Authors** (name + book count → `/authors/{id}`), **Categories** (→ `/categories/{slug}`),
+**Series** (→ `/series/{id}`), then "See all results". Each group is a `role="group"`
+labelled by its small uppercase heading (12px, 600, 0.12em tracking, muted), so
+screen readers announce the group with the option. Non-book rows use a 32×32
+`surface-2` icon tile in place of the cover. The empty, focused box shows Recent
+searches, then **Trending searches** and **Popular categories** as the same pill
+chips. If the API has no `/search/suggest` (older deploy), the field falls back to
+§6.20's 6 books from `GET /books` with no visible error.
+
 ## Notes, not deviations
 
 - **Mobile nav is still the inline expanding panel**, not the right-side drawer

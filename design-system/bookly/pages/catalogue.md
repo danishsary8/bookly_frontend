@@ -29,6 +29,10 @@ drops the footer gap). Cards on it use `.shop-card` (see shopping.md §1).
 - Series: the panel header carries Complete the set; volumes are numbered with solid lapis discs ("1 · Book 1").
 - Shared reading list: owner as the eyebrow, Add all / Share / Manage in the panel; each note is a small card with a
   pointer under its book, in italic muted text.
+- Search (2026-12-17): under the notices, a "Go to" row of up to 4 white pill links (lapis icon: pen = author, layers =
+  series, tag = category) for what the words matched; with no results, "People also search for" pills of trending
+  searches instead. Same pill as the filter chips (min height 36px, border, hover lapis). Hidden when the API has no
+  `/search/suggest`.
 
 ## 4. Book page (polish only)
 BookStage unchanged. The purchase block is one buy box (card): format, price in display type, stock, offer, then

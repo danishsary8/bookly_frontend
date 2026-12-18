@@ -11,6 +11,7 @@ import type {
   Paginated,
   Publisher,
   Resource,
+  SearchSuggestions,
   Series,
   SeriesDetail,
 } from "../types";
@@ -78,6 +79,7 @@ export const catalogKeys = {
   seriesList: (params: object) => ["catalog", "series", toQueryParams(params)] as const,
   series: (id: number) => ["catalog", "series", id] as const,
   nextVolume: (id: number) => ["catalog", "book", id, "next-volume"] as const,
+  suggest: (q: string) => ["catalog", "suggest", q] as const,
 };
 
 /** A page of books; `search.typo_tolerant` is true when nothing matched exactly and the API matched similar spellings. */
@@ -106,6 +108,8 @@ export const catalogApi = {
     api.get<Paginated<Series>>("/series", { params: toQueryParams(params) }),
   series: (id: number) => api.get<Resource<SeriesDetail>>(`/series/${id}`).then((r) => r.data),
   nextVolume: (bookId: number) => api.get<Resource<BookDetail | null>>(`/books/${bookId}/next-volume`).then((r) => r.data),
+  /** Header search box: books, authors, categories, series, did-you-mean; an empty q gives trending searches. Not counted as a search. */
+  suggest: (q: string) => api.get<Resource<SearchSuggestions>>("/search/suggest", { params: { q } }).then((r) => r.data),
 };
 
 export const catalogQueries = {
@@ -130,4 +134,6 @@ export const catalogQueries = {
     queryOptions({ queryKey: catalogKeys.seriesList(params), queryFn: () => catalogApi.seriesList(params) }),
   series: (id: number) => queryOptions({ queryKey: catalogKeys.series(id), queryFn: () => catalogApi.series(id) }),
   nextVolume: (id: number) => queryOptions({ queryKey: catalogKeys.nextVolume(id), queryFn: () => catalogApi.nextVolume(id), enabled: id > 0 }),
+  // One cache entry per typed term, so a slow answer for an older term never shows under a newer one.
+  suggest: (q: string) => queryOptions({ queryKey: catalogKeys.suggest(q), queryFn: () => catalogApi.suggest(q), staleTime: 60_000, retry: false }),
 };
