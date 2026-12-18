@@ -9292,7 +9292,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Orders (status, payment_method = cod|khqr, q = order number/customer, from, to); each order lists its payments (provider, status, amount, currency, reference, paid_at, how = bakong|test|staff, paid_after_cancel) */
+        /** Orders (status, payment_method = cod|khqr, q = order number/customer, from, to); each order lists its payments (provider, status, amount, currency, reference, paid_at, how = bakong|test|staff, paid_after_cancel, additional_payment) */
         get: {
             parameters: {
                 query?: never;
@@ -9509,7 +9509,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** (admin) Mark a KHQR order waiting for payment as paid, e.g. after seeing the money in the bank app. Note required; audit log */
+        /** Confirm a bank receipt for a pending KHQR order. Requires order management permission. */
         post: {
             parameters: {
                 query?: never;
@@ -9522,6 +9522,8 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
+                        /** @description Required when more than one QR is pending */
+                        payment_id?: number;
                         note: string;
                     };
                 };

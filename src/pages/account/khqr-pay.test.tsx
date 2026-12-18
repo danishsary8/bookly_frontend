@@ -120,6 +120,13 @@ describe("checkout payment choice", () => {
 });
 
 describe("KHQR payment page", () => {
+  it("hides expired QR codes while verification is pending", async () => {
+    vi.spyOn(paymentsApi, "khqr").mockResolvedValue({ ...waiting, seconds_left: 0, qrs: [] });
+    app("/account/orders/42/pay");
+    expect(await screen.findByText(/don’t pay again/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /simulate payment/i })).not.toBeInTheDocument();
+  });
+
   it("shows the QR, the amount, the time left and the test banner", async () => {
     vi.spyOn(paymentsApi, "khqr").mockResolvedValue(waiting);
     app("/account/orders/42/pay");
