@@ -30,6 +30,11 @@ export interface paths {
                         "application/json": {
                             data?: {
                                 referrals: boolean;
+                                /**
+                                 * @description The Bookly bot @username (no @) for t.me links to shop in Telegram; null when the bot is off
+                                 * @example BooklyBot
+                                 */
+                                telegram_bot: string | null;
                             };
                         };
                     };
@@ -13847,6 +13852,11 @@ export interface components {
             status?: "pending" | "paid" | "processing" | "shipped" | "delivered" | "cancelled" | "returned";
             /** @enum {string} */
             payment_method?: "card" | "cod" | "khqr";
+            /**
+             * @description Where the order was placed: the website or the Bookly Telegram bot
+             * @enum {string}
+             */
+            source?: "website" | "telegram";
             /** @enum {string} */
             payment_status?: "pending" | "succeeded" | "failed" | "refunded";
             /**

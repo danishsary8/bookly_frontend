@@ -7,6 +7,7 @@ import { ApiError } from "@/api/errors";
 import type { OrderStatus } from "@/api/types";
 import { TextField } from "@/components/form/Field";
 import { FormAlert } from "@/components/form/FormAlert";
+import { OrderSourceBadge } from "@/components/orders/OrderSourceBadge";
 import { OrderStatusBadge } from "@/components/orders/OrderStatusBadge";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -411,6 +412,7 @@ export default function OrdersAdminPage() {
                 <td className={tdc}>
                   <div className="flex flex-col items-start gap-1">
                     <OrderStatusBadge status={o.status} />
+                    <OrderSourceBadge source={o.source} />
                     {o.is_waiting_stock ? (
                       <Badge tone="warning" shape="tint" size="sm">
                         Waiting for stock / release

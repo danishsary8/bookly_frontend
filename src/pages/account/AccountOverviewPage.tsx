@@ -23,6 +23,7 @@ import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { cn } from "@/lib/utils";
 import { formatMoney, useCurrency } from "@/stores/currency";
 import { useT } from "@/i18n";
+import { ShopOnTelegramCard } from "@/components/telegram/ShopOnTelegram";
 
 /*
  * Account overview:
@@ -302,6 +303,8 @@ export default function AccountOverviewPage() {
       <AccountHubSections />
 
       <SecurityChecklist />
+
+      <ShopOnTelegramCard />
 
       {older.length > 0 ? (
         <section aria-labelledby="recent-orders" className="account-recent-card overflow-hidden">

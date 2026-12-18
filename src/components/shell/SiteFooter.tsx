@@ -9,6 +9,7 @@ import { footerNav, legalNav } from "./nav";
 import { useT } from "@/i18n";
 import { NewsletterSignup } from "./NewsletterSignup";
 import { StoreRatingBadge } from "@/components/ratings/StoreRatingBadge";
+import { ShopOnTelegramLink } from "@/components/telegram/ShopOnTelegram";
 
 /* Editorial navy footer; newsletter behavior and translated navigation remain shared. */
 
@@ -85,6 +86,7 @@ export function SiteFooter({ className }: { className?: string }) {
           <a href={contact.telegramHref} target="_blank" rel="noopener noreferrer" className="footer-contact-link">
             <Send className="size-4" aria-hidden="true" /><span>Telegram · {contact.telegram}</span><ArrowUpRight className="size-3.5" aria-hidden="true" />
           </a>
+          <ShopOnTelegramLink className="footer-contact-link" />
           <div className="footer-socials">
             {socialLinks.map(({ label, href, Icon }) => (
               <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={label}><Icon aria-hidden="true" /></a>
