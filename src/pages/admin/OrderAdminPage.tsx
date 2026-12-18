@@ -8,6 +8,7 @@ import type { OrderStatus } from "@/api/types";
 import { NotFoundState } from "@/components/catalog/NotFoundState";
 import { TextAreaField } from "@/components/form/Field";
 import { FormAlert } from "@/components/form/FormAlert";
+import { OrderSourceBadge } from "@/components/orders/OrderSourceBadge";
 import { OrderStatusBadge } from "@/components/orders/OrderStatusBadge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
@@ -149,7 +150,7 @@ export default function OrderAdminPage() {
       back={back}
       lead={
         <span className="flex flex-wrap items-center gap-2">
-          <OrderStatusBadge status={o.status} /> Placed {orderDateTime(o.placed_at)}
+          <OrderStatusBadge status={o.status} /> <OrderSourceBadge source={o.source} /> Placed {orderDateTime(o.placed_at)}
         </span>
       }
       actions={

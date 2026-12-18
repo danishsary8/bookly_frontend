@@ -124,7 +124,7 @@ describe("CartPage", () => {
 
 describe("CheckoutPage", () => {
   it("shows the credit remainder and sends the amount the customer approved", async () => {
-    vi.spyOn(creditApi, "features").mockResolvedValue({ referrals: true });
+    vi.spyOn(creditApi, "features").mockResolvedValue({ referrals: true, telegram_bot: null });
     vi.mocked(cartApi.preview).mockImplementation(async (code, address, _area, useCredit) => ({ ...preview(code ?? null, address ?? null), credit_balance: amount("5.00"), credit_used: amount(useCredit ? "5.00" : "0.00"), payment_due: amount(useCredit ? "22.48" : "27.48") }));
     const place = vi.spyOn(cartApi, "placeOrder").mockResolvedValue({ ...order, credit_used_usd: "5.00", payment_due_usd: "22.48" });
     vi.spyOn(ordersApi, "order").mockResolvedValue(order);
