@@ -24,6 +24,7 @@ export interface StaffPayment {
   paid_at: string | null;
   how: "bakong" | "test" | "staff" | null;
   paid_after_cancel: boolean;
+  additional_payment?: boolean;
   created_at: string;
 }
 
@@ -281,7 +282,7 @@ export const opsApi = {
   setStaffNote: (id: number, staff_note: string | null) =>
     api.patch<Resource<StaffOrder>>(`/staff/orders/${id}/staff-note`, { staff_note }).then((r) => r.data),
   /** (admin) A KHQR order waiting for payment becomes paid; note required (audit log). */
-  markOrderPaid: (id: number, note: string) => api.post<Resource<StaffOrder>>(`/staff/orders/${id}/mark-paid`, { note }).then((r) => r.data),
+  markOrderPaid: (id: number, note: string, paymentId: number) => api.post<Resource<StaffOrder>>(`/staff/orders/${id}/mark-paid`, { note, payment_id: paymentId }).then((r) => r.data),
   /** CSV of every order placed between the two days (Phnom Penh), at most 366 days. */
   bulkOrderStatus: (ids: number[], status: BulkStatusTarget, note?: string) =>
     api.post<{ data: BulkStatusResult }>("/staff/orders/bulk-status", { ids, status, ...(note ? { note } : {}) }).then((r) => r.data),

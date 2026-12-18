@@ -30,10 +30,12 @@ const HOW: Record<NonNullable<StaffPayment["how"]>, string> = { bakong: "checked
 
 function MarkPaidDialog({ order, onClose }: { order: StaffOrder; onClose: () => void }) {
   const queryClient = useQueryClient();
+  const pending = (order.payments ?? []).filter((p) => p.provider === "bakong" && p.status === "pending");
+  const [selected, setSelected] = useState<number | null>(pending.length === 1 ? pending[0].id : null);
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const mark = useMutation({
-    mutationFn: () => opsApi.markOrderPaid(order.id!, note.trim()),
+    mutationFn: () => opsApi.markOrderPaid(order.id!, note.trim(), selected!),
     onSuccess: (saved) => {
       queryClient.setQueryData(opsKeys.order(order.id!), saved);
       void queryClient.invalidateQueries({ queryKey: ["staff", "orders"] });
@@ -43,7 +45,7 @@ function MarkPaidDialog({ order, onClose }: { order: StaffOrder; onClose: () => 
     },
     onError: (err) => {
       const apiError = ApiError.from(err);
-      setError(apiError.field("note") ?? apiError.field("order") ?? apiError.message);
+      setError(apiError.field("payment_id") ?? apiError.field("note") ?? apiError.field("order") ?? apiError.message);
       void queryClient.invalidateQueries({ queryKey: opsKeys.order(order.id!) });
     },
   });
@@ -51,6 +53,10 @@ function MarkPaidDialog({ order, onClose }: { order: StaffOrder; onClose: () => 
     event.preventDefault();
     if (note.trim().length < 3) {
       setError("Write how you checked the payment (at least 3 characters).");
+      return;
+    }
+    if (!pending.some((p) => p.id === selected)) {
+      setError("Choose the payment you verified in the bank app.");
       return;
     }
     setError(null);
@@ -65,6 +71,15 @@ function MarkPaidDialog({ order, onClose }: { order: StaffOrder; onClose: () => 
             <DialogDescription>Only when you have seen the money arrive, e.g. in your bank app. The order becomes paid and the customer gets the order confirmation.</DialogDescription>
           </DialogHeader>
           {error ? <FormAlert title={error} /> : null}
+          <fieldset className="grid gap-2" disabled={mark.isPending}>
+            <legend className="mb-2 text-sm font-semibold">Payment received</legend>
+            {pending.map((p) => (
+              <label key={p.id} className="flex items-center gap-3 rounded-lg border p-3 text-sm">
+                <input type="radio" name="payment" checked={selected === p.id} onChange={() => setSelected(p.id)} />
+                {p.currency} · {money(p)}
+              </label>
+            ))}
+          </fieldset>
           <TextAreaField label="How did you check?" hint="Saved in the audit log and the order timeline. 3 to 500 characters." maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Seen in ABA app at 10:05, $26.50 from Sok Dara" />
           <DialogFooter>
             <DialogClose asChild>
@@ -124,6 +139,9 @@ export function OrderPaymentCard({ order, isAdmin, canConfirmPayment }: { order:
                   <span className="text-muted-foreground">
                     {p.paid_at ? `${orderDateTime(p.paid_at)}${p.how ? ` · ${HOW[p.how]}` : ""}` : `QR made ${orderDateTime(p.created_at)}`}
                   </span>
+                  {p.additional_payment ? (
+                    <p className="font-semibold text-destructive">Additional receipt detected. Check the bank before issuing any refund.</p>
+                  ) : null}
                   {p.reference ? <span className="truncate font-mono text-xs text-muted-foreground" title={p.reference}>Ref {p.reference.slice(0, 12)}…</span> : null}
                 </li>
               ))}

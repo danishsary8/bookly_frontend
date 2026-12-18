@@ -1968,6 +1968,8 @@ export const en = {
     viewOrder: "View order",
     simulate: "Simulate payment (test only — no real money)",
     simulateFailed: "Couldn't simulate the payment",
+    verifying: "We’re checking your payment",
+    verifyingLead: "The QR has expired. Please don’t pay again. Check your order or contact support if the payment is still pending.",
     rielFailed: "Couldn't show the riel QR",
     paid: "Payment received",
     paidLead: (amount: string) => `We received ${amount}. Thank you! Opening your order…`,

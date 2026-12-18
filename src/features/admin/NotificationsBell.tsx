@@ -58,7 +58,7 @@ export function NotificationsBell() {
                     <Popover.Close asChild>
                       <Link
                         to={
-                          n.type === "paid_after_cancel" && n.data.order_id
+                          (n.type === "paid_after_cancel" || n.type === "khqr_review") && n.data.order_id
                             ? toPortal(`orders/${n.data.order_id}`)
                             : n.type === "low_order_rating"
                               ? toPortal("ratings")

@@ -73,7 +73,11 @@ describe("order payment box", () => {
     expect(mark).not.toHaveBeenCalled();
     await user.type(within(dialog).getByLabelText("How did you check?"), "Seen in ABA app");
     await user.click(within(dialog).getByRole("button", { name: "Mark as paid" }));
-    await waitFor(() => expect(mark).toHaveBeenCalledWith(9, "Seen in ABA app"));
+    expect(within(dialog).getByText(/Choose the payment/)).toBeInTheDocument();
+    expect(mark).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole("radio", { name: /USD/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Mark as paid" }));
+    await waitFor(() => expect(mark).toHaveBeenCalledWith(9, "Seen in ABA app", 1));
     expect(await within(screen.getByRole("region", { name: "Payment" })).findByText(/confirmed by staff/)).toBeInTheDocument();
   });
 
@@ -92,6 +96,17 @@ describe("order payment box", () => {
     const box = await screen.findByRole("region", { name: "Payment" });
     expect(within(box).queryByRole("button", { name: "Mark as paid" })).not.toBeInTheDocument();
     expect(within(box).getByText(/Staff with order management permission can mark it as paid/)).toBeInTheDocument();
+  });
+
+  it("shows a second receipt for bank review without another mark-paid action", async () => {
+    signIn(admin);
+    vi.spyOn(opsApi, "order").mockResolvedValue({
+      ...base, status: "paid", payment_status: "succeeded", allowed_next_statuses: [],
+      payments: [qrRow({ status: "succeeded" }), qrRow({ id: 2, currency: "KHR", amount: "59409", status: "failed", additional_payment: true })],
+    } as unknown as StaffOrder);
+    app("/admin/orders/9");
+    expect(await screen.findByText(/Additional receipt detected/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Mark as paid" })).not.toBeInTheDocument();
   });
 
   it("flags a payment that came after the cancel", async () => {

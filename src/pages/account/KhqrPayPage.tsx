@@ -119,7 +119,7 @@ function KhqrPayView({ orderId }: { orderId: number }) {
     return () => window.clearTimeout(timer);
   }, [paid, orderId, navigate, queryClient]);
 
-  // The countdown reached 0: ask the API now (it cancels the order and gives the stock back).
+  // The countdown reached 0: ask the API for the verification result.
   const over = data?.status === "awaiting_payment" && secondsLeft === 0;
   useEffect(() => {
     if (over) void payment.refetch();
@@ -174,6 +174,18 @@ function KhqrPayView({ orderId }: { orderId: number }) {
           </div>
         </div>
       </SkeletonGroup>
+    );
+  }
+
+  if (over) {
+    return (
+      <EmptyState
+        icon={QrCode}
+        headingLevel="h1"
+        title={t.verifying}
+        description={t.verifyingLead}
+        action={<Link to={`/account/orders/${orderId}`} className={buttonVariants()}>{data.order_number}</Link>}
+      />
     );
   }
 
