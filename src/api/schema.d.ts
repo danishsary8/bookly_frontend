@@ -188,7 +188,7 @@ export interface paths {
         put?: never;
         /**
          * Ask the local automatic assistant (optional customer token for own orders)
-         * @description Send back the previous answer's `context` so follow-ups ("cheaper ones", "in Khmer", "ebooks only") refine the last book search. The context is untrusted: unknown keys and bad values are dropped; a non-object is ignored.
+         * @description Send back the previous answer's `context` so follow-ups ("cheaper ones", "in Khmer", "ebooks only") refine the last book search, "show more" gives the next five, and "who wrote it" or "books like this" use the last book. The context is untrusted: unknown keys and bad values are dropped; a non-object is ignored.
          */
         post: {
             parameters: {
@@ -12960,13 +12960,13 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         AssistantResponse: {
-            /** @description e.g. books, author (books by an author), similar (books like a title), book (one fact about one book: author, price or stock; link /books/{id}), order, faq, delivery, unknown */
+            /** @description e.g. books, author (books by an author), similar (books like a title), book (one fact about one book: author, price or stock; link /books/{id}), clarify (a follow-up said "it" but no earlier book is known), cancel_order, handoff (asked for a person; handoff is true), order, faq, delivery, unknown */
             intent: string;
             text: string;
             link: string | null;
             books: components["schemas"]["BookCard"][];
             handoff: boolean;
-            /** @description Book filters used (books and author answers); send back with the next question. */
+            /** @description What the answer was about: filters (books and author answers) or book_id (book and similar answers); send back with the next question. */
             context: components["schemas"]["AssistantContext"] | null;
             /** @description Follow-up questions in the request language; each one can be sent as a question. */
             suggestions: string[];
@@ -12974,6 +12974,8 @@ export interface components {
             notice: string | null;
         };
         AssistantContext: {
+            /** @description The book the last answer was about; "who wrote it", "books like this" and "more by this author" use it. A hidden or unknown id is ignored. */
+            book_id?: number;
             filters?: {
                 q?: string;
                 category_id?: number;
@@ -12991,6 +12993,8 @@ export interface components {
                 level?: string;
                 school_grade?: number;
                 age?: number;
+                /** @description Set by "show more"; any other follow-up goes back to page 1. */
+                page?: number;
             };
         };
         SearchSuggestions: {
