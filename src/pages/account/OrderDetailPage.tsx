@@ -153,7 +153,7 @@ export default function OrderDetailPage() {
             : o.payment_status;
 
   return (
-    <div className="grid gap-8">
+    <div className="grid gap-8 lg:px-[30px]">
       <FreeGiftLine gift={o.free_gift} />
       <div className="grid gap-4">
         <Link to="/account/orders" className="inline-flex min-h-11 w-fit items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline">
