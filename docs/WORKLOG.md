@@ -1321,3 +1321,8 @@ Branch: `feature/telegram-shopping` (pairs with the backend branch of the same n
 - Admin orders list and order page show a "Telegram" badge (icon + text) on orders placed in the bot (`OrderSourceBadge`).
 - Footer contact list and the account overview show "Shop on Telegram" with a `t.me/<bot>` link (opens in a new tab) when the shop names a bot; hidden otherwise. A bot name that is not a valid Telegram username is ignored.
 - Checks: lint, typecheck, 801 unit tests (3 skipped, as before), build OK. Runtime pass (Vite :5173 + local Laravel :8000 with a stand-in Telegram server, Playwright): footer link → https://t.me/BooklyLocalBot; account card heading + "Open the bot" link; admin list shows the badge on the two orders placed through the bot webhook and not on website orders; admin order page shows it next to the status; no page errors. Not exercised: Khmer UI, phone widths, the live Render API.
+
+## 2026-12-19 — Staff inactivity and sign-out
+
+- Deploy backend #192 first. The staff and admin portals report workspace input at most once every 30 seconds per tab. The browser shares acknowledged activity across tabs, warns at about 28 minutes, and clears the staff session at 30 minutes idle or absolute expiry. Customer sessions are independent.
+- Regenerated API types. Lint, typecheck, production build and both Chromium admin smoke tests on the build passed. The development route sweep reached its six-minute timeout. The unit run had 807 passes, three live tests skipped and one catalogue failure under concurrent load. All five catalogue tests passed alone without code changes. All five staff activity tests passed.

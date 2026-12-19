@@ -3,7 +3,7 @@ import { setLanguage } from "@/i18n";
 
 /*
  * Login sessions for the two kinds of account. The API issues Bearer tokens (customers: 7 days,
- * staff: 12 hours) and has no refresh endpoint, so a session simply ends at `expiresAt` or on a 401.
+ * staff: up to 8 hours, administrators: up to 4 hours) and has no refresh endpoint, so a session simply ends at `expiresAt` or on a 401.
  * Stored in localStorage so a login survives reloads and is shared by every tab.
  */
 
@@ -13,6 +13,7 @@ export interface Session<TUser = unknown> {
   token: string;
   expiresAt: string | null;
   user: TUser;
+  staffActivityAt?: number;
 }
 
 const storageKey = (kind: SessionKind) => `bookly.session.${kind}`;
@@ -38,7 +39,10 @@ const writeStorage = (key: string, value: string | null) => {
 
 const emit = () => listeners.forEach((listener) => listener());
 
-const isExpired = (session: Session) => session.expiresAt !== null && new Date(session.expiresAt).getTime() <= Date.now();
+export const STAFF_IDLE_MS = 30 * 60_000;
+const isExpired = (session: Session) =>
+  (session.expiresAt !== null && new Date(session.expiresAt).getTime() <= Date.now()) ||
+  (session.staffActivityAt !== undefined && session.staffActivityAt + STAFF_IDLE_MS <= Date.now());
 
 export const getSession = <TUser = unknown>(kind: SessionKind): Session<TUser> | null => {
   const raw = readStorage(storageKey(kind));
@@ -63,6 +67,9 @@ export const getSession = <TUser = unknown>(kind: SessionKind): Session<TUser> |
 };
 
 export const setSession = <TUser>(kind: SessionKind, session: Session<TUser>) => {
+  if (kind === "staff" && session.staffActivityAt === undefined) {
+    session = { ...session, staffActivityAt: Date.now() };
+  }
   writeStorage(storageKey(kind), JSON.stringify(session));
   emit();
   if (kind === "customer" && session.user && typeof session.user === "object" && "locale" in session.user) {
