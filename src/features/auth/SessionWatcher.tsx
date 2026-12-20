@@ -4,7 +4,8 @@ import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "react-router-dom";
 import { SESSION_EXPIRED_EVENT } from "@/api/client";
-import type { SessionKind } from "@/api/session";
+import { watchStaffActivity } from "./staffActivity";
+import { type SessionKind, useSession } from "@/api/session";
 import { isWorkspacePath, portalBase, portalFromPathname, portalPath } from "@/features/admin/portal";
 import { withNext } from "@/lib/forms";
 import { toast } from "@/stores/toast";
@@ -20,6 +21,11 @@ import { getDict } from "@/i18n";
 export function SessionWatcher() {
   const queryClient = useQueryClient();
   const location = useLocation();
+  const staffToken = useSession("staff")?.token;
+  const workspace = isWorkspacePath(location.pathname);
+  useEffect(() => {
+    if (staffToken) return watchStaffActivity(workspace);
+  }, [staffToken, workspace]);
   const here = useRef(location.pathname + location.search);
   useEffect(() => {
     here.current = location.pathname + location.search;
@@ -39,7 +45,7 @@ export function SessionWatcher() {
         const next = isWorkspacePath(here.current) ? here.current : portalBase(portal);
         toast.info({
           title: portal === "admin" ? "Your admin session ended" : "Your staff session ended",
-          description: "Sign in again to carry on. Sessions last 12 hours.",
+          description: "Sign in again to continue. Inactive sessions end after 30 minutes.",
           action: { label: "Sign in", href: `${portalPath(portal, "login")}?next=${encodeURIComponent(next)}` },
           duration: 10_000,
         });
