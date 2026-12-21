@@ -26,3 +26,7 @@ jobs:
               if match and (' ✘ ' in line or re.search(r'\d+\)\s+\[', line)):
                   print(f'::notice::{match[1]} {match[2][:180]}')
           PY
+              clean = re.sub(r'\x1b\[[0-9;]*m', '', line)
+              detail = re.search(r'(Error: (?:expect|TimeoutError)|Locator:|Expected:|Received:|e2e/smoke\.spec\.ts:\d+:\d+)', clean)
+              if detail and not any(x in clean.lower() for x in ("token", "authorization", "password")):
+                  print('::notice::' + clean[detail.start():][:180])
