@@ -26,8 +26,11 @@ const SLIDE_MS = 3000;
 const iconButton =
   "inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-on-lapis-muted/40 text-on-lapis transition-[background-color,transform] duration-150 hover:bg-on-lapis/10 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold";
 
-export function HomeHero({ featured, label }: { featured: BookCard[] | undefined; label?: string }) {
-  const tree = useQuery({ ...catalogQueries.categoryTree(), enabled: featured !== undefined });
+export type HeroBook = Pick<BookCard, "id" | "title" | "cover_image_url"> &
+  Partial<Pick<BookCard, "authors" | "price_from_usd" | "price_from_khr" | "low_stock_remaining">>;
+
+export function HomeHero({ featured, label, loading }: { featured: HeroBook[]; label?: string; loading: boolean }) {
+  const tree = useQuery({ ...catalogQueries.categoryTree(), enabled: !loading && featured.length > 0 });
   const topCategories = [...(tree.data ?? [])].filter((c) => c.slug && (c.total_books ?? 0) > 0).sort((a, b) => (b.total_books ?? 0) - (a.total_books ?? 0)).slice(0, 3);
   const currency = useCurrency();
   const { dict, lang } = useT();
@@ -157,7 +160,7 @@ export function HomeHero({ featured, label }: { featured: BookCard[] | undefined
         </div>
 
         <div className="lg:col-span-6">
-          {books.length === 0 ? (
+          {books.length === 0 ? loading && (
             <div className="home-loading-hero mx-auto grid w-full max-w-[440px] justify-items-center gap-4" aria-hidden="true">
               <Skeleton className="aspect-[2/3] w-[min(240px,60%)] bg-on-lapis/10 lg:w-[min(280px,60%,calc((var(--hero-panel-height)-14rem)*0.6))]" />
               <Skeleton className="mt-6 h-3 w-1/3 bg-on-lapis/10" />
@@ -261,10 +264,10 @@ export function HomeHero({ featured, label }: { featured: BookCard[] | undefined
                         </Link>
                       </p>
                       <p className="mt-2 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 text-sm text-on-lapis-muted">
-                        <span className="min-w-0 max-w-full truncate">{h.by(authorNames(current.authors) || h.unknownAuthor)}</span>
-                        <span className="inline-flex h-7 shrink-0 items-center rounded-full bg-gold/15 px-3 text-sm font-semibold tabular-nums text-gold ring-1 ring-inset ring-gold/35">
+                        {current.authors ? <span className="min-w-0 max-w-full truncate">{h.by(authorNames(current.authors) || h.unknownAuthor)}</span> : null}
+                        {current.price_from_usd !== undefined ? <span className="inline-flex h-7 shrink-0 items-center rounded-full bg-gold/15 px-3 text-sm font-semibold tabular-nums text-gold ring-1 ring-inset ring-gold/35">
                           {h.from(formatMoney(current.price_from_usd, current.price_from_khr, currency))}
-                        </span>
+                        </span> : null}
                         {current.low_stock_remaining ? (
                           <span className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-[#FF8A6E]/15 px-3 text-sm font-semibold text-[#FFB09A] ring-1 ring-inset ring-[#FF8A6E]/40">
                             <span className="size-1.5 animate-pulse rounded-full bg-[#FFB09A] motion-reduce:animate-none" aria-hidden="true" />
