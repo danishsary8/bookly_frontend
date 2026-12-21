@@ -1,0 +1,23 @@
+name: PR 220 test result probe
+on:
+  push:
+    branches: [diagnostics/pr-220-test-results]
+permissions:
+  actions: read
+jobs:
+  results:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Extract failed test names
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/jobs/156646508374/logs > /tmp/job-log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          for line in Path('/tmp/job-log').read_text().splitlines():
+              match = re.search(r'\]\s+›\s+(e2e/[\w./-]+\.spec\.ts):\d+:\d+\s+›\s+(.+?)(?:\s+─{2,}|$)', line)
+              if match and (' ✘ ' in line or re.search(r'\d+\)\s+\[', line)):
+                  print(f'::notice::{match[1]} {match[2][:180]}')
+          PY
