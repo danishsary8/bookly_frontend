@@ -1,13 +1,11 @@
 import { KhmerShelf } from "@/components/home/KhmerShelf";
-import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { QrCode, RotateCcw, Truck, Wallet } from "lucide-react";
 import { catalogQueries } from "@/api/endpoints/catalog";
 import { BookShelf } from "@/components/catalog/BookShelf";
 import { collectionQueries, collectionText } from "@/api/endpoints/collections";
 import { CategoryTiles } from "@/components/home/CategoryTiles";
-import { HomeHero } from "@/components/home/HomeHero";
-import { HomePageSkeleton } from "@/components/home/HomePageSkeleton";
+import { HomeHero, type HeroBook } from "@/components/home/HomeHero";
 import { SkeletonGroup, Skeleton } from "@/components/ui/skeleton";
 import { ContinueStrip } from "@/components/home/ContinueStrip";
 import { TopRated } from "@/components/home/TopRated";
@@ -50,21 +48,26 @@ export default function HomePage() {
   // best sellers of each big category (self-help, comics, kids …), so the slides mix genres.
   const popular = useQuery(catalogQueries.books({ sort: "best_selling", per_page: 15 }));
   const spotlight = useQuery(catalogQueries.books({ ids: HERO_SPOTLIGHT_IDS.join(","), per_page: HERO_SPOTLIGHT_IDS.length }));
-  // Give the hero's two requests priority on the single-worker local PHP server. Optional sections and category
-  // enrichment must neither queue ahead of them nor keep usable books hidden until the slowest request finishes.
-  const sectionsEnabled = Boolean(popular.data || spotlight.data) || (!popular.isPending && !spotlight.isPending);
-  const [revealed, setRevealed] = useState(false);
-  if (!revealed && sectionsEnabled) setRevealed(true);
-  useEffect(() => {
-    // Start the deadline on mount, including time spent waiting for the API.
-    const timer = window.setTimeout(() => setRevealed(true), 8000);
-    return () => window.clearTimeout(timer);
-  }, []);
+  const newest = useQuery(catalogQueries.books({ sort: "newest", per_page: 12 }));
+  // Start the hero and new arrivals together. Optional requests wait for an initial catalogue response.
+  const sectionsEnabled = Boolean(popular.data || spotlight.data || newest.data) || (!popular.isPending && !spotlight.isPending);
+  const heroRequestsPending = popular.isPending || spotlight.isPending;
+  const snapshot = useQuery({
+    queryKey: ["home-book-snapshot"],
+    queryFn: async ({ signal }): Promise<HeroBook[]> => {
+      const result = await fetch(`${import.meta.env.BASE_URL}home-books.json`, { signal });
+      if (!result.ok || !result.headers.get("content-type")?.includes("application/json")) return [];
+      const books: unknown = await result.json();
+      return Array.isArray(books) ? books : [];
+    },
+    enabled: import.meta.env.PROD && heroRequestsPending,
+    staleTime: Infinity,
+    retry: false,
+  });
   const picks = useQuery({ queryKey: ["reading-lists", "picks"], queryFn: readingListsApi.picks, enabled: sectionsEnabled });
   const collections = useQuery({ ...collectionQueries.live(), enabled: sectionsEnabled });
   const picked = (picks.data ?? []).flatMap((list) => list.books.flatMap((entry) => (entry.book ? [entry.book] : [])));
   const mixed = useCategoryLanes({ enabled: sectionsEnabled });
-  const newest = useQuery({ ...catalogQueries.books({ sort: "newest", per_page: 12 }), enabled: sectionsEnabled });
   const spotlightBooks = HERO_SPOTLIGHT_IDS.flatMap((id) => spotlight.data?.data.find((book) => book.id === id) ?? []);
   const featured = [...spotlightBooks, ...interleave([[...picked, ...(popular.data?.data ?? [])], ...mixed.lanes], 20)]
     .filter((book, index, books) => books.findIndex((other) => other.id === book.id) === index)
@@ -73,6 +76,7 @@ export default function HomePage() {
   const categories = useQuery({ ...catalogQueries.categories(), enabled: sectionsEnabled });
   const recent = useRecentlyViewed();
   const heroError = featured.length === 0 && popular.isError && spotlight.isError ? popular.error : null;
+  const heroBooks = featured.length ? featured : heroRequestsPending || heroError ? snapshot.data ?? [] : [];
 
   const websiteJsonLd = {
     "@context": "https://schema.org",
@@ -93,10 +97,13 @@ export default function HomePage() {
 
   return (
     <>
-    {!revealed ? <HomePageSkeleton /> : null}
-    <div hidden={!revealed} className={cn("home-paper overflow-x-clip pb-16", !revealed && "hidden")}>
+    <div className="home-paper overflow-x-clip pb-16">
       <JsonLd data={websiteJsonLd} />
-      <HomeHero featured={heroLoading ? undefined : featured} label={dict.home.popularBooks} />
+      <HomeHero
+        featured={heroBooks}
+        label={dict.home.popularBooks}
+        loading={heroLoading}
+      />
       {heroError ? (
         <div className="container-shell">
           <ErrorState error={heroError} showHomeLink={false} onRetry={() => {

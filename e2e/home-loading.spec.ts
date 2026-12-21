@@ -13,8 +13,6 @@ for (const width of [1440, 390]) {
     await page.route("**/api/v1/**", (route) => { held.push(route); });
     try {
       await page.goto("/");
-      await expect(page.getByTestId("home-loading")).toBeVisible();
-      await expect(page.locator("#home-hero-title")).toBeHidden();
       await expect(page.locator("#home-hero-title")).toBeVisible();
       await expect(page.getByRole("link", { name: "Shop all books", exact: true })).toBeVisible();
       await expect(page.getByTestId("home-loading")).toHaveCount(0);
@@ -27,13 +25,19 @@ for (const width of [1440, 390]) {
   });
 }
 
-test("an available hero book shows while categories, other books and covers stall", async ({ page }) => {
+test("snapshot books appear immediately and give way to the live hero", async ({ page }) => {
   const held: Route[] = [];
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  let release = () => {};
+  const liveGate = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/home-books.json", (route) => route.fulfill({
+    json: [{ id: 12, title: "Snapshot book", cover_image_url: "https://covers.example.test/snapshot.jpg" }],
+  }));
   await page.route("**/api/v1/**", async (route) => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith("/books") && url.searchParams.has("ids")) {
+      await liveGate;
       await route.fulfill({ json: {
         data: [{ id: 408, title: "Atomic Habits", authors: [{ id: 1, name: "James Clear" }], price_from_usd: "18.00", price_from_khr: "72000", cover_image_url: "https://covers.example.test/slow.jpg", formats: ["paperback"], in_stock: true }],
         meta: { current_page: 1, last_page: 1, total: 1, per_page: 2 }, links: {},
@@ -45,11 +49,15 @@ test("an available hero book shows while categories, other books and covers stal
     await page.goto("/");
     await expect(page.locator("#home-hero-title")).toBeVisible();
     const hero = page.locator('section[aria-labelledby="home-hero-title"]');
+    await expect(hero.getByRole("link", { name: "Snapshot book", exact: true })).toBeVisible();
+    release();
     await expect(hero.getByRole("link", { name: "Atomic Habits", exact: true })).toBeVisible();
     await expect.poll(() => held.some((route) => route.request().url().includes("/catalog/rows"))).toBe(true);
     await expect(hero.getByRole("link", { name: "Atomic Habits", exact: true })).toBeVisible();
+    await expect(hero.getByRole("link", { name: "Snapshot book", exact: true })).toHaveCount(0);
     expect(errors).toEqual([]);
   } finally {
+    release();
     await Promise.allSettled(held.map((route) => route.abort()));
   }
 });

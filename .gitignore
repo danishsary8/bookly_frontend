@@ -34,3 +34,6 @@ playwright-report/
 
 # Local screenshots from browser checks (kept out of git)
 overnight-screenshots/
+
+# Generated public homepage snapshot
+/public/home-books.json

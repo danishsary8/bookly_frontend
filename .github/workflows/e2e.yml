@@ -153,9 +153,13 @@ jobs:
             exit 1
           fi
 
-          # Run functional specs first so a11y's 184 navigations never exhaust the 120 req/min catalog rate limit
-          CORE_SPECS=$(ls e2e/*.spec.ts | grep -v 'e2e/a11y.spec.ts')
-          npx playwright test $CORE_SPECS 2>&1 | tee /tmp/playwright.log
+          # Give the real checkout smoke tests a fresh local rate-limit bucket.
+          # They share the localhost IP with the rest of the browser suite.
+          (cd backend && php artisan cache:clear)
+          npx playwright test e2e/smoke.spec.ts 2>&1 | tee /tmp/playwright.log
+          (cd backend && php artisan cache:clear)
+          CORE_SPECS=$(ls e2e/*.spec.ts | grep -vE 'e2e/(a11y|smoke)\.spec\.ts$')
+          npx playwright test $CORE_SPECS 2>&1 | tee -a /tmp/playwright.log
           (cd backend && php artisan cache:clear)
           npx playwright test e2e/a11y.spec.ts 2>&1 | tee -a /tmp/playwright.log
         env:
