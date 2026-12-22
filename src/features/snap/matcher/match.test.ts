@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+import { decide, scoreCovers, type CoverEntry, type Scored } from "./match.ts";
+import { drawCover, drawnShop, lookAt, takePhoto } from "./testPictures.ts";
+
+const s = (id: number, score: number, inSeries = false): Scored => ({ book: { id, title: `B${id}`, cover: "", inSeries }, score });
+
+describe("decide", () => {
+  it.each<[string, Scored[], string, number[]]>([
+    ["a clear winner", [s(1, 80), s(2, 9)], "best", [1]],
+    ["exactly the best score", [s(1, 25)], "best", [1]],
+    ["two alike", [s(1, 87), s(2, 70)], "close", [1, 2]],
+    ["a weak score", [s(1, 21)], "close", [1]],
+    ["a series book", [s(1, 90, true), s(2, 30, true)], "close", [1, 2]],
+    ["too weak", [s(1, 19)], "none", []],
+    ["an empty shop", [], "none", []],
+  ])("%s", (_name, scored, kind, ids) => {
+    const result = decide(scored);
+    expect(result.kind).toBe(kind);
+    expect(result.books.map((b) => b.book.id)).toEqual(ids);
+  });
+});
+
+describe("scoreCovers", () => {
+  const covers = drawnShop();
+  const look = (seed: number, hard: boolean) => decide(scoreCovers(lookAt(takePhoto(drawCover(seed), seed, hard)), covers));
+
+  it("finds the right cover in every easy photo", { timeout: 60_000 }, () => {
+    for (const { id } of covers) expect(look(id, false)).toMatchObject({ kind: "best", books: [{ book: { id } }] });
+  });
+  it("does not claim a cover that is not in the shop", { timeout: 60_000 }, () => {
+    for (let seed = 101; seed <= 110; seed++) expect(look(seed, false).kind).toBe("none");
+  });
+  it("stays fast and right in a shop of 400 covers", { timeout: 60_000 }, () => {
+    // 20 covers under other numbers fill the shop; their details are shuffled so that none of them is a real copy.
+    const shop = Array.from({ length: 400 }, (_, i): CoverEntry => {
+      const cover = covers[i % 20];
+      if (i < 20) return cover;
+      const bits = cover.features.bits.map((v, k) => (v ^ Math.imul(i * 8 + k, 0x9e3779b1)) >>> 0);
+      return { ...cover, id: i + 1, features: { ...cover.features, bits } };
+    });
+    const photo = lookAt(takePhoto(drawCover(7), 7, false));
+    decide(scoreCovers(photo, shop));
+    const start = performance.now();
+    const result = decide(scoreCovers(photo, shop));
+    expect(performance.now() - start).toBeLessThan(1500);
+    expect(result).toMatchObject({ kind: "best", books: [{ book: { id: 7 } }] });
+  });
+  it("answers none for a photo with no details", () => {
+    expect(decide(scoreCovers({ count: 0, points: new Float32Array(), bits: new Uint32Array() }, covers)).kind).toBe("none");
+  });
+});

@@ -72,17 +72,21 @@ const KERNEL = (() => {
 
 /** 7x7 Gaussian blur, sigma 2. */
 export function blur({ width, height, data }: Gray): Gray {
-  const pass = (src: Uint8Array | Float32Array, dst: Uint8Array | Float32Array, step: number, limit: (i: number) => [number, number]) => {
-    for (let i = 0; i < src.length; i++) {
-      const [before, after] = limit(i);
-      let sum = 0;
-      for (let k = -3; k <= 3; k++) sum += src[i + Math.max(-before, Math.min(after, k)) * step] * KERNEL[k + 3];
-      dst[i] = sum;
-    }
-  };
+  const [k3, k2, k1, k0] = KERNEL;
   const half = new Float32Array(data.length);
   const out = new Uint8Array(data.length);
-  pass(data, half, 1, (i) => [i % width, width - 1 - (i % width)]);
-  pass(half, out, width, (i) => [Math.floor(i / width), height - 1 - Math.floor(i / width)]);
+  const line = new Float32Array(width + 6); // one row with its edge pixels repeated
+  for (let y = 0; y < height; y++) {
+    const row = y * width;
+    for (let x = 0; x < width + 6; x++) line[x] = data[row + Math.max(0, Math.min(width - 1, x - 3))];
+    for (let x = 0; x < width; x++)
+      half[row + x] = line[x + 3] * k0 + (line[x + 2] + line[x + 4]) * k1 + (line[x + 1] + line[x + 5]) * k2 + (line[x] + line[x + 6]) * k3;
+  }
+  for (let y = 0; y < height; y++) {
+    const at = (k: number) => Math.max(0, Math.min(height - 1, y + k)) * width;
+    const a = at(-3), b = at(-2), c = at(-1), d = at(0), e = at(1), f = at(2), g = at(3);
+    for (let x = 0; x < width; x++)
+      out[d + x] = half[d + x] * k0 + (half[c + x] + half[e + x]) * k1 + (half[b + x] + half[f + x]) * k2 + (half[a + x] + half[g + x]) * k3 + 0.5;
+  }
   return { width, height, data: out };
 }

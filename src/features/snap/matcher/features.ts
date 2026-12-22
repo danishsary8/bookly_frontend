@@ -1,4 +1,4 @@
-import { blur, resize, type Gray } from "./image.ts";
+import { blur, fitInside, resize, type Gray } from "./image.ts";
 import { mulberry32 } from "./random.ts";
 
 /*
@@ -45,6 +45,15 @@ type Corner = { x: number; y: number; strength: number };
 function isCorner(data: Uint8Array, at: number, ring: number[]): boolean {
   const high = data[at] + CONTRAST;
   const low = data[at] - CONTRAST;
+  // Quick no: 9 in a row always include two of the four main compass points.
+  let brightMain = 0;
+  let darkMain = 0;
+  for (let i = 0; i < 16; i += 4) {
+    const value = data[at + ring[i]];
+    if (value > high) brightMain++;
+    else if (value < low) darkMain++;
+  }
+  if (brightMain < 2 && darkMain < 2) return false;
   let bright = 0;
   let dark = 0;
   for (let i = 0; i < 25; i++) {
@@ -145,3 +154,6 @@ export function findFeatures(img: Gray, max: number): Features {
   }
   return { count: points.length / 2, points: Float32Array.from(points), bits: Uint32Array.from(bits) };
 }
+
+export const coverFeatures = (cover: Gray): Features => findFeatures(fitInside(cover, COVER_SIDE), COVER_DETAILS);
+export const photoFeatures = (photo: Gray): Features => findFeatures(fitInside(photo, PHOTO_SIDE), PHOTO_DETAILS);

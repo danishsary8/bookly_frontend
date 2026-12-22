@@ -1,4 +1,7 @@
-import type { Rgba } from "./image.ts";
+import { fourPointTransform } from "./align.ts";
+import { coverFeatures, photoFeatures, type Features } from "./features.ts";
+import { toGray, type Rgba } from "./image.ts";
+import type { CoverEntry } from "./match.ts";
 import { mulberry32 } from "./random.ts";
 
 /* Fake covers and fake phone photos for the tests and the benchmark. Never imported by the website. */
@@ -29,28 +32,6 @@ export function drawCover(seed: number): Rgba {
   return { width, height, data };
 }
 
-/** Solves the 3x3 transform (last value 1) that sends four points to four others. */
-function transformOf(from: number[][], to: number[][]): number[] {
-  const rows = from.flatMap(([x, y], i) => {
-    const [u, v] = to[i];
-    return [
-      [x, y, 1, 0, 0, 0, -u * x, -u * y, u],
-      [0, 0, 0, x, y, 1, -v * x, -v * y, v],
-    ];
-  });
-  for (let c = 0; c < 8; c++) {
-    let pivot = c;
-    for (let r = c + 1; r < 8; r++) if (Math.abs(rows[r][c]) > Math.abs(rows[pivot][c])) pivot = r;
-    [rows[c], rows[pivot]] = [rows[pivot], rows[c]];
-    for (let r = 0; r < 8; r++) {
-      if (r === c) continue;
-      const k = rows[r][c] / rows[c][c];
-      for (let j = c; j < 9; j++) rows[r][j] -= k * rows[c][j];
-    }
-  }
-  return rows.map((row, i) => row[8] / row[i]);
-}
-
 /** A cover lying on a busy table, photographed by hand. `hard` adds more tilt, blur, uneven light, glare and a thumb. */
 export function takePhoto(cover: Rgba, seed: number, hard: boolean): Rgba {
   const width = 960;
@@ -67,7 +48,7 @@ export function takePhoto(cover: Rgba, seed: number, hard: boolean): Rgba {
     const py = (y - h / 2) * scale + between(-jitter, jitter);
     return [px * Math.cos(angle) - py * Math.sin(angle) + width / 2, px * Math.sin(angle) + py * Math.cos(angle) + height / 2];
   });
-  const back = transformOf(placed, corners);
+  const back = fourPointTransform(placed.flat(), corners.flat())!;
   const table = Array.from({ length: 25 * 33 * 3 }, () => between(60, 200));
   const tone = between(0.75, 1.15);
   const light = (hard ? 0.45 : 0.2) * 2;
@@ -116,22 +97,21 @@ export function takePhoto(cover: Rgba, seed: number, hard: boolean): Rgba {
   const reach = Math.ceil(sigma * 2.5);
   const kernel = Array.from({ length: reach * 2 + 1 }, (_, i) => Math.exp(-((i - reach) ** 2) / (2 * sigma ** 2)));
   const sum = kernel.reduce((a, b) => a + b, 0);
-  const pass = (src: Float32Array, dx: number, dy: number) => {
+  const pass = (src: Float32Array, step: number, along: (i: number) => number, length: number) => {
     const dst = new Float32Array(src.length);
-    for (let y = 0; y < height; y++)
-      for (let x = 0; x < width; x++)
-        for (let c = 0; c < 3; c++) {
-          let value = 0;
-          for (let k = -reach; k <= reach; k++) {
-            const xx = Math.min(width - 1, Math.max(0, x + k * dx));
-            const yy = Math.min(height - 1, Math.max(0, y + k * dy));
-            value += src[(yy * width + xx) * 3 + c] * kernel[k + reach];
-          }
-          dst[(y * width + x) * 3 + c] = value / sum;
-        }
+    for (let i = 0; i < src.length; i++) {
+      const at = along(i);
+      const inner = at >= reach && at < length - reach;
+      let value = 0;
+      for (let k = -reach; k <= reach; k++) value += src[i + (inner ? k : Math.max(-at, Math.min(length - 1 - at, k))) * step] * kernel[k + reach];
+      dst[i] = value / sum;
+    }
     return dst;
   };
-  const soft = pass(pass(out, 1, 0), 0, 1);
+  const soft = pass(
+    pass(out, 3, (i) => ((i / 3) | 0) % width, width),
+    3 * width, (i) => (i / (3 * width)) | 0, height,
+  );
   const data = new Uint8ClampedArray(width * height * 4);
   const noise = hard ? 9 : 4;
   for (let i = 0; i < width * height; i++) {
@@ -141,3 +121,11 @@ export function takePhoto(cover: Rgba, seed: number, hard: boolean): Rgba {
   }
   return { width, height, data };
 }
+
+export const lookAt = (photo: Rgba): Features => photoFeatures(toGray(photo));
+
+/** A shop with 20 drawn covers, numbered 1 to 20. */
+export const drawnShop = (): CoverEntry[] =>
+  Array.from({ length: 20 }, (_, i) => ({
+    id: i + 1, title: `B${i + 1}`, cover: `https://covers.test/${i + 1}.png`, inSeries: false, features: coverFeatures(toGray(drawCover(i + 1))),
+  }));
