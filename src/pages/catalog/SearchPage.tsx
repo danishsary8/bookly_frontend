@@ -16,8 +16,10 @@ import { CatalogueHeader } from "@/components/catalog/CatalogueHeader";
 import { RelatedShelf } from "@/components/catalog/RelatedShelf";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SNAP_READY, SnapFieldButton } from "@/features/snap/SnapMenu";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useT } from "@/i18n";
+import { cn } from "@/lib/utils";
 import {
   addRecentSearch,
   clearRecentSearches,
@@ -161,8 +163,12 @@ export default function SearchPage() {
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           placeholder={s.placeholder}
-          className="h-12 w-full rounded-md border border-input bg-card pl-11 pr-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          className={cn(
+            "h-12 w-full rounded-md border border-input bg-card pl-11 text-base text-ellipsis outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+            SNAP_READY ? "pr-14" : "pr-3",
+          )}
         />
+        <SnapFieldButton />
       </div>
       <Button type="submit" size="lg" className="shrink-0">
         {s.title}

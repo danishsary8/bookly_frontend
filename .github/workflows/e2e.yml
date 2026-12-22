@@ -137,7 +137,8 @@ jobs:
           export E2E_STAFF_SESSION=$(jq -n --arg token "$TOKEN" --argjson user "$USER_JSON" '{token: $token, expiresAt: null, user: $user}')
 
           # Build and serve the production bundle (much faster than dev mode for 180+ page loads)
-          VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1 npm run build
+          # (the photo search tests bring their own cover file)
+          VITE_SNAP=on VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1 npm run build
           nohup npx vite preview --host 127.0.0.1 --port 5173 --strictPort > /tmp/vite.log 2>&1 &
           disown
           for i in $(seq 1 30); do

@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import https from "node:https";
 import tls from "node:tls";
@@ -22,7 +23,7 @@ function loadSystemCaCerts(): string[] | undefined {
 }
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
   const env = { ...loadEnv(mode, process.cwd()), ...process.env };
   const ca = loadSystemCaCerts();
   const proxyAgent =
@@ -37,6 +38,8 @@ export default defineConfig(({ mode }) => {
     define: {
       "import.meta.env.VITE_RELEASE": JSON.stringify(release),
       // Vercel sets VERCEL=1 while it builds; visitor statistics only load on those builds (VisitorAnalytics).
+      // Search by photo needs the cover file that `prebuild` makes. Without it (API down) the lens is not shown.
+      "import.meta.env.VITE_SNAP": JSON.stringify(env.VITE_SNAP ?? (command === "serve" || existsSync("public/snap-covers.bin") ? "on" : "off")),
       "import.meta.env.VITE_ON_VERCEL": JSON.stringify(Boolean(env.VERCEL)),
     },
     plugins: [
@@ -67,6 +70,8 @@ export default defineConfig(({ mode }) => {
         },
       } : undefined,
     },
+    // The photo search worker loads the vision code only when it needs it, which needs real modules.
+    worker: { format: "es" },
     build: {
       sourcemap: uploadSourceMaps ? "hidden" : false,
       // Never inline font files into the CSS: every page would download all of them, even subsets it never shows.

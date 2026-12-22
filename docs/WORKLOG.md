@@ -1326,3 +1326,27 @@ Branch: `feature/telegram-shopping` (pairs with the backend branch of the same n
 
 - Deploy backend #192 first. The staff and admin portals report workspace input at most once every 30 seconds per tab. The browser shares acknowledged activity across tabs, warns at about 28 minutes, and clears the staff session at 30 minutes idle or absolute expiry. Customer sessions are independent.
 - Regenerated API types. Lint, typecheck, production build and both Chromium admin smoke tests on the build passed. The development route sweep reached its six-minute timeout. The unit run had 807 passes, three live tests skipped and one catalogue failure under concurrent load. All five catalogue tests passed alone without code changes. All five staff activity tests passed.
+
+## Bookly Snap: search by photo (design only, 2026-12-22)
+- Owner chose our own cover matching in the browser instead of Gemini. Design: `docs/superpowers/specs/2026-12-22-bookly-snap-design.md`. Approved. Plan for part 1 (matching code and test page): `docs/superpowers/plans/2026-12-22-bookly-snap-cover-matching.md`, waiting for review; no feature code.
+- Throwaway test on 183 live covers with computer-made photos: 183/183 easy, 165/183 hard, no wrong book shown. Not yet verified with real phone photos or Khmer covers.
+
+## Bookly Snap part 1: cover matching (2026-12-22)
+- Our own matcher (`src/features/snap/matcher`), and a build step that writes `public/snap-covers.bin` (about 10 KB per cover). A failure there never stops the build.
+- Measured with `scripts/snap-benchmark.mjs` on 183 live covers and computer-made photos: easy 183/183 found; hard 153/183 as best match plus 11 offered among several (90%); no wrong book as best match.
+- With the book removed from the shop, 3 of 183 easy photos were still called a best match, all another volume of the same series. Those are marked as series, so the shopper gets a choice.
+- A photo of Frankenstein first matched Wuthering Heights, because both carry the same Penguin Classics band. A weak score (under 40) now also needs 10 matching details outside the busiest strip of the cover. The numbers were chosen on these same 183 covers, so the phone test has to confirm them.
+- Similar covers: when nothing matches, a small vision model (MobileNet V2, 2.3 MB, in `public/snap-model`) runs on the shopper's device and suggests up to 6 covers under "These look similar". It never names a book as the shopper's. On 183 new hard photos: 170 found by matching; 175 with the matcher's weak scores as suggestions; 177 with the model too. So the model itself adds about 1%.
+- After review: a best match needs a clear lead over the runner-up even when that one is weak (accuracy did not change); the page says when the vision model could not run; results survive a page reload; a cover host or a crash can't stop the website build.
+- Open for later: one spot on a cover found at several sizes counts several times in the score; from a score of 40 a shared publisher band alone is accepted. Look there first if the phone test shows a wrong best match.
+- Not tested yet: real Khmer covers, and the 208 covers whose host was blocked where this was built.
+- 150 details per cover halves the file but finds only 84% of hard photos, so it stays at 300.
+- What made the difference: the published ORB comparison table instead of random pairs, more details from the smaller copies of the picture, and a stricter shortlist.
+
+## Bookly Snap part 2: the finished feature (2026-12-22)
+- Owner's iPhone test failed twice on one photo; both fixed. (1) The book was a small part of the photo: `matcher/search.ts` now looks closer at the middle and, if needed, the corners (that photo: 8 details as a whole, 62 closer up; 25 needed). (2) The vision model waited for the graphics chip: it now runs in plain JavaScript and gives the same numbers as the build.
+- Lens button in every search field, sheet or panel to give a photo (camera, choose, drop, paste), `/search/photo` with a frame to search one part, one match, several matches, similar covers, title search, ISBN barcodes, errors. English and Khmer; the owner should check the Khmer (`snap` in `src/i18n/km.ts`).
+- Prices and stock are read live. The photo never leaves the device (checked in the browser tests).
+- `npm run build` without a cover file hides the button (`VITE_SNAP`). `.github/workflows/refresh-covers.yml` asks Vercel for a build every night so new books are found; it does nothing until the owner adds the secret `VERCEL_DEPLOY_HOOK` (Vercel → Settings → Git → Deploy Hooks, branch `main`).
+- Measured on real covers with computer-made photos, two samples: easy 68/68 as the match; hard 58/68 as the match, 5 more offered, 5 not found; no wrong book as the match. With the book taken out of the shop, 1 of 136 photos showed another book as the match.
+- Not tested: a real iPhone or Android phone with this version, printed Khmer covers.

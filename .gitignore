@@ -37,3 +37,6 @@ overnight-screenshots/
 
 # Generated public homepage snapshot
 /public/home-books.json
+
+# Generated cover fingerprints for photo search
+/public/snap-covers.bin

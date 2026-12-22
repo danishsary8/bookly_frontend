@@ -12,6 +12,7 @@ import { highlightParts } from "@/lib/highlight";
 import { cn } from "@/lib/utils";
 import { searchPath } from "./nav";
 import { formatMoney, useCurrency } from "@/stores/currency";
+import { SNAP_READY, SnapFieldButton } from "@/features/snap/SnapMenu";
 import { addRecentSearch, clearRecentSearches, removeRecentSearch, useRecentSearches } from "@/stores/recentSearches";
 import { useT } from "@/i18n";
 
@@ -23,6 +24,7 @@ import { useT } from "@/i18n";
  * - The empty, focused box shows recent searches, then trending searches and popular categories.
  * - ↑/↓ move through the options (aria-activedescendant keeps focus in the field),
  *   Enter opens the active option or, with none, the full results page.
+ * - The lens at the end of the field searches by photo (pages/header.md "Search by photo").
  * - Esc clears the field, a second Esc closes; "/" anywhere focuses the header field.
  */
 
@@ -272,7 +274,8 @@ export function LiveSearch({ id, shortcut = false, onNavigate, className, inputC
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
         className={cn(
-          "h-11 w-full rounded-md border border-input bg-card pl-10 pr-11 text-base text-foreground placeholder:text-muted-foreground/80",
+          "h-11 w-full rounded-md border border-input bg-card pl-10 text-base text-foreground text-ellipsis placeholder:text-muted-foreground/80",
+          SNAP_READY ? (query ? "pr-[5.75rem]" : "pr-14 lg:pr-20") : "pr-11",
           "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
           inputClassName,
         )}
@@ -285,7 +288,7 @@ export function LiveSearch({ id, shortcut = false, onNavigate, className, inputC
           {query ? null : (
             <kbd
               aria-hidden="true"
-              className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-border px-1.5 font-sans text-xs text-muted-foreground lg:block"
+              className={cn("pointer-events-none absolute top-1/2 hidden -translate-y-1/2 rounded border border-border px-1.5 font-sans text-xs text-muted-foreground lg:block", SNAP_READY ? "right-14" : "right-3")}
             >
               /
             </kbd>
@@ -300,11 +303,13 @@ export function LiveSearch({ id, shortcut = false, onNavigate, className, inputC
             inputRef.current?.focus();
           }}
           aria-label={dict.shell.clearSearch}
-          className="absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-md text-muted-foreground hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className={cn("absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-md text-muted-foreground hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring", SNAP_READY ? "right-12" : "right-0")}
         >
           <X className="size-4" aria-hidden="true" />
         </button>
       ) : null}
+
+      <SnapFieldButton onOpen={() => setOpen(false)} onNavigate={onNavigate} />
 
       {showRecent ? (
         <div

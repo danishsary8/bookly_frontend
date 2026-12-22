@@ -17,7 +17,7 @@ const STAFF_SESSION = process.env.E2E_STAFF_SESSION;
 const CUSTOMER = { email: process.env.E2E_CUSTOMER_EMAIL ?? "demo@bookly.test", password: process.env.E2E_CUSTOMER_PASSWORD ?? "Password123!" };
 
 const PAGES = [
-  "/", "/books", "/books/1", "/authors", "/authors/1", "/series", "/search?q=holmes", "/cart", "/login", "/register", "/forgot-password",
+  "/", "/books", "/books/1", "/authors", "/authors/1", "/series", "/search?q=holmes", "/search/photo", "/cart", "/login", "/register", "/forgot-password",
   "/faq", "/shipping", "/returns-policy", "/about", "/contact", "/privacy", "/terms", "/admin/login", "/no-such-page",
 ];
 const ACCOUNT_PAGES = ["/account", "/account/profile", "/account/security", "/account/addresses", "/account/wishlist", "/account/orders", "/account/returns", "/account/reviews", "/checkout"];
