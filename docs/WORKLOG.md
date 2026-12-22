@@ -1333,6 +1333,8 @@ Branch: `feature/telegram-shopping` (pairs with the backend branch of the same n
 
 ## Bookly Snap part 1: cover matching (2026-12-22)
 - Our own matcher (`src/features/snap/matcher`), and a build step that writes `public/snap-covers.bin` (about 10 KB per cover). A failure there never stops the build.
-- Measured with `scripts/snap-benchmark.mjs` on 183 live covers and computer-made photos: easy 183/183 found; hard 158/183 as best match plus 6 offered among several (90%); no wrong book as best match. With the book removed from the shop, 4 of 183 easy photos matched another volume of the same series; those are marked as series, so the shopper gets a choice.
+- Measured with `scripts/snap-benchmark.mjs` on 183 live covers and computer-made photos: easy 183/183 found; hard 153/183 as best match plus 11 offered among several (90%); no wrong book as best match.
+- With the book removed from the shop, 3 of 183 easy photos were still called a best match, all another volume of the same series. Those are marked as series, so the shopper gets a choice.
+- A photo of Frankenstein first matched Wuthering Heights, because both carry the same Penguin Classics band. A weak score (under 40) now also needs 10 matching details outside the busiest strip of the cover. The numbers were chosen on these same 183 covers, so the phone test has to confirm them.
 - 150 details per cover halves the file but finds only 84% of hard photos, so it stays at 300.
 - What made the difference: the published ORB comparison table instead of random pairs, more details from the smaller copies of the picture, and a stricter shortlist.

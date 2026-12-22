@@ -1,4 +1,4 @@
-import { countAligned } from "./align.ts";
+import { countAligned, type Aligned } from "./align.ts";
 import type { Features } from "./features.ts";
 
 /** Matching details needed to say "Is this your book?". */
@@ -7,6 +7,13 @@ export const BEST_SCORE = 25;
 export const CLOSE_SCORE = 20;
 /** The best book must score this many times the second one, or both are offered. */
 export const CLEAR_LEAD = 1.5;
+/**
+ * A score below STRONG_SCORE also needs this many matching details outside the busiest strip of the cover. Publishers put
+ * the same band on different books: a photo of Penguin's Frankenstein matches Penguin's Wuthering Heights with 27 details,
+ * nearly all in that band.
+ */
+export const BEST_ELSEWHERE = 10;
+export const STRONG_SCORE = 40;
 export const MAX_CLOSE = 6;
 
 /** Two descriptions of the same detail differ in fewer bits than this, out of 256. */
@@ -22,7 +29,7 @@ const MIN_PAIRS = 6;
 
 export type CoverBook = { id: number; title: string; cover: string; inSeries: boolean };
 export type CoverEntry = CoverBook & { features: Features };
-export type Scored = { book: CoverBook; score: number };
+export type Scored = { book: CoverBook } & Aligned;
 export type SnapResult = { kind: "best" | "close" | "none"; books: Scored[] };
 
 function countBits(v: number): number {
@@ -124,14 +131,14 @@ export function scoreCovers(photo: Features, covers: CoverEntry[]): Scored[] {
     .sort((a, b) => b.pairs.length - a.pairs.length);
   return paired
     .map(({ cover: { features, ...book }, pairs }, rank) => {
-      if (rank >= CANDIDATES || pairs.length < MIN_PAIRS * 2) return { book, score: 0 };
+      if (rank >= CANDIDATES || pairs.length < MIN_PAIRS * 2) return { book, score: 0, elsewhere: 0 };
       const from = new Float32Array(pairs.length);
       const to = new Float32Array(pairs.length);
       for (let i = 0; i < pairs.length; i += 2) {
         from.set(features.points.subarray(pairs[i + 1] * 2, pairs[i + 1] * 2 + 2), i);
         to.set(photo.points.subarray(pairs[i] * 2, pairs[i] * 2 + 2), i);
       }
-      return { book, score: countAligned(from, to) };
+      return { book, ...countAligned(from, to) };
     })
     .sort((a, b) => b.score - a.score);
 }
@@ -141,6 +148,7 @@ export function decide(scored: Scored[]): SnapResult {
   if (books.length === 0) return { kind: "none", books: [] };
   const [first, second] = books;
   // Volumes of a series often share most of their cover, so the shopper chooses.
-  const sure = first.score >= BEST_SCORE && !first.book.inSeries && (!second || first.score >= CLEAR_LEAD * second.score);
+  const convincing = first.score >= STRONG_SCORE || (first.score >= BEST_SCORE && first.elsewhere >= BEST_ELSEWHERE);
+  const sure = convincing && !first.book.inSeries && (!second || first.score >= CLEAR_LEAD * second.score);
   return sure ? { kind: "best", books: [first] } : { kind: "close", books };
 }
