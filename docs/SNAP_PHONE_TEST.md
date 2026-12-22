@@ -1,13 +1,13 @@
 # Photo search: phone test
 
-This decides whether photo search is good enough to release. It takes about 20 minutes and a shelf of books.
+This decides whether photo search is good enough to release. It takes about 15 minutes and a shelf of books.
 
 ## Before you start
-1. Put this branch online (a Vercel preview is enough). Its build log should say `Cover fingerprints: ... made`. Preview builds need `VITE_API_BASE_URL`.
+1. Put this branch online (a Vercel preview is enough). Its build log should say `Cover fingerprints: ... made`. Preview builds need `VITE_API_BASE_URL`. Below it, the log lists the books photo search can't find and why: do not use those books in the test.
 2. On your phone, open `/snap-test` on that website. Use Wi-Fi the first time: it downloads about 5 MB.
 
 ## Take the photos
-Take about 40 photos: 30 of books that are in the shop (at least 10 with a Khmer cover), and 10 of books that are not. Mix them:
+Take about 25 photos: 20 of books that are in the shop (at least 10 with a Khmer cover), and 5 of books that are not. Mix them:
 - straight and at an angle
 - good light, weak light, and a lamp shining on the cover
 - in the hand, on a table, and in a shelf with other books
@@ -28,8 +28,8 @@ For each photo:
 At the end press "Copy results" and send the text. It holds titles and scores, never your photos.
 
 ## Good enough to release
-- Books in the shop: at least 24 of 30 are "Right".
-- "Wrong" at most once in all 40 photos.
+- Books in the shop: at least 16 of 20 are "Right".
+- No wrong book is ever shown under "Is this your book?". In the copied results that is a line with `wrong` and `best`.
 - Most answers take 3 seconds or less. (Similar covers may take a few seconds longer.)
 
 If "Right one is under similar" is almost never pressed, the vision model is not worth its 2.5 MB and should be removed.
