@@ -78,6 +78,17 @@ describe("buildCoverFile", () => {
     expect(read(third.bytes)[0].look).toHaveLength(1280);
   });
 
+  it("keeps the known details of a cover when its look can't be added", async () => {
+    const before = await build(web([book(1)]));
+    const down = { "https://covers.test/1.png": () => new Response("", { status: 503 }) };
+    const result = await buildCoverFile({
+      apiUrl: API, previousUrl: PREVIOUS, see: async () => new Float32Array(1280).fill(1),
+      fetch: web([book(1)], { previous: before.bytes.slice(), covers: down }) as never,
+    });
+    expect(result).toMatchObject({ made: 0, reused: 1, skipped: [] });
+    expect(read(result.bytes)[0].features.count).toBeGreaterThan(100);
+  });
+
   it("keeps a cover whose look can't be made", async () => {
     const see = async () => { throw new Error("no model"); };
     const result = await buildCoverFile({ apiUrl: API, previousUrl: null, see, fetch: web([book(1)]) as never });

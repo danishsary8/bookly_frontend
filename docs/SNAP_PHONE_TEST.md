@@ -7,7 +7,7 @@ This decides whether photo search is good enough to release. It takes about 15 m
 2. On your phone, open `/snap-test` on that website. Use Wi-Fi the first time: it downloads about 5 MB.
 
 ## Take the photos
-Take about 25 photos: 20 of books that are in the shop (at least 10 with a Khmer cover), and 5 of books that are not. Mix them:
+If you can, use an Android phone and an iPhone, and note the iOS version (Settings, General, About). Take about 25 photos: 20 of books that are in the shop (at least 10 with a Khmer cover), and 5 of books that are not. Mix them:
 - straight and at an angle
 - good light, weak light, and a lamp shining on the cover
 - in the hand, on a table, and in a shelf with other books
@@ -32,4 +32,4 @@ At the end press "Copy results" and send the text. It holds titles and scores, n
 - No wrong book is ever shown under "Is this your book?". In the copied results that is a line with `wrong` and `best`.
 - Most answers take 3 seconds or less. (Similar covers may take a few seconds longer.)
 
-If "Right one is under similar" is almost never pressed, the vision model is not worth its 2.5 MB and should be removed.
+If "Right one is under similar" is almost never pressed, first check the copied results: `off` or `timed out` means the vision model did not run on that phone, so the test says nothing about it. If it did run (`shown`), the vision model is not worth its 2.5 MB and should be removed.

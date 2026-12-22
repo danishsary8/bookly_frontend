@@ -40,22 +40,35 @@ it("shrinks the photo to 900 on its long side", async () => {
 it("passes on similar covers", async () => {
   const { answer, worker, id } = await start();
   worker.onmessage({ data: { id, step: "similar", result: none, ms: 700 } });
-  worker.onmessage({ data: { id, result: none, similar: [dracula], ms: 2100 } });
-  await expect(answer).resolves.toEqual({ result: none, similar: [dracula], ms: 2100 });
+  worker.onmessage({ data: { id, result: none, similar: [dracula], suggestions: "shown", ms: 2100 } });
+  await expect(answer).resolves.toEqual({ result: none, similar: [dracula], suggestions: "shown", ms: 2100 });
 });
 
 it("does not wait for similar covers longer than 15 seconds", async () => {
   const { answer, worker, id } = await start();
   worker.onmessage({ data: { id, step: "similar", result: none, ms: 700 } });
   await vi.advanceTimersByTimeAsync(15_000);
-  await expect(answer).resolves.toEqual({ result: none, similar: [], ms: 700 });
-  worker.onmessage({ data: { id, result: none, similar: [dracula], ms: 20_000 } }); // too late: ignored
+  await expect(answer).resolves.toEqual({ result: none, similar: [], suggestions: "timed out", ms: 700 });
+  worker.onmessage({ data: { id, result: none, similar: [dracula], suggestions: "shown", ms: 20_000 } }); // too late: ignored
+  await start();
+  expect(workers).toHaveLength(2); // the stuck one is not used again
 });
 
 it("starts a new worker after a crash", async () => {
   const first = await start();
   first.worker.onerror();
   await expect(first.answer).rejects.toMatchObject({ reason: "failed" });
+  await start();
+  expect(workers).toHaveLength(2);
+});
+
+it("starts a new worker after the vision model failed, but not while another photo is waiting", async () => {
+  const first = await start();
+  const second = await start();
+  first.worker.onmessage({ data: { id: first.id, result: none, similar: [], suggestions: "off", ms: 900 } });
+  await expect(first.answer).resolves.toMatchObject({ suggestions: "off" });
+  expect(first.worker.terminate).not.toHaveBeenCalled();
+  second.worker.onmessage({ data: { id: second.id, result: none, similar: [], suggestions: "off", ms: 900 } });
   await start();
   expect(workers).toHaveLength(2);
 });

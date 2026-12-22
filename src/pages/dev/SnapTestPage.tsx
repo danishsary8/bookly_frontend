@@ -25,9 +25,9 @@ type Row = { inShop: boolean; verdict: (typeof VERDICTS)[number]; answer: SnapAn
 type State = { step: string } | { error: string } | { answer: SnapAnswer; judged: boolean } | null;
 
 function asText(rows: Row[]): string {
-  const lines = rows.map(({ inShop, verdict, answer: { result, similar, ms } }) =>
-    [inShop ? "in shop" : "not in shop", verdict, result.kind, result.books[0]?.book.title ?? "", result.books[0]?.score ?? "", ms, similar.map((b) => b.title).join(", ")].join("\t"));
-  return ["expected\tanswer\tshown\ttitle\tscore\tms\tsimilar", ...lines].join("\n");
+  const lines = rows.map(({ inShop, verdict, answer: { result, similar, suggestions, ms } }) =>
+    [inShop ? "in shop" : "not in shop", verdict, result.kind, result.books[0]?.book.title ?? "", result.books[0]?.score ?? "", ms, suggestions, similar.map((b) => b.title).join(", ")].join("\t"));
+  return ["expected\tanswer\tshown\ttitle\tscore\tms\tsuggestions\tsimilar", ...lines].join("\n");
 }
 
 function Tally({ rows, label, testId }: { rows: Row[]; label: string; testId: string }) {
@@ -37,6 +37,24 @@ function Tally({ rows, label, testId }: { rows: Row[]; label: string; testId: st
       {label}: {VERDICTS.map((v) => `${count(v)} ${v}`).join(", ")}
     </p>
   );
+}
+
+/** Kept for this tab, because a phone may reload the page while the camera is open. Titles and scores, never the photo. */
+const STORE = "snap-test-results";
+function savedRows(): Row[] {
+  try {
+    return JSON.parse(sessionStorage.getItem(STORE) ?? "[]");
+  } catch {
+    return [];
+  }
+}
+function saveRows(rows: Row[]) {
+  try {
+    if (rows.length > 0) sessionStorage.setItem(STORE, JSON.stringify(rows));
+    else sessionStorage.removeItem(STORE);
+  } catch {
+    // Private mode or full: the results still work until the page is closed.
+  }
 }
 
 function Books({ books }: { books: { book: CoverBook; score?: number }[] }) {
@@ -61,11 +79,12 @@ export default function SnapTestPage() {
   const [state, setState] = useState<State>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [inShop, setInShop] = useState(true);
-  const [rows, setRows] = useState<Row[]>([]);
+  const [rows, setRows] = useState<Row[]>(savedRows);
   const [copyNote, setCopyNote] = useState("");
   const latest = useRef(0);
 
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+  useEffect(() => saveRows(rows), [rows]);
   useEffect(() => () => { latest.current = -1; }, []);
 
   async function look(event: ChangeEvent<HTMLInputElement>) {
@@ -128,7 +147,10 @@ export default function SnapTestPage() {
         </div>
 
         {preview ? <img src={preview} alt="Your photo" className="max-h-64 rounded-md border border-border" /> : null}
-        <div role="status">{state && "step" in state ? state.step : null}</div>
+        <div role="status">
+          {state && "step" in state ? state.step : null}
+          {answer ? <span className="sr-only">{`Answer: ${HEADINGS[answer.result.kind]}`}</span> : null}
+        </div>
         {state && "error" in state ? <p role="alert" className="font-semibold text-destructive">{state.error}</p> : null}
 
         {answer ? (
@@ -141,6 +163,8 @@ export default function SnapTestPage() {
                 <Books books={answer.similar.map((book) => ({ book }))} />
               </>
             ) : null}
+            {answer.suggestions === "off" ? <p className="text-sm">The vision model could not run on this device.</p> : null}
+            {answer.suggestions === "timed out" ? <p className="text-sm">The vision model took too long.</p> : null}
             <p className="text-sm text-muted-foreground">Took {(answer.ms / 1000).toFixed(1)} seconds.</p>
             {state && "judged" in state && !state.judged ? (
               <div className="flex flex-wrap gap-3">
@@ -154,7 +178,16 @@ export default function SnapTestPage() {
           <h2 className="font-semibold">Results so far</h2>
           <Tally rows={rows.filter((r) => r.inShop)} label="In the shop" testId="tally-in" />
           <Tally rows={rows.filter((r) => !r.inShop)} label="Not in the shop" testId="tally-out" />
-          <Button variant="outline" disabled={rows.length === 0} onClick={copy}>Copy results</Button>
+          <div className="flex flex-wrap gap-3">
+            <Button variant="outline" disabled={rows.length === 0} onClick={copy}>Copy results</Button>
+            <Button variant="outline" disabled={rows.length === 0} onClick={() => setRows([])}>Clear results</Button>
+          </div>
+          {rows.length > 0 ? (
+            <label className="block text-sm">
+              Results as text
+              <textarea readOnly rows={5} value={asText(rows)} className="mt-1 w-full rounded-md border border-border bg-card p-2 font-mono text-xs" />
+            </label>
+          ) : null}
           <p role="status" className="text-sm text-muted-foreground">{copyNote}</p>
         </div>
       </div>

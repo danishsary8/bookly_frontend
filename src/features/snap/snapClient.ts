@@ -4,7 +4,7 @@ import type { FromWorker, ToWorker } from "./snap.worker";
 
 export type SnapStep = "covers" | "looking" | "similar";
 /** `similar`: covers that only look alike, when none matches. Suggestions, never "your book". */
-export type SnapAnswer = { result: SnapResult; similar: CoverBook[]; ms: number };
+export type SnapAnswer = { result: SnapResult; similar: CoverBook[]; suggestions: "not needed" | "shown" | "off" | "timed out"; ms: number };
 
 export class SnapError extends Error {
   readonly reason: "unavailable" | "unreadable" | "failed";
@@ -46,6 +46,13 @@ const waiting = new Map<number, Waiting>();
 let worker: Worker | null = null;
 let lastId = 0;
 
+/** After trouble with the vision model (the camera app can take the graphics chip away) the next photo starts afresh. */
+function dropWorker() {
+  if (waiting.size > 0) return;
+  worker?.terminate();
+  worker = null;
+}
+
 function getWorker(): Worker {
   if (worker) return worker;
   worker = new Worker(new URL("./snap.worker.ts", import.meta.url), { type: "module" });
@@ -56,13 +63,16 @@ function getWorker(): Worker {
       call.onStep?.(data.step);
       if (data.step === "similar")
         setTimeout(() => {
-          if (waiting.delete(data.id)) call.done({ result: data.result, similar: [], ms: data.ms });
+          if (!waiting.delete(data.id)) return;
+          call.done({ result: data.result, similar: [], suggestions: "timed out", ms: data.ms });
+          dropWorker();
         }, SIMILAR_LIMIT);
       return;
     }
     waiting.delete(data.id);
     if ("reason" in data) call.fail(new SnapError(data.reason));
-    else call.done({ result: data.result, similar: data.similar, ms: data.ms });
+    else call.done({ result: data.result, similar: data.similar, suggestions: data.suggestions, ms: data.ms });
+    if ("suggestions" in data && data.suggestions === "off") dropWorker();
   };
   worker.onerror = () => {
     // The worker could not start or crashed: everyone waiting is told, and the next photo starts a new one.

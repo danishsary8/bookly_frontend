@@ -9,7 +9,7 @@ import { LOOK_SIZE } from "./similar.ts";
  */
 
 export const COVER_FILE = "snap-covers.bin";
-/** Raise this when the way details are found or described changes, so that old fingerprints are not reused. */
+/** Raise this when the way details are found or described changes, or the vision model, so that old fingerprints are not reused. */
 export const FORMAT_VERSION = 1;
 
 const MAGIC = 0x4e534b42; // "BKSN"

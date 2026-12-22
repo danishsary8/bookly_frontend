@@ -13,7 +13,7 @@
     "test:watch": "vitest",
     "api:types": "node scripts/generate-api-types.mjs",
     "e2e": "playwright test",
-    "prebuild": "node scripts/generate-home-books.mjs && node scripts/generate-cover-fingerprints.mjs"
+    "prebuild": "node scripts/generate-home-books.mjs && (node scripts/generate-cover-fingerprints.mjs || exit 0)"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.0",

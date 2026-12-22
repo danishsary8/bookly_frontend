@@ -12,6 +12,8 @@ import type { See } from "./vision.ts";
  */
 
 const MAX_BYTES = 5 * 1024 * 1024;
+/** Covers are made this small at once, so that a huge picture does not fill the memory of the build. */
+const LARGEST = 1200;
 const LIST_TIMEOUT = 75_000; // the free API host may be asleep
 const COVER_TIMEOUT = 20_000;
 /** A cover host that hangs must not hold up the website build. The next build continues with the covers left out. */
@@ -60,7 +62,7 @@ async function lookAtCover(url: string, get: typeof fetch, see?: See): Promise<P
   }
   if (bytes.length > MAX_BYTES) return "over 5 MB";
   try {
-    const { data, info } = await sharp(bytes).rotate().flatten({ background: "#fff" }).toColourspace("srgb").ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const { data, info } = await sharp(bytes).rotate().resize({ width: LARGEST, height: LARGEST, fit: "inside", withoutEnlargement: true }).flatten({ background: "#fff" }).toColourspace("srgb").ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     const picture = { width: info.width, height: info.height, data };
     const look = await see?.(picture).then(packLook, () => undefined); // without one the cover still matches photos
     return { features: coverFeatures(toGray(picture)), look };
@@ -88,7 +90,10 @@ export async function buildCoverFile({ apiUrl, previousUrl, fetch: get = fetch, 
         continue;
       }
       const seen = !cover ? "no cover" : !cover.startsWith("https://") ? "not https" : performance.now() > end ? "out of time" : await lookAtCover(cover, get, see);
-      if (typeof seen === "string") problems[i] = seen;
+      if (typeof seen === "string" && known) {
+        entries[i] = { ...book, features: known.features }; // only its look is missing
+        reused++;
+      } else if (typeof seen === "string") problems[i] = seen;
       else entries[i] = { ...book, ...seen };
     }
   };

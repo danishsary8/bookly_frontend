@@ -4,6 +4,7 @@ import path from "node:path";
 /*
  * Makes public/snap-model from Google's MobileNet V2 (Apache License 2.0). Only needed to change the model:
  *   node scripts/shrink-snap-model.mjs <folder with model.json and its shards> [output folder]
+ * Then raise FORMAT_VERSION in coverFile.ts, so that no look made by the old model is reused.
  * Source: https://storage.googleapis.com/tfjs-models/savedmodel/mobilenet_v2_1.0_224/model.json
  * It drops the last layer (names of 1001 kinds of things) and stores the large tables as one byte per number.
  */

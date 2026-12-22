@@ -148,9 +148,11 @@ export function scoreCovers(photo: Features, covers: CoverEntry[]): Scored[] {
 export function decide(scored: Scored[]): SnapResult {
   const books = scored.filter((s) => s.score >= CLOSE_SCORE).slice(0, MAX_CLOSE);
   if (books.length === 0) return { kind: "none", books: [] };
-  const [first, second] = books;
+  // The runner-up counts even when it is too weak to be offered on its own.
+  const [first, second] = scored;
+  const clear = !second || first.score >= CLEAR_LEAD * second.score;
   // Volumes of a series often share most of their cover, so the shopper chooses.
   const convincing = first.score >= STRONG_SCORE || (first.score >= BEST_SCORE && first.elsewhere >= BEST_ELSEWHERE);
-  const sure = convincing && !first.book.inSeries && (!second || first.score >= CLEAR_LEAD * second.score);
-  return sure ? { kind: "best", books: [first] } : { kind: "close", books };
+  const sure = convincing && !first.book.inSeries && clear;
+  return sure ? { kind: "best", books: [first] } : { kind: "close", books: books.length === 1 && !clear ? [first, second] : books };
 }

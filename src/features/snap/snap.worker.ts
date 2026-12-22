@@ -10,13 +10,15 @@ export type FromWorker =
   | { id: number; step: "covers" | "looking" }
   | { id: number; step: "similar"; result: SnapResult; ms: number }
   | { id: number; reason: "unavailable" | "failed" }
-  | { id: number; result: SnapResult; similar: CoverBook[]; ms: number };
+  | { id: number; result: SnapResult; similar: CoverBook[]; suggestions: "not needed" | "shown" | "off"; ms: number };
 
 const send = (message: FromWorker) => self.postMessage(message);
+/** About 5 MB, so slow mobile internet gets a minute. */
+const COVERS_LIMIT = 60_000;
 let covers: Promise<CoverEntry[]> | null = null;
 
 function loadCovers(): Promise<CoverEntry[]> {
-  covers ??= fetch(`${import.meta.env.BASE_URL}${COVER_FILE}`)
+  covers ??= fetch(`${import.meta.env.BASE_URL}${COVER_FILE}`, { signal: AbortSignal.timeout(COVERS_LIMIT) })
     .then((response) => {
       if (!response.ok) throw new Error(`Cover file answered ${response.status}`);
       return response.arrayBuffer();
@@ -34,7 +36,9 @@ let vision: Promise<See> | null = null;
 /** Loaded only when a photo matches nothing: about 2.5 MB. Needs WebGL; on the processor alone it takes many seconds. */
 function loadVision(): Promise<See> {
   vision ??= (async () => {
-    const [{ setBackend }, tools] = await Promise.all([import("@tensorflow/tfjs-core"), import("./vision"), import("@tensorflow/tfjs-backend-webgl")]);
+    const [{ env, setBackend }, tools] = await Promise.all([import("@tensorflow/tfjs-core"), import("./vision"), import("@tensorflow/tfjs-backend-webgl")]);
+    // For Safari the library wants a <canvas>, which a worker does not have. OffscreenCanvas works there since iOS 16.4.
+    env().set("IS_SAFARI", false);
     if (!(await setBackend("webgl"))) throw new Error("No WebGL");
     return tools.loadVision(`${import.meta.env.BASE_URL}snap-model/model.json`);
   })().catch((error) => {
@@ -48,14 +52,10 @@ function loadVision(): Promise<See> {
 const ENOUGH_DETAILS = 50;
 
 async function findSimilar(photo: Rgba, scored: Scored[], shop: CoverEntry[]): Promise<CoverBook[]> {
-  try {
-    const see = await loadVision();
-    const looks: Float32Array[] = [];
-    for (const view of views(photo)) looks.push(await see(view));
-    return similarCovers(looks, scored, shop);
-  } catch {
-    return []; // an extra: without it the answer is still "not found"
-  }
+  const see = await loadVision();
+  const looks: Float32Array[] = [];
+  for (const view of views(photo)) looks.push(await see(view));
+  return similarCovers(looks, scored, shop);
 }
 
 self.onmessage = async ({ data: { id, photo } }: MessageEvent<ToWorker>) => {
@@ -73,11 +73,17 @@ self.onmessage = async ({ data: { id, photo } }: MessageEvent<ToWorker>) => {
     const scored = scoreCovers(features, shop);
     const result = decide(scored);
     let similar: CoverBook[] = [];
-    if (result.kind === "none" && features.count >= ENOUGH_DETAILS && shop.some((c) => c.look)) {
+    let suggestions: "not needed" | "shown" | "off" = "not needed";
+    if (result.kind === "none" && features.count >= ENOUGH_DETAILS) {
       send({ id, step: "similar", result, ms: Math.round(performance.now() - start) });
-      similar = await findSimilar(photo, scored, shop);
+      try {
+        similar = await findSimilar(photo, scored, shop);
+      } catch {
+        // An extra: without it the answer is still "not found".
+      }
+      suggestions = similar.length > 0 ? "shown" : "off";
     }
-    send({ id, result, similar, ms: Math.round(performance.now() - start) });
+    send({ id, result, similar, suggestions, ms: Math.round(performance.now() - start) });
   } catch {
     send({ id, reason: "failed" });
   }
