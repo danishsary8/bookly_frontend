@@ -1358,6 +1358,9 @@ Plan: `docs/superpowers/plans/2026-12-22-photo-search-improvements.md`. New meas
 - **Barcodes:** the reader now also gets the photo at up to 3000 pixels (it was 1500), because the bars on a whole back cover were too thin. In 56 made-up photos of small or soft barcodes: 23 read before, 38 now. No false ISBN in 295 photos without a barcode.
 - **Faster start:** the covers (5 MB) load when the photo panel opens, except when the browser saves data.
 - **Not found:** the page says when the photo is too dark or blurred, and links to the shop's Telegram.
-- Final sample, 168 photos of 14 covers not used for tuning: 136 as the match, 31 among several, 1 missed, 0 wrong. With the book taken out of the shop, 7 of 154 showed another book as the match, all one volume of a series (Demon Slayer) for another.
+- **One book beside the middle** of the photo is only "This may be your book": the shopper probably aimed at another one that we do not sell. Before this, 7 of 43 crowded photos named the neighbour when the shopper's own book was taken out of the shop.
+- **Early download that breaks off** while a photo waits for it is tried once more.
+- Final sample, 168 photos of 14 covers not used for tuning: 133 as "Is this your book?", 34 as "may be" or among several, 1 missed, 0 wrong. With the book taken out of the shop, 4 of 168 showed another book as the match, all one volume of a series (Demon Slayer) for another.
+- Known limits: covers are taken as 2 wide by 3 high, so the place of a square book in the photo is a guess; a new photo waits until the search of the old one ends.
 - Tried and dropped, no gain: spreading the details evenly over the photo, more pixels for covers, comparing bars with nearer neighbours.
 - Not tested: a real phone, printed Khmer covers (their picture hosts are blocked where this was built). The new Khmer lines (`snap.problems`, `ask`, `askLink`) need a reader.

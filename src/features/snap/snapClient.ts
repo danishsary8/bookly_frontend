@@ -66,8 +66,6 @@ const SIMILAR_LIMIT = 20_000;
 type Waiting = { done: (answer: SnapAnswer) => void; fail: (error: SnapError) => void; onStep?: (step: SnapStep) => void };
 const waiting = new Map<number, Waiting>();
 let worker: Worker | null = null;
-/** The worker has been asked for the covers. */
-let warm = false;
 let lastId = 0;
 
 /** A worker that is still busy with an answer nobody waits for would hold up the next photo. */
@@ -79,7 +77,6 @@ function dropWorker() {
 
 function getWorker(): Worker {
   if (worker) return worker;
-  warm = false;
   worker = new Worker(new URL("./snap.worker.ts", import.meta.url), { type: "module" });
   worker.onmessage = ({ data }: MessageEvent<FromWorker>) => {
     const call = waiting.get(data.id);
@@ -112,10 +109,13 @@ function getWorker(): Worker {
 /** Called when the shopper is about to give a photo: the covers (5 MB) then arrive while they take it. */
 export function warmUp() {
   const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
-  if ((worker && warm) || connection?.saveData) return;
-  const message: ToWorker = "covers";
-  getWorker().postMessage(message);
-  warm = true;
+  if (connection?.saveData) return;
+  const message: ToWorker = "covers"; // the worker downloads them only once
+  try {
+    getWorker().postMessage(message);
+  } catch {
+    // No worker in this browser: the search itself will tell the shopper.
+  }
 }
 
 /** Finds the shop's books that look like the photo. Works on this device; only the cover file and the vision model are downloaded. */

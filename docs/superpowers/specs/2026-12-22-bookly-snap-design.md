@@ -126,6 +126,7 @@ The owner's photo of *Secret Wars* on a computer screen was not found, and the v
 
 ## Changes after the release (2026-12-22)
 - Several clear books in one photo are all offered, the one in the middle of the photo first.
+- A single book that does not cover the middle of the photo is only "This may be your book".
 - "Is this your book?" needs matching details in more than one band of the cover, or 60 of them.
 - When nothing is found, the page names a dark or blurred photo as the reason. "Ask Us to Get It" is a Telegram link.
 - The covers load when the photo panel opens, not on other pages. With the browser's data saver on, they load with the photo.

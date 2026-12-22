@@ -126,6 +126,23 @@ test("gets the covers while the shopper is still taking the photo", async ({ pag
   await covers;
 });
 
+test("tries the covers again when the early download breaks off while a photo waits for it", async ({ page }) => {
+  await openShop(page);
+  let breakOff = () => {};
+  const waiting = new Promise<void>((done) => (breakOff = done));
+  let asked = 0;
+  await page.route("**/snap-covers.bin", async (route) => {
+    if (++asked > 1) return route.fulfill({ status: 200, body: covers, contentType: "application/octet-stream" });
+    await waiting;
+    return route.abort();
+  });
+  await search(page, await jpeg(takePhoto(drawCover(7), 7, false)));
+  await expect(page.getByText("Getting our covers…")).toBeVisible();
+  breakOff();
+  await expect(heading(page, "Is this your book?")).toBeVisible();
+  expect(asked).toBe(2);
+});
+
 test("tells the shopper that a photo is too dark", async ({ page }) => {
   await openShop(page);
   const buffer = await picture(takePhoto(drawCover(105), 105, false)).linear(0.1, 0).jpeg().toBuffer();

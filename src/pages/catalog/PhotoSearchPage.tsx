@@ -21,7 +21,7 @@ import { setSnapPhoto, useSnapPhoto, type SnapPhoto } from "@/features/snap/phot
 import { SnapChooser } from "@/features/snap/SnapChooser";
 import { SnapMenu } from "@/features/snap/SnapMenu";
 import { snap, SnapError, WHOLE, type Box, type SnapStep } from "@/features/snap/snapClient";
-import { convincing, type CoverBook, type SnapResult } from "@/features/snap/matcher/match";
+import { sure, type CoverBook, type SnapResult } from "@/features/snap/matcher/match";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { formatName, useT } from "@/i18n";
 import { SEARCH_MAX_LENGTH } from "@/lib/catalog";
@@ -256,7 +256,7 @@ function Matches({ result }: { result: SnapResult }) {
   if (found.isSuccess && found.books.length === 0) return <NotFound title={t.none} lead={t.noneLead} />;
   const [first] = result.books;
   // One volume of a series is as good a match as a best one; its other volumes may share the cover, so they follow below.
-  const heading = covers.length > 1 ? t.close : convincing(first) ? t.best : t.maybe;
+  const heading = covers.length > 1 ? t.close : sure(result) ? t.best : t.maybe;
   return (
     <div className="grid gap-5">
       <Heading>{heading}</Heading>

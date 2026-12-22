@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decide, scoreCovers, type CoverEntry, type Scored } from "./match.ts";
+import { decide, scoreCovers, sure, type CoverEntry, type Scored } from "./match.ts";
 import { drawCover, drawnShop, lookAt, takePhoto } from "./testPictures.ts";
 
 const s = (id: number, score: number, inSeries = false, elsewhere = 10, left?: number): Scored => ({
@@ -59,4 +59,14 @@ describe("scoreCovers", () => {
   it("answers none for a photo with no details", () => {
     expect(decide(scoreCovers({ count: 0, points: new Float32Array(), bits: new Uint32Array() }, covers)).kind).toBe("none");
   });
+});
+
+describe("sure", () => {
+  it.each<[string, Scored[], boolean]>([
+    ["one clear book in the middle", [s(1, 80, false, 20, 0.35)], true],
+    ["one clear book beside the middle: the shopper aimed at another one", [s(1, 80, false, 20, 0.6)], false],
+    ["one band of the cover", [s(1, 46, false, 3, 0.35)], false],
+    ["two books", [s(1, 80, false, 20, 0.35), s(2, 80, false, 20, 0.7)], false],
+    ["nothing", [], false],
+  ])("%s", (_name, books, expected) => expect(sure({ kind: "close", books })).toBe(expected));
 });

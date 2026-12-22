@@ -1,7 +1,7 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { resize, toGray, type Gray } from "./image.ts";
-import { decide, scoreCovers } from "./match.ts";
-import { searchPhoto } from "./search.ts";
+import { decide, scoreCovers, type Scored } from "./match.ts";
+import { aimedFirst, searchPhoto } from "./search.ts";
 import { drawCover, drawnShop, lookAt, onBusyScreen, takePhoto } from "./testPictures.ts";
 
 const shop = drawnShop();
@@ -55,4 +55,17 @@ it("offers the book in the middle too when a larger one lies at the edge", { tim
   const { result } = searchPhoto(table, shop);
   expect(result.kind).toBe("close");
   expect(result.books.map((b) => b.book.id)).toEqual([9, 5]);
+});
+
+describe("aimedFirst", () => {
+  const book = (id: number, score: number, left: number): Scored => ({
+    book: { id, title: "", cover: "", inSeries: false }, score, elsewhere: 20, place: null, outline: [left, 0.3, left + 0.2, 0.3, left + 0.2, 0.7, left, 0.7],
+  });
+  const ids = (scored: Scored[]) => aimedFirst(decide(scored), scored).books.map((b) => b.book.id);
+  it("keeps the book in the middle when there are more books than fit", () => {
+    const edge = [1, 2, 3, 4, 5, 6, 7].map((id) => book(id, 200 - id, id * 1.5));
+    expect(ids([...edge, book(8, 70, 0.4)])).toEqual([8, 1, 2, 3, 4, 5]);
+  });
+  it("also offers a weak match in the middle beside a clear neighbour", () => expect(ids([book(1, 200, 0.75), book(2, 24, 0.4)])).toEqual([2, 1]));
+  it("changes nothing when the best book is the one in the middle", () => expect(ids([book(1, 200, 0.4), book(2, 90, 0.75)])).toEqual([1, 2]));
 });

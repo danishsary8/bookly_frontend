@@ -57,22 +57,26 @@ async function findSimilar(photo: Rgba, scored: Scored[], shop: CoverEntry[]): P
   return similarCovers(looks, scored, shop);
 }
 
+/** The download that started before there was a photo. */
+let early: Promise<unknown> | undefined;
+
 self.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
-  // Without internet nothing happens here; the photo tries again and tells the shopper.
-  if (data === "covers") return void loadCovers().catch(() => {});
-  const { id, photo, fine } = data;
+  if (data === "covers") return void (early = loadCovers().catch(() => {}));
+  const { id, photo } = data;
   let shop: CoverEntry[];
   let gray: ReturnType<typeof toGray>;
   try {
     send({ id, step: "looking" });
     gray = toGray(photo);
-    const isbn = readIsbn(gray) ?? (fine ? readIsbn(toGray(fine)) : null); // needs no download
+    const isbn = readIsbn(gray) ?? (data.fine ? readIsbn(toGray(data.fine)) : null); // needs no download
+    data.fine = undefined; // up to 27 MB that nothing else needs
     if (isbn) return send({ id, isbn });
   } catch {
     return send({ id, reason: "failed" });
   }
   try {
     send({ id, step: "covers" });
+    await early; // if that one broke off, the next line starts again
     shop = await loadCovers();
   } catch {
     return send({ id, reason: "unavailable" });

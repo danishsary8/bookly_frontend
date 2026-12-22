@@ -178,8 +178,8 @@ export const en = {
     none: "We couldn't find this cover",
     noneLead: "Drag the corners so only the book is inside, or take a closer photo. We may also not sell this book yet.",
     problems: {
-      dark: { title: "This photo is too dark", lead: "Take it again near a window or a lamp, without your shadow on the cover." },
-      blurred: { title: "This photo is blurred", lead: "Hold the phone still, tap the book on the screen to focus, then take it again." },
+      dark: { title: "This photo is too dark", lead: "Take it again near a window or a lamp, without your shadow on the cover. We may also not sell this book yet." },
+      blurred: { title: "This photo is blurred", lead: "Hold the phone still, tap the book on the screen to focus, then take it again. We may also not sell this book yet." },
     },
     ask: "Can't find it here?",
     askLink: "Ask us on Telegram",

@@ -1,7 +1,7 @@
 import { movePoint } from "./align.ts";
 import { COVER_SIDE, PHOTO_SIDE, photoFeatures } from "./features.ts";
 import { cutPart, type Gray } from "./image.ts";
-import { decide, inside, scoreCovers, type CoverEntry, type Scored, type SnapResult } from "./match.ts";
+import { CLOSE_SCORE, decide, inMiddle, MAX_CLOSE, scoreCovers, type CoverEntry, type Scored, type SnapResult } from "./match.ts";
 import { problemWith } from "./quality.ts";
 
 /*
@@ -33,7 +33,12 @@ function outlineOf(found: Scored, photo: Gray, [part, across, down]: Look): numb
   });
 }
 
-const inMiddle = ({ outline }: Scored) => !!outline && inside(outline, 0.5, 0.5);
+/** Puts the book in the middle first when a clearer one lies beside it, even if it is a weak match itself. */
+export function aimedFirst(result: SnapResult, scored: Scored[]): SnapResult {
+  const aimed = scored.find((s) => s.score >= CLOSE_SCORE && inMiddle(s));
+  if (!aimed || inMiddle(result.books[0])) return result;
+  return { kind: "close", books: [aimed, ...result.books.filter((b) => b !== aimed)].slice(0, MAX_CLOSE) };
+}
 
 export function searchPhoto(photo: Gray, shop: CoverEntry[]): Found {
   const best = new Map<number, Scored>();
@@ -54,8 +59,5 @@ export function searchPhoto(photo: Gray, shop: CoverEntry[]): Found {
     const problem = problemWith(photo);
     if (problem) result = { ...result, problem };
   }
-  // Several books in the photo: the one the shopper aimed at comes first.
-  const aimed = result.books.filter(inMiddle);
-  if (aimed.length === 1) result = { ...result, books: [aimed[0], ...result.books.filter((b) => b !== aimed[0])] };
-  return { result, scored, details };
+  return { result: aimedFirst(result, scored), scored, details };
 }

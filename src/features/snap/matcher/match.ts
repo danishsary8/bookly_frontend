@@ -162,6 +162,12 @@ export function inside(outline: number[], x: number, y: number): boolean {
   return within;
 }
 
+/** Shoppers aim at their book, so it covers the middle of the photo. */
+export const inMiddle = ({ outline }: Scored) => !!outline && inside(outline, 0.5, 0.5);
+
+/** Whether the page may ask "Is this your book?". A single book beside the middle is probably a neighbour of one we do not sell. */
+export const sure = ({ books }: SnapResult): boolean => books.length === 1 && convincing(books[0]) && (!books[0].outline || inMiddle(books[0]));
+
 const middleOf = (outline: number[]): [number, number] => [
   (outline[0] + outline[2] + outline[4] + outline[6]) / 4,
   (outline[1] + outline[3] + outline[5] + outline[7]) / 4,

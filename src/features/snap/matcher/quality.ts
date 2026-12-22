@@ -3,13 +3,15 @@ import { PHOTO_SIDE } from "./features.ts";
 
 export type PhotoProblem = "dark" | "blurred";
 
-/** Measured on 112 photos: in the dark even the bright parts stay below 47, in other photos they reach 161 or more. */
+/** Measured on 358 photos: in the dark the brightest hundredth stays at 50 or below, in other photos it reaches 69 or more. */
 const DARK = 60;
 /**
  * Blurring a clear photo once more softens its clearest edges to 0.13 to 0.38 of what they were; a photo that is already
  * blurred keeps 0.63 or more. Unlike the edges alone, this does not depend on how colourful the cover is.
  */
 const SOFT = 0.5;
+/** Making a smaller picture larger looks like blur. */
+const SMALLEST = 450;
 
 /** The value that the share `part` of `counts` stays below. */
 function level(counts: Int32Array, part: number): number {
@@ -32,7 +34,8 @@ export function problemWith(whole: Gray): PhotoProblem | undefined {
   const photo = fitInside(whole, PHOTO_SIDE);
   const bright = new Int32Array(256);
   for (const value of photo.data) bright[value]++;
-  if (level(bright, 0.95) < DARK) return "dark";
+  if (level(bright, 0.99) < DARK) return "dark";
+  if (Math.max(whole.width, whole.height) < SMALLEST) return undefined;
   const edges = clearestEdges(photo);
   return edges > 0 && clearestEdges(blur(photo)) > SOFT * edges ? "blurred" : undefined;
 }

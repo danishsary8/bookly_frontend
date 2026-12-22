@@ -84,7 +84,6 @@ it("starts a new worker after a crash", async () => {
 
 it("gets the covers before a photo is chosen, unless the shopper saves data", async () => {
   client.warmUp();
-  client.warmUp();
   expect(workers).toHaveLength(1);
   expect(workers[0].postMessage.mock.calls).toEqual([["covers"]]);
   await start();
@@ -96,6 +95,9 @@ it("gets the covers before a photo is chosen, unless the shopper saves data", as
 
   vi.resetModules();
   client = await import("./snapClient");
+  vi.stubGlobal("Worker", class { constructor() { throw new Error("refused"); } });
+  expect(() => client.warmUp()).not.toThrow(); // the search itself will tell the shopper
+
   vi.stubGlobal("navigator", { connection: { saveData: true } });
   client.warmUp();
   expect(workers).toHaveLength(2);

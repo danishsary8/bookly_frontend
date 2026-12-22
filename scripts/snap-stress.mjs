@@ -4,7 +4,7 @@ import { isMainThread, parentPort, Worker, workerData } from "node:worker_thread
 import sharp from "sharp";
 import { decodeCovers } from "../src/features/snap/matcher/coverFile.ts";
 import { toGray } from "../src/features/snap/matcher/image.ts";
-import { convincing } from "../src/features/snap/matcher/match.ts";
+import { sure } from "../src/features/snap/matcher/match.ts";
 import { searchPhoto } from "../src/features/snap/matcher/search.ts";
 import { mulberry32 } from "../src/features/snap/matcher/random.ts";
 
@@ -125,13 +125,12 @@ if (isMainThread) {
     const same = (b) => cover.get(b.book.id) === cover.get(id);
     const [first] = result.books;
     const offered = result.books.some(same);
-    // One confident answer, however it is shown (as the page decides).
-    const single = result.books.length === 1 && convincing(first);
-    // Other books really are in a crowded photo, so finding one of them is not wrong.
-    const crowded = kind === "crowded";
-    const without = crowded ? { books: [] } : searchPhoto(photo, shop.filter((c) => cover.get(c.id) !== cover.get(id))).result;
-    const wrongWithout = without.books.length === 1 && convincing(without.books[0]);
-    out.push({ id, kind, time, match: single && same(first), offered: offered && !(single && same(first)), missed: !offered, wrong: !crowded && single && !same(first), without: wrongWithout, instead: (wrongWithout ? without : result).books[0]?.book.id });
+    // "Is this your book?", as the page decides.
+    const single = sure(result);
+    // In a crowded photo the other books really are there, but calling one of them the shopper's book is still wrong.
+    const without = searchPhoto(photo, shop.filter((c) => cover.get(c.id) !== cover.get(id))).result;
+    const wrongWithout = sure(without);
+    out.push({ id, kind, time, match: single && same(first), offered: offered && !(single && same(first)), missed: !offered, wrong: single && !same(first), without: wrongWithout, instead: (wrongWithout ? without : result).books[0]?.book.id });
   }
   parentPort.postMessage(out);
 }
