@@ -17,6 +17,13 @@ async function open(page: Page, coverFile: { body: string | Buffer; contentType:
 }
 const choose = (page: Page, file: ReturnType<typeof jpeg>) => page.getByLabel("Choose a photo").setInputFiles(file);
 
+/*
+ * CI has no graphics chip. Chromium then draws in software, which some versions report as too slow for WebGL, and the
+ * vision model does not start (right for shoppers, see snap.worker.ts). This makes software drawing count as normal.
+ */
+const executablePath = process.env.PW_CHROMIUM;
+test.use({ launchOptions: { ...(executablePath ? { executablePath } : {}), args: ["--use-angle=swiftshader"] } });
+
 test.beforeEach(async ({ context }) => { await stayOffline(context); });
 
 for (const width of [1440, 390]) {
