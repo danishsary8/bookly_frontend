@@ -1,52 +1,50 @@
+import { readIsbn } from "./matcher/barcode";
 import { COVER_FILE, decodeCovers } from "./matcher/coverFile";
-import { photoFeatures } from "./matcher/features";
 import { toGray, type Rgba } from "./matcher/image";
+import type { CoverBook, CoverEntry, Scored, SnapResult } from "./matcher/match";
+import { searchPhoto } from "./matcher/search";
 import { similarCovers, views } from "./matcher/similar";
 import type { See } from "./vision";
-import { decide, scoreCovers, type CoverBook, type CoverEntry, type Scored, type SnapResult } from "./matcher/match";
 
 export type ToWorker = { id: number; photo: Rgba };
 export type FromWorker =
   | { id: number; step: "covers" | "looking" }
-  | { id: number; step: "similar"; result: SnapResult; ms: number }
+  | { id: number; step: "similar"; result: SnapResult }
   | { id: number; reason: "unavailable" | "failed" }
-  | { id: number; result: SnapResult; similar: CoverBook[]; suggestions: "not needed" | "shown" | "off"; ms: number };
+  | { id: number; isbn: string }
+  | { id: number; result: SnapResult; similar: CoverBook[] };
 
 const send = (message: FromWorker) => self.postMessage(message);
 /** About 5 MB, so slow mobile internet gets a minute. */
-const COVERS_LIMIT = 60_000;
-let covers: Promise<CoverEntry[]> | null = null;
+const DOWNLOAD_LIMIT = 60_000;
 
-function loadCovers(): Promise<CoverEntry[]> {
-  covers ??= fetch(`${import.meta.env.BASE_URL}${COVER_FILE}`, { signal: AbortSignal.timeout(COVERS_LIMIT) })
-    .then((response) => {
-      if (!response.ok) throw new Error(`Cover file answered ${response.status}`);
-      return response.arrayBuffer();
-    })
-    .then(decodeCovers)
-    .catch((error) => {
-      covers = null; // so the next photo tries again
+async function download(path: string): Promise<Response> {
+  const response = await fetch(`${import.meta.env.BASE_URL}${path}`, { signal: AbortSignal.timeout(DOWNLOAD_LIMIT) });
+  if (!response.ok) throw new Error(`${path} answered ${response.status}`);
+  return response;
+}
+
+/** Runs `load` once and keeps the answer; after a failure the next photo tries again. */
+function once<T>(load: () => Promise<T>): () => Promise<T> {
+  let kept: Promise<T> | null = null;
+  return () =>
+    (kept ??= load().catch((error) => {
+      kept = null;
       throw error;
-    });
-  return covers;
+    }));
 }
 
-let vision: Promise<See> | null = null;
+const loadCovers = once(async () => decodeCovers(await (await download(COVER_FILE)).arrayBuffer()));
 
-/** Loaded only when a photo matches nothing: about 2.5 MB. Needs WebGL; on the processor alone it takes many seconds. */
-function loadVision(): Promise<See> {
-  vision ??= (async () => {
-    const [{ env, setBackend }, tools] = await Promise.all([import("@tensorflow/tfjs-core"), import("./vision"), import("@tensorflow/tfjs-backend-webgl")]);
-    // For Safari the library wants a <canvas>, which a worker does not have. OffscreenCanvas works there since iOS 16.4.
-    env().set("IS_SAFARI", false);
-    if (!(await setBackend("webgl"))) throw new Error("No WebGL");
-    return tools.loadVision(`${import.meta.env.BASE_URL}snap-model/model.json`);
-  })().catch((error) => {
-    vision = null;
-    throw error;
-  });
-  return vision;
-}
+/** Only when a photo matches nothing: about 2.5 MB. */
+const loadVision = once(async (): Promise<See> => {
+  const [{ buildVision }, file, weights] = await Promise.all([
+    import("./vision"),
+    download("snap-model/model.json").then((response) => response.json()),
+    download("snap-model/weights.bin").then((response) => response.arrayBuffer()),
+  ]);
+  return buildVision(file, weights);
+});
 
 /** A photo with fewer details is nearly plain, so any suggestion would be random. */
 const ENOUGH_DETAILS = 50;
@@ -60,6 +58,15 @@ async function findSimilar(photo: Rgba, scored: Scored[], shop: CoverEntry[]): P
 
 self.onmessage = async ({ data: { id, photo } }: MessageEvent<ToWorker>) => {
   let shop: CoverEntry[];
+  let gray: ReturnType<typeof toGray>;
+  try {
+    send({ id, step: "looking" });
+    gray = toGray(photo);
+    const isbn = readIsbn(gray); // needs no download
+    if (isbn) return send({ id, isbn });
+  } catch {
+    return send({ id, reason: "failed" });
+  }
   try {
     send({ id, step: "covers" });
     shop = await loadCovers();
@@ -68,22 +75,17 @@ self.onmessage = async ({ data: { id, photo } }: MessageEvent<ToWorker>) => {
   }
   try {
     send({ id, step: "looking" });
-    const start = performance.now();
-    const features = photoFeatures(toGray(photo));
-    const scored = scoreCovers(features, shop);
-    const result = decide(scored);
+    const { result, scored, details } = searchPhoto(gray, shop);
     let similar: CoverBook[] = [];
-    let suggestions: "not needed" | "shown" | "off" = "not needed";
-    if (result.kind === "none" && features.count >= ENOUGH_DETAILS) {
-      send({ id, step: "similar", result, ms: Math.round(performance.now() - start) });
+    if (result.kind === "none" && details >= ENOUGH_DETAILS) {
+      send({ id, step: "similar", result });
       try {
         similar = await findSimilar(photo, scored, shop);
       } catch {
         // An extra: without it the answer is still "not found".
       }
-      suggestions = similar.length > 0 ? "shown" : "off";
     }
-    send({ id, result, similar, suggestions, ms: Math.round(performance.now() - start) });
+    send({ id, result, similar });
   } catch {
     send({ id, reason: "failed" });
   }

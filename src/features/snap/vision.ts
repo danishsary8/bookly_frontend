@@ -1,19 +1,19 @@
-import { loadGraphModel } from "@tensorflow/tfjs-converter";
-import { reshape, tensor, Tensor, tidy, type io } from "@tensorflow/tfjs-core";
 import { resize, type Rgba } from "./matcher/image.ts";
 import { LOOK_SIZE } from "./matcher/similar.ts";
+import { buildNetwork, type ModelFile } from "./network.ts";
 
 /*
- * Runs the vision model in public/snap-model (Google's MobileNet V2, see scripts/shrink-snap-model.mjs). Used by the
- * website build in Node and by the worker in the browser; each picks its own TensorFlow.js backend first.
+ * Describes what a picture looks like with the model in public/snap-model (Google's MobileNet V2, see
+ * scripts/shrink-snap-model.mjs). The browser runs it with network.ts; the website build runs the same model faster with
+ * WebAssembly (nodeVision.ts). Both give the same numbers (vision.test.ts).
  */
 
-const SIDE = 224;
+export const SIDE = 224;
 
 /** Describes a picture as LOOK_SIZE numbers with length 1. */
 export type See = (picture: Rgba) => Promise<Float32Array>;
 
-function toInput({ width, height, data }: Rgba): Float32Array {
+export function toInput({ width, height, data }: Rgba): Float32Array {
   const input = new Float32Array(SIDE * SIDE * 3);
   for (let channel = 0; channel < 3; channel++) {
     const one = new Uint8Array(width * height);
@@ -24,18 +24,13 @@ function toInput({ width, height, data }: Rgba): Float32Array {
   return input;
 }
 
-export async function loadVision(source: string | io.IOHandler): Promise<See> {
-  const model = await loadGraphModel(source);
-  return async (picture) => {
-    const output = tidy(() => {
-      const result = model.predict(tensor(toInput(picture), [1, SIDE, SIDE, 3]));
-      if (!(result instanceof Tensor)) throw new Error("Unexpected model output");
-      return reshape(result, [-1]);
-    });
-    const look = Float32Array.from(await output.data());
-    output.dispose();
-    const length = Math.hypot(...look);
-    if (look.length !== LOOK_SIZE || !(length > 0)) throw new Error("Unexpected model output");
-    return look.map((v) => v / length);
-  };
+export function toLook(output: Float32Array): Float32Array {
+  const length = Math.hypot(...output);
+  if (output.length !== LOOK_SIZE || !(length > 0)) throw new Error("Unexpected model output");
+  return output.map((v) => v / length);
+}
+
+export function buildVision(file: ModelFile, weights: ArrayBuffer): See {
+  const network = buildNetwork(file, weights);
+  return async (picture) => toLook(network(toInput(picture), SIDE));
 }

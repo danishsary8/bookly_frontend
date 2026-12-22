@@ -1,10 +1,12 @@
-import { PHOTO_SIDE } from "./matcher/features";
 import type { CoverBook, SnapResult } from "./matcher/match";
 import type { FromWorker, ToWorker } from "./snap.worker";
 
 export type SnapStep = "covers" | "looking" | "similar";
 /** `similar`: covers that only look alike, when none matches. Suggestions, never "your book". */
-export type SnapAnswer = { result: SnapResult; similar: CoverBook[]; suggestions: "not needed" | "shown" | "off" | "timed out"; ms: number };
+export type SnapAnswer = { isbn: string } | { result: SnapResult; similar: CoverBook[] };
+/** Part of a photo, each number from 0 to 1. */
+export type Box = { x: number; y: number; width: number; height: number };
+export const WHOLE: Box = { x: 0, y: 0, width: 1, height: 1 };
 
 export class SnapError extends Error {
   readonly reason: "unavailable" | "unreadable" | "failed";
@@ -14,22 +16,27 @@ export class SnapError extends Error {
   }
 }
 
-/** The pixels of a photo, upright, at most PHOTO_SIDE on its long side. The photo is only read, never sent anywhere. */
-export async function openPhoto(file: File): Promise<ImageData> {
+/** Large enough to look closer at a small book or a barcode, small enough for a phone's memory. */
+const OPEN_SIDE = 1500;
+
+/** The pixels inside `box`, upright, at most OPEN_SIDE on the long side. The photo is only read, never sent anywhere. */
+export async function openPhoto(file: File, box: Box = WHOLE): Promise<ImageData> {
   const url = URL.createObjectURL(file);
   try {
     // An <img> applies the photo's rotation tag in every browser; createImageBitmap does not.
     const img = new Image();
     img.src = url;
     await img.decode();
-    const scale = Math.min(1, PHOTO_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+    const width = img.naturalWidth * box.width;
+    const height = img.naturalHeight * box.height;
+    const scale = Math.min(1, OPEN_SIDE / Math.max(width, height));
     const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
-    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
     const context = canvas.getContext("2d", { willReadFrequently: true });
     if (!context) throw new Error("No canvas");
     context.imageSmoothingQuality = "high";
-    context.drawImage(img, 0, 0, canvas.width, canvas.height);
+    context.drawImage(img, img.naturalWidth * box.x, img.naturalHeight * box.y, width, height, 0, 0, canvas.width, canvas.height);
     return context.getImageData(0, 0, canvas.width, canvas.height);
   } catch {
     throw new SnapError("unreadable");
@@ -39,14 +46,14 @@ export async function openPhoto(file: File): Promise<ImageData> {
 }
 
 /** Similar covers are an extra: after this the shopper gets the answer without them. */
-const SIMILAR_LIMIT = 15_000;
+const SIMILAR_LIMIT = 20_000;
 
 type Waiting = { done: (answer: SnapAnswer) => void; fail: (error: SnapError) => void; onStep?: (step: SnapStep) => void };
 const waiting = new Map<number, Waiting>();
 let worker: Worker | null = null;
 let lastId = 0;
 
-/** After trouble with the vision model (the camera app can take the graphics chip away) the next photo starts afresh. */
+/** A worker that is still busy with an answer nobody waits for would hold up the next photo. */
 function dropWorker() {
   if (waiting.size > 0) return;
   worker?.terminate();
@@ -64,15 +71,15 @@ function getWorker(): Worker {
       if (data.step === "similar")
         setTimeout(() => {
           if (!waiting.delete(data.id)) return;
-          call.done({ result: data.result, similar: [], suggestions: "timed out", ms: data.ms });
+          call.done({ result: data.result, similar: [] });
           dropWorker();
         }, SIMILAR_LIMIT);
       return;
     }
     waiting.delete(data.id);
     if ("reason" in data) call.fail(new SnapError(data.reason));
-    else call.done({ result: data.result, similar: data.similar, suggestions: data.suggestions, ms: data.ms });
-    if ("suggestions" in data && data.suggestions === "off") dropWorker();
+    else if ("isbn" in data) call.done({ isbn: data.isbn });
+    else call.done({ result: data.result, similar: data.similar });
   };
   worker.onerror = () => {
     // The worker could not start or crashed: everyone waiting is told, and the next photo starts a new one.
@@ -85,8 +92,8 @@ function getWorker(): Worker {
 }
 
 /** Finds the shop's books that look like the photo. Works on this device; only the cover file and the vision model are downloaded. */
-export async function snap(file: File, onStep?: (step: SnapStep) => void): Promise<SnapAnswer> {
-  const { width, height, data } = await openPhoto(file);
+export async function snap(file: File, box: Box = WHOLE, onStep?: (step: SnapStep) => void): Promise<SnapAnswer> {
+  const { width, height, data } = await openPhoto(file, box);
   return new Promise((done, fail) => {
     const id = ++lastId;
     waiting.set(id, { done, fail, onStep });

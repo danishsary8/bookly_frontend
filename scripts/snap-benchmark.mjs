@@ -4,9 +4,9 @@ import path from "node:path";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import sharp from "sharp";
 import { encodeCovers } from "../src/features/snap/matcher/coverFile.ts";
-import { COVER_SIDE, findFeatures, photoFeatures } from "../src/features/snap/matcher/features.ts";
+import { COVER_SIDE, findFeatures } from "../src/features/snap/matcher/features.ts";
 import { fitInside, toGray } from "../src/features/snap/matcher/image.ts";
-import { decide, scoreCovers } from "../src/features/snap/matcher/match.ts";
+import { searchPhoto } from "../src/features/snap/matcher/search.ts";
 import { takePhoto } from "../src/features/snap/matcher/testPictures.ts";
 
 /*
@@ -47,7 +47,7 @@ if (isMainThread) {
     console.log(`${hard ? "hard" : "easy"}: best and right ${count((r) => r.kind === "best" && r.right)}, offered among several ${count((r) => r.kind === "close" && r.offered)}, ` +
       `WRONG as best ${count((r) => r.kind === "best" && !r.right)}, not found ${count((r) => !r.offered)}; ` +
       `book not in shop: wrongly best ${count((r) => r.without === "best")}, wrongly offered ${count((r) => r.without === "close")}`);
-    console.log(`  details ${Math.round(all.reduce((s, r) => s + r.look, 0) / all.length)} ms, compare ${Math.round(all.reduce((s, r) => s + r.compare, 0) / all.length)} ms`);
+    console.log(`  ${Math.round(all.reduce((s, r) => s + r.time, 0) / all.length)} ms a photo`);
     console.log("  not found:", all.filter((r) => !r.offered).map((r) => covers.find((c) => c.id === r.id).title).join(" "));
     console.log("  wrongly best without the book:", all.filter((r) => r.without === "best").map((r) => `${covers.find((c) => c.id === r.id).title}>${covers.find((c) => c.id === r.instead).title}`).join(" "));
   }
@@ -57,13 +57,10 @@ if (isMainThread) {
     const cover = workerData.covers.find((c) => c.id === id);
     const photo = toGray(takePhoto(await load(cover.cover), id + 1, hard));
     const t0 = performance.now();
-    const features = photoFeatures(photo);
-    const t1 = performance.now();
-    const scored = scoreCovers(features, workerData.covers);
-    const t2 = performance.now();
-    const result = decide(scored);
-    const without = decide(scored.filter((s) => s.book.id !== id));
-    out.push({ id, hard, kind: result.kind, right: result.books[0]?.book.id === id, offered: result.books.some((b) => b.book.id === id), without: without.kind, instead: without.books[0]?.book.id, look: t1 - t0, compare: t2 - t1 });
+    const { result } = searchPhoto(photo, workerData.covers); // looks closer when the whole photo gives no clear answer
+    const time = performance.now() - t0;
+    const without = searchPhoto(photo, workerData.covers.filter((c) => c.id !== id)).result;
+    out.push({ id, hard, kind: result.kind, right: result.books[0]?.book.id === id, offered: result.books.some((b) => b.book.id === id), without: without.kind, instead: without.books[0]?.book.id, time });
   }
   parentPort.postMessage(out);
 }

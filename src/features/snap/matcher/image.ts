@@ -7,6 +7,21 @@ export function toGray({ width, height, data }: Rgba): Gray {
   return { width, height, data: out };
 }
 
+/** A `part` (0 to 1) of a picture with `size` bytes per pixel: the middle, or towards an edge with `across` and `down` (0 to 1). */
+export function cutPart<T extends Gray | Rgba>(img: T, part: number, size: 1 | 4, across = 0.5, down = 0.5): T {
+  if (part >= 1) return img;
+  const width = Math.max(1, Math.round(img.width * part));
+  const height = Math.max(1, Math.round(img.height * part));
+  const left = Math.floor((img.width - width) * across);
+  const top = Math.floor((img.height - height) * down);
+  const data = new Uint8Array(width * height * size);
+  for (let y = 0; y < height; y++) {
+    const start = ((top + y) * img.width + left) * size;
+    data.set(img.data.subarray(start, start + width * size), y * width * size);
+  }
+  return { ...img, width, height, data };
+}
+
 /** How much each source pixel adds to each new pixel, along one side. */
 function weights(from: number, to: number): { first: Int32Array; list: number[][] } {
   const ratio = from / to;

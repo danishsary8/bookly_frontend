@@ -1,4 +1,4 @@
-import type { Rgba } from "./image.ts";
+import { cutPart, type Rgba } from "./image.ts";
 import type { CoverBook, CoverEntry, Scored } from "./match.ts";
 
 /*
@@ -18,21 +18,7 @@ export function packLook(look: Float32Array): Uint8Array {
 }
 
 /** The whole photo and two closer cuts, because a book seldom fills the photo. */
-export function views(photo: Rgba): Rgba[] {
-  return [1, 0.8, 0.62].map((part) => {
-    if (part === 1) return photo;
-    const width = Math.max(1, Math.round(photo.width * part));
-    const height = Math.max(1, Math.round(photo.height * part));
-    const left = (photo.width - width) >> 1;
-    const top = (photo.height - height) >> 1;
-    const data = new Uint8ClampedArray(width * height * 4);
-    for (let y = 0; y < height; y++) {
-      const start = ((top + y) * photo.width + left) * 4;
-      data.set(photo.data.subarray(start, start + width * 4), y * width * 4);
-    }
-    return { width, height, data };
-  });
-}
+export const views = (photo: Rgba): Rgba[] => [1, 0.8, 0.62].map((part) => cutPart(photo, part, 4));
 
 /** 0 (nothing alike) to 1 (the same). */
 function likeness(photo: Float32Array, cover: Uint8Array): number {

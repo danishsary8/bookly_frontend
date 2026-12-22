@@ -775,6 +775,10 @@
 
 /* Home hero: the blurred cover wash fades in on each slide. */
 .hero-wash { animation: hero-wash 900ms ease both; }
+/* Search by photo: a lens line passes over the photo while we look (features/snap/FocusFrame). */
+@keyframes snap-sweep { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+.snap-sweep { position: absolute; inset: 0; border-bottom: 2px solid #fff; background: linear-gradient(to top, rgb(255 255 255 / 0.35), transparent 35%); animation: snap-sweep 1.3s var(--ease-standard) infinite alternate; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .snap-sweep { animation: none; border: 0; background: rgb(255 255 255 / 0.2); } }
 @keyframes hero-wash { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .hero-wash { animation: none; } }
 

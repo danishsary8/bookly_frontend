@@ -1,6 +1,6 @@
 # Bookly Snap (search by photo) — design (2026-12-22, version 2)
 
-Status: approved by the owner on 2026-12-22. No feature code exists yet.
+Status: approved by the owner on 2026-12-22 and built. "Changes while building" at the end wins over the text above it.
 Version 1 used Gemini to read covers. The owner chose our own cover matching instead.
 
 ## Intent
@@ -112,3 +112,14 @@ The owner asked for a smart part as well. When no cover matches, a small vision 
 - The model (MobileNet V2 by Google, Apache 2.0, cut to 2.3 MB) is on our own site and loads only when it is needed. No key, no outside service, and the photo stays on the device.
 - The website build makes the look of each cover (1280 bytes in the cover file). WebAssembly is used only there, so the security headers stay as they are.
 - Remove it if the phone test shows that it rarely helps.
+
+## Changes while building (2026-12-22, after the owner's iPhone test)
+The owner's photo of *Secret Wars* on a computer screen was not found, and the vision model "took too long".
+- **Looking closer:** the book was a small part of the photo. The search now also compares the middle of the photo at two
+  sizes, and its corners when nothing is found.
+- **No graphics chip:** the vision model runs in plain JavaScript in the browser (`network.ts`), about 0.4 s per look on a
+  computer, so it works the same everywhere. TensorFlow.js is only used by the website build. The time limit is 20 s.
+- **Focus Box** moved from release 2 to release 1: it is the shopper's own way out when a photo is too busy.
+- **Barcode reader** is our own (`matcher/barcode.ts`): ISBN barcodes at any angle, two lines must agree.
+- One match that belongs to a series shows as a single book with "Other books in this series" below it.
+- The test page `/snap-test` is gone; the real page does the same.

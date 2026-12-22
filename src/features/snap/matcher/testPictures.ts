@@ -1,6 +1,6 @@
 import { fourPointTransform } from "./align.ts";
 import { coverFeatures, photoFeatures, type Features } from "./features.ts";
-import { toGray, type Rgba } from "./image.ts";
+import { resize, toGray, type Rgba } from "./image.ts";
 import type { CoverEntry } from "./match.ts";
 import { mulberry32 } from "./random.ts";
 
@@ -129,3 +129,56 @@ export const drawnShop = (): CoverEntry[] =>
   Array.from({ length: 20 }, (_, i) => ({
     id: i + 1, title: `B${i + 1}`, cover: `https://covers.test/${i + 1}.png`, inSeries: false, features: coverFeatures(toGray(drawCover(i + 1))),
   }));
+
+/** `picture` made smaller and laid on a dark screen full of other things, off the middle. `size`: its share of the height. */
+export function onBusyScreen(picture: Rgba, seed: number, size: number): Rgba {
+  const width = 900;
+  const height = 1200;
+  const random = mulberry32(seed * 31337);
+  const data = new Uint8ClampedArray(width * height * 4);
+  const rect = (x: number, y: number, w: number, h: number, c: number[]) => {
+    for (let yy = Math.max(0, y | 0); yy < Math.min(height, y + h); yy++)
+      for (let xx = Math.max(0, x | 0); xx < Math.min(width, x + w); xx++) data.set([c[0], c[1], c[2], 255], (yy * width + xx) * 4);
+  };
+  rect(0, 0, width, height, [26, 28, 34]);
+  for (let i = 0; i < 900; i++) {
+    const long = random() < 0.5;
+    rect(random() * width, random() * height, long ? 5 + random() * 22 : 3, long ? 3 : 5 + random() * 22, [90 + random() * 160, 90 + random() * 160, 90 + random() * 160]);
+  }
+  const h = Math.round(height * size);
+  const w = Math.round((picture.width / picture.height) * h);
+  const left = Math.round((width - w) * (0.4 + random() * 0.2));
+  const top = Math.round((height - h) * (0.4 + random() * 0.2));
+  for (let c = 0; c < 3; c++) {
+    const one = new Uint8Array(picture.width * picture.height);
+    for (let i = 0; i < one.length; i++) one[i] = picture.data[i * 4 + c];
+    const small = resize({ width: picture.width, height: picture.height, data: one }, w, h).data;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) data[((top + y) * width + left + x) * 4 + c] = small[y * w + x];
+  }
+  return { width, height, data };
+}
+
+/** A back cover with a book's barcode, turned by `angle` degrees. `unit`: width of the thinnest bar in pixels. */
+export function drawBarcode(digits: string, { angle, unit }: { angle: number; unit: number }): Rgba {
+  const L = ["0001101", "0011001", "0010011", "0111101", "0100011", "0110001", "0101111", "0111011", "0110111", "0001011"];
+  const R = L.map((code) => code.replace(/./g, (bit) => (bit === "0" ? "1" : "0")));
+  const G = R.map((code) => [...code].reverse().join(""));
+  const sets = ["LLLLLL", "LLGLGG", "LLGGLG", "LLGGGL", "LGLLGG", "LGGLLG", "LGGGLL", "LGLGLG", "LGLGGL", "LGGLGL"][Number(digits[0])];
+  const n = [...digits].map(Number);
+  const bars = `101${[...sets].map((set, i) => (set === "L" ? L : G)[n[i + 1]]).join("")}01010${n.slice(7).map((d) => R[d]).join("")}101`;
+  const width = 900;
+  const height = 1000;
+  const cos = Math.cos((angle * Math.PI) / 180);
+  const sin = Math.sin((angle * Math.PI) / 180);
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const u = (x - width / 2) * cos + (y - height / 2) * sin;
+      const v = -(x - width / 2) * sin + (y - height / 2) * cos;
+      const onLabel = Math.abs(u) < 60 * unit && Math.abs(v) < 36 * unit;
+      const isBar = Math.abs(v) < 30 * unit && bars[Math.floor(u / unit + 47.5)] === "1";
+      const value = isBar ? 30 : onLabel ? 235 : 120 + 20 * Math.sin(x / 30);
+      data.set([value, value, value, 255], (y * width + x) * 4);
+    }
+  return { width, height, data };
+}

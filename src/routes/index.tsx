@@ -19,7 +19,7 @@ const ForgotPasswordPage = lazy(() => import("../pages/auth/ForgotPasswordPage")
 const ResetPasswordPage = lazy(() => import("../pages/auth/ResetPasswordPage"));
 const loadBookDetail = () => import("../pages/catalog/BookDetailPage");
 const BookDetail = lazy(loadBookDetail);
-const SnapTestPage = lazy(() => import("../pages/dev/SnapTestPage"));
+const PhotoSearchPage = lazy(() => import("../pages/catalog/PhotoSearchPage"));
 const CheckoutPage = lazy(() => import("../pages/checkout/CheckoutPage"));
 const OrderConfirmationPage = lazy(() => import("../pages/checkout/OrderConfirmationPage"));
 const AccountLayout = lazy(() => import("../features/account/AccountLayout").then((m) => ({ default: m.AccountLayout })));
@@ -179,6 +179,7 @@ const AppRoutes = () => {
           <Route path="/" element={<Home />} />
           <Route path="/books" element={<BooksPage />} />
           <Route path="/search" element={<SearchPage />} />
+          <Route path="/search/photo" element={<PhotoSearchPage />} />
           <Route path="/authors" element={<AuthorsPage />} />
           <Route path="/authors/:id" element={<AuthorPage />} />
           <Route path="/series" element={<SeriesListPage />} />
@@ -200,7 +201,6 @@ const AppRoutes = () => {
           <Route path="/newsletter/confirm" element={<NewsletterConfirmPage />} />
           <Route path="/newsletter/unsubscribe" element={<NewsletterUnsubscribePage />} />
           <Route path="/email/cart-reminders/stop" element={<CartReminderStopPage />} />
-          <Route path="/snap-test" element={<SnapTestPage />} />
           {UiKit ? <Route path="/ui-kit" element={<UiKit />} /> : null}
           {SentryTestPage ? <Route path="/sentry-test" element={<SentryTestPage />} /> : null}
           <Route path="*" element={<NotFound />} />

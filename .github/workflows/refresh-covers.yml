@@ -1,0 +1,25 @@
+name: Refresh photo search covers
+
+# Search by photo knows the covers that were in the shop at the last website build. A build a day keeps new books findable.
+# Needs a Vercel deploy hook for main, saved as the repository secret VERCEL_DEPLOY_HOOK; without it nothing happens.
+on:
+  schedule:
+    - cron: '17 19 * * *' # 02:17 in Phnom Penh
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask Vercel for a new build
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::notice::VERCEL_DEPLOY_HOOK is not set, so there is no daily rebuild."
+            exit 0
+          fi
+          curl --fail --silent --show-error --output /dev/null --request POST "$HOOK"

@@ -44,6 +44,19 @@ searches, then **Trending searches** and **Popular categories** as the same pill
 chips. If the API has no `/search/suggest` (older deploy), the field falls back to
 §6.20's 6 books from `GET /books` with no visible error.
 
+### 5. Search by photo (2026-12-22)
+
+A lens button (`ScanSearch`, 20px, lapis) closes the search field on the right, in the header, the mobile menu and on
+`/search`: 44px wide, a 1px `--border` line on its left, `--lapis-tint` on hover and while open. The "/" hint and the clear
+button sit left of it. It is not shown when the website was built without the cover file.
+- **Opens**: under 768px a bottom sheet, above that a 416px popover under the field. Touch screens get "Take a photo"
+  (primary) and "Choose a photo"; with a mouse, a dashed drop area that also takes a pasted photo.
+- **`/search/photo`**: the photo with a frame (white 4px corners, 44px targets, arrow keys move them; outside is dimmed with
+  `--scrim`). On phones the photo is at most 224px high with its buttons beside it, so the answer shows without scrolling.
+- **While searching** a light line passes over the photo; with reduced motion the photo is only lighter.
+- **Wording**: "Is this your book?" only for one strong match, "This may be your book" for one weaker match, "Which one is
+  your book?" for several, "These look similar" for suggestions. The one vermilion button is Add to cart on a single match.
+
 ## Notes, not deviations
 
 - **Mobile nav is still the inline expanding panel**, not the right-side drawer
