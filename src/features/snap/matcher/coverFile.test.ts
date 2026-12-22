@@ -16,7 +16,7 @@ describe("cover file", () => {
   it("keeps titles, series, bits and positions", () => {
     const covers = [cover(1, "ទុំទាវ", 300), cover(2, "Naruto, Vol. 1", 7), cover(3, "Plain", 0)];
     const back = decodeCovers(file(covers));
-    expect(back.map(({ features: _features, ...book }) => book)).toEqual(covers.map(({ features: _features, ...book }) => book));
+    expect(back.map(({ id, title, cover, inSeries }) => ({ id, title, cover, inSeries }))).toEqual(covers.map(({ id, title, cover, inSeries }) => ({ id, title, cover, inSeries })));
     back.forEach(({ features }, i) => {
       expect(features.count).toBe(covers[i].features.count);
       expect(features.bits).toEqual(covers[i].features.bits);
