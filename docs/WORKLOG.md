@@ -1350,3 +1350,14 @@ Branch: `feature/telegram-shopping` (pairs with the backend branch of the same n
 - `npm run build` without a cover file hides the button (`VITE_SNAP`). `.github/workflows/refresh-covers.yml` asks Vercel for a build every night so new books are found; it does nothing until the owner adds the secret `VERCEL_DEPLOY_HOOK` (Vercel → Settings → Git → Deploy Hooks, branch `main`).
 - Measured on real covers with computer-made photos, two samples: easy 68/68 as the match; hard 58/68 as the match, 5 more offered, 5 not found; no wrong book as the match. With the book taken out of the shop, 1 of 136 photos showed another book as the match.
 - Not tested: a real iPhone or Android phone with this version, printed Khmer covers.
+
+## Search by photo: fewer misses, no overconfident answers (2026-12-22)
+Plan: `docs/superpowers/plans/2026-12-22-photo-search-improvements.md`. New measuring tool: `scripts/snap-stress.mjs` (12 kinds of bad photo of real covers, against the live cover file).
+- **Overconfident answer fixed:** the matcher doubted a match on one band of the cover, but the page still asked "Is this your book?". Now it says "This may be your book". The score that is enough on its own went from 40 to 60, because two Witcher covers share a band worth 46.
+- **Crowded photos:** a clear book at the edge ended the search before the middle was looked at. Now every clear book is offered, the one in the middle first. Same 16 photos: 3 missed before, 0 now.
+- **Barcodes:** the reader now also gets the photo at up to 3000 pixels (it was 1500), because the bars on a whole back cover were too thin. In 56 made-up photos of small or soft barcodes: 23 read before, 38 now. No false ISBN in 295 photos without a barcode.
+- **Faster start:** the covers (5 MB) load when the photo panel opens, except when the browser saves data.
+- **Not found:** the page says when the photo is too dark or blurred, and links to the shop's Telegram.
+- Final sample, 168 photos of 14 covers not used for tuning: 136 as the match, 31 among several, 1 missed, 0 wrong. With the book taken out of the shop, 7 of 154 showed another book as the match, all one volume of a series (Demon Slayer) for another.
+- Tried and dropped, no gain: spreading the details evenly over the photo, more pixels for covers, comparing bars with nearer neighbours.
+- Not tested: a real phone, printed Khmer covers (their picture hosts are blocked where this was built). The new Khmer lines (`snap.problems`, `ask`, `askLink`) need a reader.
