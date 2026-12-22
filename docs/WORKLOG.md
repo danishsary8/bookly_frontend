@@ -1330,3 +1330,9 @@ Branch: `feature/telegram-shopping` (pairs with the backend branch of the same n
 ## Bookly Snap: search by photo (design only, 2026-12-22)
 - Owner chose our own cover matching in the browser instead of Gemini. Design: `docs/superpowers/specs/2026-12-22-bookly-snap-design.md`. Approved. Plan for part 1 (matching code and test page): `docs/superpowers/plans/2026-12-22-bookly-snap-cover-matching.md`, waiting for review; no feature code.
 - Throwaway test on 183 live covers with computer-made photos: 183/183 easy, 165/183 hard, no wrong book shown. Not yet verified with real phone photos or Khmer covers.
+
+## Bookly Snap part 1: cover matching (2026-12-22)
+- Our own matcher (`src/features/snap/matcher`), and a build step that writes `public/snap-covers.bin` (about 10 KB per cover). A failure there never stops the build.
+- Measured with `scripts/snap-benchmark.mjs` on 183 live covers and computer-made photos: easy 183/183 found; hard 158/183 as best match plus 6 offered among several (90%); no wrong book as best match. With the book removed from the shop, 4 of 183 easy photos matched another volume of the same series; those are marked as series, so the shopper gets a choice.
+- 150 details per cover halves the file but finds only 84% of hard photos, so it stays at 300.
+- What made the difference: the published ORB comparison table instead of random pairs, more details from the smaller copies of the picture, and a stricter shortlist.

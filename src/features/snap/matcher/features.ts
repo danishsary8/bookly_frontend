@@ -1,5 +1,4 @@
 import { blur, fitInside, resize, type Gray } from "./image.ts";
-import { mulberry32 } from "./random.ts";
 
 /*
  * Finds small details (corners, letter edges) in a picture and describes each one in 256 bits, so that the same detail
@@ -29,15 +28,24 @@ const RADIUS = 15;
 
 const RING = [[0, -3], [1, -3], [2, -2], [3, -1], [3, 0], [3, 1], [2, 2], [1, 3], [0, 3], [-1, 3], [-2, 2], [-3, 1], [-3, 0], [-3, -1], [-2, -2], [-1, -3]];
 
-/** The 256 pairs of points whose brightness is compared: x1, y1, x2, y2. */
-const PAIRS = (() => {
-  const random = mulberry32(1);
-  const gaussian = () => {
-    const value = Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random()) * 6.2;
-    return Math.max(-13, Math.min(13, Math.round(value)));
-  };
-  return Int8Array.from({ length: 256 * 4 }, gaussian);
-})();
+/**
+ * The 256 pairs of points whose brightness is compared: x1, y1, x2, y2, each -13 to 13 written as one letter (A = -13).
+ * This is the published ORB table, chosen by its authors by training on many pictures (Rublee et al., 2011; shipped with
+ * OpenCV and scikit-image, BSD licence, Copyright (C) 2009, Willow Garage, Inc.). Random pairs found clearly fewer books.
+ */
+const PAIRS = Int8Array.from(
+  "VKWSRPUBCWFPUBZAPAPZOGOTLDLJAACFAKBEXRYWAFFECUEZUUZTJIKNAPBKENGSZHZMKTLZHAJFYAZFRUSOSKXKQGTZFGHLLYMDAZFX"
+  + "GQIKJPKUDBHYSBTGSHUMONRIWYYARURZPMRRJBLUFIGDRYWZNFOAALFPKLLQHWJEVZXUNWOQUIYDAHCNXUZOHKHZXEZJAVFBANFJQQUV"
+  + "SUXGMUOBQDSTPJQDANASAGBZAQCVGZJUTDZVEMGHLINZBSGSQDVAGGJSKLMGPWSCCAIAMTNMSKSPJAJZEHETBDFJXPZKUZZZGAHSJWKR"
+  + "UMZPGTIOAYBSKULHUFZGAGCBOKZZPHQNJQLAMAOWUOVHOMQZWOZTMEMQAADSUUXZZIZWTQUYSATXPBPQQVRHPTZAWBXQFRGWCZJHOZPF"
+  + "TEUJPQQLTQYNQKVFUVWQCIHJDYIXIFKZDSENVMZHRHTCDZFURLTULNLZIFIPUHXZEAFFIAILVFWAECENOFOLUJWOLOMJYHZCBEHRQUUZ"
+  + "SSXVNJPVEZIANUPZMPOUSYUEQSTFAJFWIWKKJGKBTSVNGTHZATILODQXROVJLLPAPBZZLANHROWQHDKIKAMOUSZCRLSGAWEIUOVTUFUT"
+  + "GJGOFYGFATBFPRQWXIZQHIHUVKWFPBPVCLDQBAGECNDISKYVLAMZMFNWACBIDLDYKWLAPKQPEAJNJTKDJZLGHCJWTKTYAYISYYZTUIZL"
+  + "MZNUJFKLGOHUABFAGLHFFSHEIMJSAUFXOSSAONXAWZXMSFXEMYOAEKHPMDOZAOFDVCXHPAQHUAZEDDIGDFFARHVSQZVAJPKKSAXBRASM"
+  + "EWJQNQQEBOHOQPRFDDDWVAZZFBHIPPQUXTYFTVVBGXHSKEKWMAMSKGKRFLFQRPZZPIQYTEYAQMUZYMZRKNKTRCRZPJPODHFOAUCOAZCA"
+  + "TNYANMORAQELEVHKAHFLSEVXPUQEMHMMWSYLYKZFQNQSMRNXQHRSANDSSVZYVWWHUJVBDRDWUQZRWGXLUNZLMHNC",
+  (letter) => letter.charCodeAt(0) - 78,
+);
 
 type Corner = { x: number; y: number; strength: number };
 
@@ -129,13 +137,14 @@ export function findFeatures(img: Gray, max: number): Features {
   const sizes = Array.from({ length: SIZES }, (_, i) => STEP ** -i)
     .map((scale) => ({ scale, width: Math.round(img.width * scale), height: Math.round(img.height * scale) }))
     .filter(({ width, height }) => Math.min(width, height) >= 2 * EDGE + 1);
-  const area = sizes.reduce((sum, s) => sum + s.scale ** 2, 0);
+  // Shared by side length, not area: details of the smaller copies survive a blurred photo best.
+  const total = sizes.reduce((sum, s) => sum + s.scale, 0);
   const points: number[] = [];
   const bits: number[] = [];
 
   for (const { scale, width, height } of sizes) {
     const small = resize(img, width, height);
-    const corners = findCorners(small, Math.floor((max * scale ** 2) / area));
+    const corners = findCorners(small, Math.floor((max * scale) / total));
     if (corners.length === 0) continue;
     const soft = blur(small).data;
     for (const { x, y } of corners) {

@@ -15,6 +15,8 @@ const MAX_DIFFERENT = 70;
 const NEAREST_RATIO = 0.8;
 /** Covers that get the full comparison, and of those the ones that get the position check. */
 const SHORTLIST = 30;
+/** For the shortlist only very near details count: every cover has some that are roughly alike (measured on real covers). */
+const VOTE_DIFFERENT = 50;
 const CANDIDATES = 12;
 const MIN_PAIRS = 6;
 
@@ -106,8 +108,8 @@ function shortlist(photo: Features, covers: CoverEntry[]): number[] {
         seen[d] = i;
         if (voted[owner[d]] === i) continue; // one vote per photo detail and cover
         let different = 0;
-        for (let w = 0; w < 8 && different < MAX_DIFFERENT; w++) different += countBits(photo.bits[i * 8 + w] ^ bits[d * 8 + w]);
-        if (different >= MAX_DIFFERENT) continue;
+        for (let w = 0; w < 8 && different < VOTE_DIFFERENT; w++) different += countBits(photo.bits[i * 8 + w] ^ bits[d * 8 + w]);
+        if (different >= VOTE_DIFFERENT) continue;
         voted[owner[d]] = i;
         votes[owner[d]]++;
       }
