@@ -202,9 +202,11 @@ export async function POST(request: Request): Promise<Response> {
     });
 
   try {
-    let sent = await send(html, "HTML");
+    const plainText = () => stripHtml(html).slice(0, MAX_MESSAGE).replace(/[\uD800-\uDBFF]$/, "");
+    const useHtml = html.length <= MAX_MESSAGE;
+    let sent = useHtml ? await send(html, "HTML") : await send(plainText());
     // If Telegram can't read the formatting for some reason, still deliver the alert as plain text.
-    if (!sent.ok && sent.status === 400) sent = await send(stripHtml(html));
+    if (useHtml && sent.status === 400) sent = await send(plainText());
     return new Response(sent.ok ? "Sent" : "Telegram refused the message", { status: sent.ok ? 200 : 502 });
   } catch {
     return new Response("Telegram unavailable", { status: 502 });

@@ -111,6 +111,29 @@ describe("Sentry → Telegram", () => {
     expect((html.match(/ at handle/g) ?? []).length).toBeLessThanOrEqual(15);
   });
 
+  it("delivers alerts for events with very long page URLs", async () => {
+    vi.stubEnv("SENTRY_WEBHOOK_SECRET", SECRET);
+    vi.stubEnv("TELEGRAM_BOT_TOKEN", "bot-token");
+    vi.stubEnv("TELEGRAM_CHAT_ID", "42");
+    const fetchMock = vi.fn(async (_url, options) => {
+      const { text } = JSON.parse(options.body);
+      return new Response("{}", { status: text.length > 4096 ? 400 : 200 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const body = JSON.stringify(alert({
+      ...apiFailure,
+      tags: { url: "https://bookly.site/books?q=" + "long-query".repeat(500) },
+    }));
+    const response = await POST(new Request("https://example.com/api/sentry-alert", {
+      method: "POST",
+      body,
+      headers: { "sentry-hook-resource": "event_alert", "sentry-hook-signature": sign(body) },
+    }));
+
+    expect(response.status).toBe(200);
+    expect(JSON.parse(fetchMock.mock.calls.at(-1)![1].body).text).toContain(apiFailure.title);
+  });
+
   it("forwards a signed alert to Telegram as HTML, falls back to plain text, and rejects unsigned ones", async () => {
     vi.stubEnv("SENTRY_WEBHOOK_SECRET", SECRET);
     vi.stubEnv("TELEGRAM_BOT_TOKEN", "bot-token");
