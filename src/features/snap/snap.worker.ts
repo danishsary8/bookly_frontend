@@ -6,8 +6,8 @@ import { searchPhoto } from "./matcher/search";
 import { similarCovers, views } from "./matcher/similar";
 import type { See } from "./vision";
 
-/** "covers": get the covers now, a photo may follow. */
-export type ToWorker = { id: number; photo: Rgba } | "covers";
+/** `fine`: the same photo with more pixels, when it has them, for the barcode. "covers": get the covers now, a photo may follow. */
+export type ToWorker = { id: number; photo: Rgba; fine?: Rgba } | "covers";
 export type FromWorker =
   | { id: number; step: "covers" | "looking" }
   | { id: number; step: "similar"; result: SnapResult }
@@ -60,13 +60,13 @@ async function findSimilar(photo: Rgba, scored: Scored[], shop: CoverEntry[]): P
 self.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
   // Without internet nothing happens here; the photo tries again and tells the shopper.
   if (data === "covers") return void loadCovers().catch(() => {});
-  const { id, photo } = data;
+  const { id, photo, fine } = data;
   let shop: CoverEntry[];
   let gray: ReturnType<typeof toGray>;
   try {
     send({ id, step: "looking" });
     gray = toGray(photo);
-    const isbn = readIsbn(gray); // needs no download
+    const isbn = readIsbn(gray) ?? (fine ? readIsbn(toGray(fine)) : null); // needs no download
     if (isbn) return send({ id, isbn });
   } catch {
     return send({ id, reason: "failed" });
