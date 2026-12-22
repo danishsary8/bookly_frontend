@@ -2,6 +2,7 @@ import { movePoint } from "./align.ts";
 import { COVER_SIDE, PHOTO_SIDE, photoFeatures } from "./features.ts";
 import { cutPart, type Gray } from "./image.ts";
 import { decide, inside, scoreCovers, type CoverEntry, type Scored, type SnapResult } from "./match.ts";
+import { problemWith } from "./quality.ts";
 
 /*
  * Compares a photo with every cover, first whole and then closer and closer to the middle. A book that fills a small part
@@ -48,6 +49,10 @@ export function searchPhoto(photo: Gray, shop: CoverEntry[]): Found {
     scored = [...best.values()].sort((a, b) => b.score - a.score);
     result = decide(scored);
     if (result.kind === "best" && inMiddle(result.books[0])) break;
+  }
+  if (result.kind === "none") {
+    const problem = problemWith(photo);
+    if (problem) result = { ...result, problem };
   }
   // Several books in the photo: the one the shopper aimed at comes first.
   const aimed = result.books.filter(inMiddle);

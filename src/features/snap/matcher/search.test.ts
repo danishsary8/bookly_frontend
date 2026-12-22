@@ -21,6 +21,11 @@ it("does not turn a book that is not in the shop into a match by looking closer"
   }
 });
 
+it("says that a photo was too dark when nothing is found", () => {
+  const { width, height, data } = toGray(takePhoto(drawCover(101), 101, false));
+  expect(searchPhoto({ width, height, data: data.map((v) => v * 0.1) }, shop).result).toEqual({ kind: "none", books: [], problem: "dark" });
+});
+
 it("counts the details of the whole photo", () => {
   expect(searchPhoto({ width: 300, height: 400, data: new Uint8Array(120_000).fill(200) }, shop)).toMatchObject({ details: 0, result: { kind: "none" } });
 });

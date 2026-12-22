@@ -1,5 +1,6 @@
 import { countAligned, type Aligned } from "./align.ts";
 import type { Features } from "./features.ts";
+import type { PhotoProblem } from "./quality.ts";
 
 /** Matching details needed to say "Is this your book?". */
 export const BEST_SCORE = 25;
@@ -21,7 +22,7 @@ const MAX_DIFFERENT = 70;
 /** ...and clearly fewer than the second nearest detail of the same cover. */
 const NEAREST_RATIO = 0.8;
 /** Covers that get the full comparison, and of those the ones that get the position check. */
-const SHORTLIST = 30;
+const SHORTLIST = 15;
 /** For the shortlist only very near details count: every cover has some that are roughly alike (measured on real covers). */
 const VOTE_DIFFERENT = 50;
 const CANDIDATES = 12;
@@ -32,7 +33,8 @@ export type CoverBook = { id: number; title: string; cover: string; inSeries: bo
 export type CoverEntry = CoverBook & { features: Features; look?: Uint8Array };
 /** `outline`: the corners of the cover in the photo (x, y from 0 to 1 four times), filled in by search.ts. */
 export type Scored = { book: CoverBook; outline?: number[] } & Aligned;
-export type SnapResult = { kind: "best" | "close" | "none"; books: Scored[] };
+/** `problem`: with "none", what is wrong with the photo, if anything. */
+export type SnapResult = { kind: "best" | "close" | "none"; books: Scored[]; problem?: PhotoProblem };
 
 function countBits(v: number): number {
   v -= (v >>> 1) & 0x55555555;

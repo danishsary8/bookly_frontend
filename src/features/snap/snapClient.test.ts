@@ -71,3 +71,18 @@ it("starts a new worker after a crash", async () => {
   await start();
   expect(workers).toHaveLength(2);
 });
+
+it("gets the covers before a photo is chosen, unless the shopper saves data", async () => {
+  client.warmUp();
+  client.warmUp();
+  expect(workers).toHaveLength(1);
+  expect(workers[0].postMessage.mock.calls).toEqual([["covers"]]);
+  await start();
+  expect(workers).toHaveLength(1); // the photo goes to the same worker
+
+  vi.resetModules();
+  client = await import("./snapClient");
+  vi.stubGlobal("navigator", { connection: { saveData: true } });
+  client.warmUp();
+  expect(workers).toHaveLength(1);
+});

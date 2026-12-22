@@ -91,6 +91,17 @@ function getWorker(): Worker {
   return worker;
 }
 
+let warm = false;
+
+/** Called when the shopper is about to give a photo: the covers (5 MB) then arrive while they take it. */
+export function warmUp() {
+  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+  if (warm || connection?.saveData) return;
+  warm = true;
+  const message: ToWorker = "covers";
+  getWorker().postMessage(message);
+}
+
 /** Finds the shop's books that look like the photo. Works on this device; only the cover file and the vision model are downloaded. */
 export async function snap(file: File, box: Box = WHOLE, onStep?: (step: SnapStep) => void): Promise<SnapAnswer> {
   const { width, height, data } = await openPhoto(file, box);

@@ -177,6 +177,12 @@ export const en = {
     otherVolumes: "Other books in this series",
     none: "We couldn't find this cover",
     noneLead: "Drag the corners so only the book is inside, or take a closer photo. We may also not sell this book yet.",
+    problems: {
+      dark: { title: "This photo is too dark", lead: "Take it again near a window or a lamp, without your shadow on the cover." },
+      blurred: { title: "This photo is blurred", lead: "Hold the phone still, tap the book on the screen to focus, then take it again." },
+    },
+    ask: "Can't find it here?",
+    askLink: "Ask us on Telegram",
     noIsbn: "We don't have this ISBN",
     noIsbnLead: (isbn: string) => `No book here has ISBN ${isbn}. Try a photo of the front cover: we may have another edition.`,
     similar: "These look similar",

@@ -6,7 +6,8 @@ import { searchPhoto } from "./matcher/search";
 import { similarCovers, views } from "./matcher/similar";
 import type { See } from "./vision";
 
-export type ToWorker = { id: number; photo: Rgba };
+/** "covers": get the covers now, a photo may follow. */
+export type ToWorker = { id: number; photo: Rgba } | "covers";
 export type FromWorker =
   | { id: number; step: "covers" | "looking" }
   | { id: number; step: "similar"; result: SnapResult }
@@ -56,7 +57,10 @@ async function findSimilar(photo: Rgba, scored: Scored[], shop: CoverEntry[]): P
   return similarCovers(looks, scored, shop);
 }
 
-self.onmessage = async ({ data: { id, photo } }: MessageEvent<ToWorker>) => {
+self.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
+  // Without internet nothing happens here; the photo tries again and tells the shopper.
+  if (data === "covers") return void loadCovers().catch(() => {});
+  const { id, photo } = data;
   let shop: CoverEntry[];
   let gray: ReturnType<typeof toGray>;
   try {
