@@ -105,3 +105,10 @@ No changes: no new endpoint, table, key or running cost.
 
 ## Left to the builder
 The barcode library, the file format, exact scores, file and function names.
+
+## Addition: similar covers (2026-12-22)
+The owner asked for a smart part as well. When no cover matches, a small vision model on the shopper's device compares the look of the photo with the look of each cover and suggests up to six under "These look similar".
+- Suggestions only: never "Is this your book?". None for a nearly plain photo, without WebGL, or after 15 seconds.
+- The model (MobileNet V2 by Google, Apache 2.0, cut to 2.3 MB) is on our own site and loads only when it is needed. No key, no outside service, and the photo stays on the device.
+- The website build makes the look of each cover (1280 bytes in the cover file). WebAssembly is used only there, so the security headers stay as they are.
+- Remove it if the phone test shows that it rarely helps.

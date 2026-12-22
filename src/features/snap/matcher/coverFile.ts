@@ -1,9 +1,11 @@
 import type { CoverBook, CoverEntry } from "./match.ts";
+import { LOOK_SIZE } from "./similar.ts";
 
 /*
  * The fingerprints of every cover in one file, little-endian:
  *   "BKSN" · version (u32) · length of the JSON (u32) · JSON list of books with their number of details, padded to 4
- *   then per book: x, y of each detail (u16, 1/16 pixel) and its 256 bits (8 x u32). 36 bytes per detail.
+ *   then per book: x, y of each detail (u16, 1/16 pixel) and its 256 bits (8 x u32): 36 bytes per detail,
+ *   and, if the JSON says so, its look (LOOK_SIZE bytes).
  */
 
 export const COVER_FILE = "snap-covers.bin";
@@ -14,21 +16,22 @@ const MAGIC = 0x4e534b42; // "BKSN"
 const HEADER = 12;
 const BYTES_PER_DETAIL = 36;
 
-type Listed = CoverBook & { count: number };
+type Listed = CoverBook & { count: number; look: boolean };
+
+const bodySize = (list: Listed[]) => list.reduce((sum, b) => sum + b.count * BYTES_PER_DETAIL + (b.look ? LOOK_SIZE : 0), 0);
 
 export function encodeCovers(covers: CoverEntry[]): Uint8Array {
-  const list: Listed[] = covers.map(({ id, title, cover, inSeries, features }) => ({ id, title, cover, inSeries, count: features.count }));
+  const list: Listed[] = covers.map(({ id, title, cover, inSeries, features, look }) => ({ id, title, cover, inSeries, count: features.count, look: !!look }));
   const json = new TextEncoder().encode(JSON.stringify(list));
   const jsonLength = Math.ceil(json.length / 4) * 4;
-  const details = covers.reduce((sum, c) => sum + c.features.count, 0);
-  const bytes = new Uint8Array(HEADER + jsonLength + details * BYTES_PER_DETAIL).fill(0x20, HEADER, HEADER + jsonLength);
+  const bytes = new Uint8Array(HEADER + jsonLength + bodySize(list)).fill(0x20, HEADER, HEADER + jsonLength);
   const view = new DataView(bytes.buffer);
   view.setUint32(0, MAGIC, true);
   view.setUint32(4, FORMAT_VERSION, true);
   view.setUint32(8, jsonLength, true);
   bytes.set(json, HEADER);
   let at = HEADER + jsonLength;
-  for (const { features } of covers) {
+  for (const { features, look } of covers) {
     for (const value of features.points) {
       view.setUint16(at, Math.round(value * 16), true);
       at += 2;
@@ -36,6 +39,10 @@ export function encodeCovers(covers: CoverEntry[]): Uint8Array {
     for (const value of features.bits) {
       view.setUint32(at, value, true);
       at += 4;
+    }
+    if (look) {
+      bytes.set(look, at);
+      at += LOOK_SIZE;
     }
   }
   return bytes;
@@ -54,12 +61,14 @@ export function decodeCovers(bytes: ArrayBuffer): CoverEntry[] {
   } catch {
     throw wrong();
   }
-  if (at + list.reduce((sum, b) => sum + b.count, 0) * BYTES_PER_DETAIL !== bytes.byteLength) throw wrong();
-  return list.map(({ count, ...book }) => {
+  if (at + bodySize(list) !== bytes.byteLength) throw wrong();
+  return list.map(({ count, look, ...book }) => {
     const points = new Float32Array(count * 2);
     const bits = new Uint32Array(count * 8);
     for (let i = 0; i < points.length; i++, at += 2) points[i] = view.getUint16(at, true) / 16;
     for (let i = 0; i < bits.length; i++, at += 4) bits[i] = view.getUint32(at, true);
-    return { ...book, features: { count, points, bits } };
+    const entry: CoverEntry = { ...book, features: { count, points, bits } };
+    if (look) entry.look = new Uint8Array(bytes.slice(at, (at += LOOK_SIZE)));
+    return entry;
   });
 }

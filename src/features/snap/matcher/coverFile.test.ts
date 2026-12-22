@@ -23,6 +23,12 @@ describe("cover file", () => {
       features.points.forEach((p, k) => expect(Math.abs(p - covers[i].features.points[k])).toBeLessThan(0.07));
     });
   });
+  it("keeps the look of a cover, and that a cover has none", () => {
+    const look = Uint8Array.from({ length: 1280 }, (_, i) => i % 256);
+    const back = decodeCovers(file([{ ...cover(1, "A", 3), look }, cover(2, "B", 5), { ...cover(3, "C", 1), look }]));
+    expect(back.map((c) => c.look)).toEqual([look, undefined, look]);
+    expect(back[2].features.bits).toEqual(cover(3, "C", 1).features.bits);
+  });
   it("keeps an empty shop", () => expect(decodeCovers(file([]))).toEqual([]));
   it("refuses a web page sent in its place", () => {
     expect(() => decodeCovers(new TextEncoder().encode("<!doctype html><html></html>").buffer)).toThrow("Not a cover file");

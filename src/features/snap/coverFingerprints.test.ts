@@ -66,8 +66,35 @@ describe("buildCoverFile", () => {
     expect(fetch.mock.calls.map(([url]) => String(url))).not.toContain("https://covers.test/1.png");
   });
 
+  it("adds the look of each cover, also to covers made before without one", async () => {
+    const see = vi.fn(async () => new Float32Array(1280).fill(0.5));
+    const options = { apiUrl: API, previousUrl: PREVIOUS, see };
+    const before = await build(web([book(1)]));
+    const second = await buildCoverFile({ ...options, fetch: web([book(1)], { previous: before.bytes.slice() }) as never });
+    expect(second).toMatchObject({ made: 1, reused: 0 });
+    expect(read(second.bytes)[0].look).toHaveLength(1280);
+    const third = await buildCoverFile({ ...options, fetch: web([book(1)], { previous: second.bytes.slice() }) as never });
+    expect(third).toMatchObject({ made: 0, reused: 1 });
+    expect(read(third.bytes)[0].look).toHaveLength(1280);
+  });
+
+  it("keeps a cover whose look can't be made", async () => {
+    const see = async () => { throw new Error("no model"); };
+    const result = await buildCoverFile({ apiUrl: API, previousUrl: null, see, fetch: web([book(1)]) as never });
+    expect(result.made).toBe(1);
+    expect(read(result.bytes)[0].look).toBeUndefined();
+  });
+
   it("makes everything again when the site answers with a web page", async () => {
     expect(await build(web([book(1)], { previous: "<!doctype html>" }), PREVIOUS)).toMatchObject({ made: 1, reused: 0 });
+  });
+
+  it("stops starting new covers when its time is up, and keeps what it has", async () => {
+    const slow = () => { const until = performance.now() + 60; while (performance.now() < until); return new Response(new Uint8Array(png)); };
+    const covers = { "https://covers.test/1.png": slow };
+    const result = await buildCoverFile({ apiUrl: API, previousUrl: null, concurrency: 1, timeLimit: 50, fetch: web([book(1), book(2)], { covers }) as never });
+    expect(read(result.bytes).map((c) => c.id)).toEqual([1]);
+    expect(result.skipped).toEqual([{ id: 2, reason: "out of time" }]);
   });
 
   it("fails when the book list fails", async () => {

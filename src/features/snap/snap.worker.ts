@@ -1,13 +1,16 @@
 import { COVER_FILE, decodeCovers } from "./matcher/coverFile";
 import { photoFeatures } from "./matcher/features";
 import { toGray, type Rgba } from "./matcher/image";
-import { decide, scoreCovers, type CoverEntry, type SnapResult } from "./matcher/match";
+import { similarCovers, views } from "./matcher/similar";
+import type { See } from "./vision";
+import { decide, scoreCovers, type CoverBook, type CoverEntry, type Scored, type SnapResult } from "./matcher/match";
 
 export type ToWorker = { id: number; photo: Rgba };
 export type FromWorker =
   | { id: number; step: "covers" | "looking" }
+  | { id: number; step: "similar"; result: SnapResult; ms: number }
   | { id: number; reason: "unavailable" | "failed" }
-  | { id: number; result: SnapResult; ms: number };
+  | { id: number; result: SnapResult; similar: CoverBook[]; ms: number };
 
 const send = (message: FromWorker) => self.postMessage(message);
 let covers: Promise<CoverEntry[]> | null = null;
@@ -26,6 +29,35 @@ function loadCovers(): Promise<CoverEntry[]> {
   return covers;
 }
 
+let vision: Promise<See> | null = null;
+
+/** Loaded only when a photo matches nothing: about 2.5 MB. Needs WebGL; on the processor alone it takes many seconds. */
+function loadVision(): Promise<See> {
+  vision ??= (async () => {
+    const [{ setBackend }, tools] = await Promise.all([import("@tensorflow/tfjs-core"), import("./vision"), import("@tensorflow/tfjs-backend-webgl")]);
+    if (!(await setBackend("webgl"))) throw new Error("No WebGL");
+    return tools.loadVision(`${import.meta.env.BASE_URL}snap-model/model.json`);
+  })().catch((error) => {
+    vision = null;
+    throw error;
+  });
+  return vision;
+}
+
+/** A photo with fewer details is nearly plain, so any suggestion would be random. */
+const ENOUGH_DETAILS = 50;
+
+async function findSimilar(photo: Rgba, scored: Scored[], shop: CoverEntry[]): Promise<CoverBook[]> {
+  try {
+    const see = await loadVision();
+    const looks: Float32Array[] = [];
+    for (const view of views(photo)) looks.push(await see(view));
+    return similarCovers(looks, scored, shop);
+  } catch {
+    return []; // an extra: without it the answer is still "not found"
+  }
+}
+
 self.onmessage = async ({ data: { id, photo } }: MessageEvent<ToWorker>) => {
   let shop: CoverEntry[];
   try {
@@ -37,8 +69,15 @@ self.onmessage = async ({ data: { id, photo } }: MessageEvent<ToWorker>) => {
   try {
     send({ id, step: "looking" });
     const start = performance.now();
-    const result = decide(scoreCovers(photoFeatures(toGray(photo)), shop));
-    send({ id, result, ms: Math.round(performance.now() - start) });
+    const features = photoFeatures(toGray(photo));
+    const scored = scoreCovers(features, shop);
+    const result = decide(scored);
+    let similar: CoverBook[] = [];
+    if (result.kind === "none" && features.count >= ENOUGH_DETAILS && shop.some((c) => c.look)) {
+      send({ id, step: "similar", result, ms: Math.round(performance.now() - start) });
+      similar = await findSimilar(photo, scored, shop);
+    }
+    send({ id, result, similar, ms: Math.round(performance.now() - start) });
   } catch {
     send({ id, reason: "failed" });
   }

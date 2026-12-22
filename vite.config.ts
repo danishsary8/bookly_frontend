@@ -67,6 +67,8 @@ export default defineConfig(({ mode }) => {
         },
       } : undefined,
     },
+    // Workers load the vision model code only when they need it, which needs real modules.
+    worker: { format: "es" },
     build: {
       sourcemap: uploadSourceMaps ? "hidden" : false,
       // Never inline font files into the CSS: every page would download all of them, even subsets it never shows.

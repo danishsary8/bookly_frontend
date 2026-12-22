@@ -13,7 +13,10 @@ try {
     // Loaded here, so that an old Node version or a missing package is only a warning.
     const { buildCoverFile } = await import("../src/features/snap/coverFingerprints.ts");
     const previousUrl = siteUrl ? `${siteUrl.replace(/\/$/, "")}/snap-covers.bin` : null;
-    const { bytes, made, reused, skipped } = await buildCoverFile({ apiUrl, previousUrl });
+    const see = await import("../src/features/snap/nodeVision.ts").then((m) => m.loadNodeVision()).catch((error) => {
+      console.warn(`The vision model did not start, so photo search has no "similar covers". (${error.message})`);
+    });
+    const { bytes, made, reused, skipped } = await buildCoverFile({ apiUrl, previousUrl, see });
     if (made + reused === 0) throw new Error("no usable covers");
     await writeFile(target, bytes);
     console.log(`Cover fingerprints: ${made} made, ${reused} reused, ${skipped.length} skipped, ${Math.round(bytes.length / 1024)} KB.`);

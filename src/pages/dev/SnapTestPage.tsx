@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Camera, ImageUp } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import type { CoverBook } from "@/features/snap/matcher/match";
 import { snap, SnapError, type SnapAnswer, type SnapStep } from "@/features/snap/snapClient";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { cn } from "@/lib/utils";
@@ -16,17 +17,17 @@ const ERRORS: Record<SnapError["reason"], string> = {
   failed: "Something went wrong. Please try again.",
 };
 const HEADINGS = { best: "Is this your book?", close: "Which one is your book?", none: "We couldn't find this cover" };
-const STEPS: Record<SnapStep, string> = { covers: "Getting covers…", looking: "Looking…" };
-const VERDICTS = ["right", "wrong", "not found"] as const;
-const LABELS = { right: "Right", wrong: "Wrong", "not found": "Not found" };
+const STEPS: Record<SnapStep, string> = { covers: "Getting covers…", looking: "Looking…", similar: "Looking for similar covers…" };
+const VERDICTS = ["right", "wrong", "not found", "under similar"] as const;
+const LABELS = { right: "Right", wrong: "Wrong", "not found": "Not found", "under similar": "Right one is under similar" };
 
 type Row = { inShop: boolean; verdict: (typeof VERDICTS)[number]; answer: SnapAnswer };
 type State = { step: string } | { error: string } | { answer: SnapAnswer; judged: boolean } | null;
 
 function asText(rows: Row[]): string {
-  const lines = rows.map(({ inShop, verdict, answer: { result, ms } }) =>
-    [inShop ? "in shop" : "not in shop", verdict, result.kind, result.books[0]?.book.title ?? "", result.books[0]?.score ?? "", ms].join("\t"));
-  return ["expected\tanswer\tshown\ttitle\tscore\tms", ...lines].join("\n");
+  const lines = rows.map(({ inShop, verdict, answer: { result, similar, ms } }) =>
+    [inShop ? "in shop" : "not in shop", verdict, result.kind, result.books[0]?.book.title ?? "", result.books[0]?.score ?? "", ms, similar.map((b) => b.title).join(", ")].join("\t"));
+  return ["expected\tanswer\tshown\ttitle\tscore\tms\tsimilar", ...lines].join("\n");
 }
 
 function Tally({ rows, label, testId }: { rows: Row[]; label: string; testId: string }) {
@@ -35,6 +36,23 @@ function Tally({ rows, label, testId }: { rows: Row[]; label: string; testId: st
     <p data-testid={testId}>
       {label}: {VERDICTS.map((v) => `${count(v)} ${v}`).join(", ")}
     </p>
+  );
+}
+
+function Books({ books }: { books: { book: CoverBook; score?: number }[] }) {
+  if (books.length === 0) return null;
+  return (
+    <ul className="space-y-3">
+      {books.map(({ book, score }) => (
+        <li key={book.id} className="flex items-center gap-4 rounded-md border border-border bg-card p-3">
+          <img src={book.cover} alt="" className="h-24 w-16 shrink-0 object-contain" />
+          <div className="min-w-0">
+            <p className="font-semibold">{book.title}</p>
+            {score === undefined ? null : <p className="text-sm text-muted-foreground">Score {score}</p>}
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -116,21 +134,17 @@ export default function SnapTestPage() {
         {answer ? (
           <div className="space-y-4">
             <h2 className="font-display text-xl font-bold">{HEADINGS[answer.result.kind]}</h2>
-            <ul className="space-y-3">
-              {answer.result.books.map(({ book, score }) => (
-                <li key={book.id} className="flex items-center gap-4 rounded-md border border-border bg-card p-3">
-                  <img src={book.cover} alt="" className="h-24 w-16 shrink-0 object-contain" />
-                  <div className="min-w-0">
-                    <p className="font-semibold">{book.title}</p>
-                    <p className="text-sm text-muted-foreground">Score {score}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <Books books={answer.result.books} />
+            {answer.similar.length > 0 ? (
+              <>
+                <h3 className="font-semibold">These look similar</h3>
+                <Books books={answer.similar.map((book) => ({ book }))} />
+              </>
+            ) : null}
             <p className="text-sm text-muted-foreground">Took {(answer.ms / 1000).toFixed(1)} seconds.</p>
             {state && "judged" in state && !state.judged ? (
               <div className="flex flex-wrap gap-3">
-                {VERDICTS.map((v) => <Button key={v} variant="outline" onClick={() => judge(v)}>{LABELS[v]}</Button>)}
+                {VERDICTS.filter((v) => v !== "under similar" || answer.similar.length > 0).map((v) => <Button key={v} variant="outline" onClick={() => judge(v)}>{LABELS[v]}</Button>)}
               </div>
             ) : <p>Saved. Take the next photo.</p>}
           </div>

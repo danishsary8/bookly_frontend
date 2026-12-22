@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { snap, SnapError } from "@/features/snap/snapClient";
+import { snap, SnapError, type SnapAnswer } from "@/features/snap/snapClient";
 import type { SnapResult } from "@/features/snap/matcher/match";
 import SnapTestPage from "./SnapTestPage";
 
@@ -17,7 +17,7 @@ vi.mock("@/features/snap/snapClient", async () => {
 
 const book = (id: number, title: string, score: number) =>
   ({ book: { id, title, cover: `https://covers.test/${id}.jpg`, inSeries: false }, score, elsewhere: 20 });
-const found = (kind: SnapResult["kind"], ...books: SnapResult["books"]) => ({ result: { kind, books }, ms: 812 });
+const found = (kind: SnapResult["kind"], ...books: SnapResult["books"]): SnapAnswer => ({ result: { kind, books }, similar: [], ms: 812 });
 const photo = (name = "photo.jpg") => new File(["x"], name, { type: "image/jpeg" });
 const choose = (file = photo()) => fireEvent.change(screen.getByLabelText("Choose a photo"), { target: { files: [file] } });
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
@@ -60,6 +60,17 @@ describe("SnapTestPage", () => {
     expect(await screen.findByRole("heading", { name: "We couldn't find this cover" })).toBeInTheDocument();
   });
 
+  it("suggests covers that look similar, without calling them the shopper's book", async () => {
+    vi.mocked(snap).mockResolvedValue({ ...found("none"), similar: [book(4, "Dracula", 0).book, book(5, "Persuasion", 0).book] });
+    choose();
+    expect(await screen.findByRole("heading", { name: "We couldn't find this cover" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "These look similar" })).toBeInTheDocument();
+    expect(screen.getByText("Dracula")).toBeInTheDocument();
+    expect(screen.queryByText(/Score/)).not.toBeInTheDocument();
+    press("Right one is under similar");
+    expect(screen.getByTestId("tally-in")).toHaveTextContent("0 right, 0 wrong, 0 not found, 1 under similar");
+  });
+
   it.each([
     ["unavailable", "Photo search is not available right now."],
     ["unreadable", "We can't open this photo. Try a JPEG or PNG."],
@@ -93,14 +104,14 @@ describe("SnapTestPage", () => {
     choose();
     await screen.findByRole("heading", { name: "We couldn't find this cover" });
     press("Not found");
-    expect(screen.getByTestId("tally-in")).toHaveTextContent("1 right, 0 wrong, 0 not found");
-    expect(screen.getByTestId("tally-out")).toHaveTextContent("0 right, 0 wrong, 1 not found");
+    expect(screen.getByTestId("tally-in")).toHaveTextContent("1 right, 0 wrong, 0 not found, 0 under similar");
+    expect(screen.getByTestId("tally-out")).toHaveTextContent("0 right, 0 wrong, 1 not found, 0 under similar");
     press("Copy results");
     await waitFor(() => expect(copied).toHaveBeenCalled());
     expect(copied.mock.calls[0][0].split("\n")).toEqual([
-      "expected\tanswer\tshown\ttitle\tscore\tms",
-      "in shop\tright\tbest\tEmma\t88\t812",
-      "not in shop\tnot found\tnone\t\t\t812",
+      "expected\tanswer\tshown\ttitle\tscore\tms\tsimilar",
+      "in shop\tright\tbest\tEmma\t88\t812\t",
+      "not in shop\tnot found\tnone\t\t\t812\t",
     ]);
   });
 });

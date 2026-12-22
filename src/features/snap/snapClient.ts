@@ -1,9 +1,10 @@
 import { PHOTO_SIDE } from "./matcher/features";
-import type { SnapResult } from "./matcher/match";
+import type { CoverBook, SnapResult } from "./matcher/match";
 import type { FromWorker, ToWorker } from "./snap.worker";
 
-export type SnapStep = "covers" | "looking";
-export type SnapAnswer = { result: SnapResult; ms: number };
+export type SnapStep = "covers" | "looking" | "similar";
+/** `similar`: covers that only look alike, when none matches. Suggestions, never "your book". */
+export type SnapAnswer = { result: SnapResult; similar: CoverBook[]; ms: number };
 
 export class SnapError extends Error {
   readonly reason: "unavailable" | "unreadable" | "failed";
@@ -37,6 +38,9 @@ export async function openPhoto(file: File): Promise<ImageData> {
   }
 }
 
+/** Similar covers are an extra: after this the shopper gets the answer without them. */
+const SIMILAR_LIMIT = 15_000;
+
 type Waiting = { done: (answer: SnapAnswer) => void; fail: (error: SnapError) => void; onStep?: (step: SnapStep) => void };
 const waiting = new Map<number, Waiting>();
 let worker: Worker | null = null;
@@ -48,10 +52,17 @@ function getWorker(): Worker {
   worker.onmessage = ({ data }: MessageEvent<FromWorker>) => {
     const call = waiting.get(data.id);
     if (!call) return;
-    if ("step" in data) return call.onStep?.(data.step);
+    if ("step" in data) {
+      call.onStep?.(data.step);
+      if (data.step === "similar")
+        setTimeout(() => {
+          if (waiting.delete(data.id)) call.done({ result: data.result, similar: [], ms: data.ms });
+        }, SIMILAR_LIMIT);
+      return;
+    }
     waiting.delete(data.id);
     if ("reason" in data) call.fail(new SnapError(data.reason));
-    else call.done({ result: data.result, ms: data.ms });
+    else call.done({ result: data.result, similar: data.similar, ms: data.ms });
   };
   worker.onerror = () => {
     // The worker could not start or crashed: everyone waiting is told, and the next photo starts a new one.
@@ -63,7 +74,7 @@ function getWorker(): Worker {
   return worker;
 }
 
-/** Finds the shop's books that look like the photo. Works on this device; only the cover file is downloaded. */
+/** Finds the shop's books that look like the photo. Works on this device; only the cover file and the vision model are downloaded. */
 export async function snap(file: File, onStep?: (step: SnapStep) => void): Promise<SnapAnswer> {
   const { width, height, data } = await openPhoto(file);
   return new Promise((done, fail) => {

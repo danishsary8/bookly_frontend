@@ -28,7 +28,8 @@ const CANDIDATES = 12;
 const MIN_PAIRS = 6;
 
 export type CoverBook = { id: number; title: string; cover: string; inSeries: boolean };
-export type CoverEntry = CoverBook & { features: Features };
+/** `look`: what the vision model sees (similar.ts); missing when it could not be made. */
+export type CoverEntry = CoverBook & { features: Features; look?: Uint8Array };
 export type Scored = { book: CoverBook } & Aligned;
 export type SnapResult = { kind: "best" | "close" | "none"; books: Scored[] };
 
@@ -130,7 +131,8 @@ export function scoreCovers(photo: Features, covers: CoverEntry[]): Scored[] {
     .map((i) => ({ cover: covers[i], pairs: pairUp(photo, covers[i].features) }))
     .sort((a, b) => b.pairs.length - a.pairs.length);
   return paired
-    .map(({ cover: { features, ...book }, pairs }, rank) => {
+    .map(({ cover: { features, id, title, cover, inSeries }, pairs }, rank) => {
+      const book = { id, title, cover, inSeries };
       if (rank >= CANDIDATES || pairs.length < MIN_PAIRS * 2) return { book, score: 0, elsewhere: 0 };
       const from = new Float32Array(pairs.length);
       const to = new Float32Array(pairs.length);

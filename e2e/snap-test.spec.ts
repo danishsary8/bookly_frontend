@@ -3,6 +3,8 @@ import sharp from "sharp";
 import { encodeCovers } from "../src/features/snap/matcher/coverFile";
 import type { Rgba } from "../src/features/snap/matcher/image";
 import { drawCover, drawnShop, takePhoto } from "../src/features/snap/matcher/testPictures";
+import { packLook } from "../src/features/snap/matcher/similar";
+import { loadNodeVision } from "../src/features/snap/nodeVision";
 import { stayOffline } from "./offline";
 
 const picture = ({ width, height, data }: Rgba) => sharp(Buffer.from(data.buffer), { raw: { width, height, channels: 4 } }).removeAlpha();
@@ -51,4 +53,27 @@ test("explains files it cannot open and photos with nothing on them", async ({ p
   const plain = await sharp({ create: { width: 600, height: 800, channels: 3, background: "#fff" } }).jpeg().toBuffer();
   await choose(page, jpeg("plain.jpg", plain));
   await expect(page.getByRole("heading", { name: "We couldn't find this cover" })).toBeVisible();
+});
+
+test("suggests similar covers for a book that is not in the shop, still without sending the photo", async ({ page }) => {
+  const see = await loadNodeVision();
+  const shop = [];
+  for (const cover of drawnShop()) shop.push({ ...cover, title: `Drawn book ${cover.id}`, look: packLook(await see(drawCover(cover.id))) });
+  await open(page, { body: Buffer.from(encodeCovers(shop)), contentType: "application/octet-stream" });
+  const sent: string[] = [];
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    asked.push(new URL(request.url()).pathname);
+    if (request.method() !== "GET" || request.postDataBuffer()) sent.push(`${request.method()} ${request.url()}`);
+  });
+  await choose(page, jpeg("known.jpg", await picture(takePhoto(drawCover(7), 7, false)).jpeg().toBuffer()));
+  await expect(page.getByRole("heading", { name: "Is this your book?" })).toBeVisible();
+  expect(asked.filter((path) => path.includes("snap-model"))).toEqual([]); // only loaded when nothing matches
+
+  await choose(page, jpeg("unknown.jpg", await picture(takePhoto(drawCover(105), 105, false)).jpeg().toBuffer()));
+  await expect(page.getByRole("heading", { name: "We couldn't find this cover" })).toBeVisible({ timeout: 40_000 });
+  await expect(page.getByRole("heading", { name: "These look similar" })).toBeVisible();
+  await expect(page.getByText(/^Drawn book \d+$/)).toHaveCount(6);
+  expect(asked.filter((path) => path.includes("snap-model")).length).toBeGreaterThan(0);
+  expect(sent).toEqual([]);
 });

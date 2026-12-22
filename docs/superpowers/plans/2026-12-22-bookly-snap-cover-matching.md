@@ -215,6 +215,16 @@ export function snap(file: File): Promise<{ result: SnapResult; ms: number }>; /
 - [ ] **Step 5: Browser test.** `e2e/snap-test.spec.ts` serves a small cover file made from drawn covers, chooses a drawn photo at phone and computer sizes, and expects "Is this your book?" with the right title. It also records every request after the photo is chosen and expects none with a body. A second test serves `index.html` for the cover file and expects the "not available" message. Run `npx playwright test e2e/snap-test.spec.ts --trace off`. Expected: all pass.
 - [ ] **Step 6:** Commit: `Add a private page to test photo search`
 
+### Task 8 (added while building, done before Task 7): Similar covers
+
+The owner asked for a smart part. See "Addition: similar covers" in the spec.
+
+- `matcher/similar.ts`: `views(photo)`, `packLook(look)`, `similarCovers(photoLooks, scored, covers)`; at most 6, likeness plus 0.01 per matching detail.
+- `vision.ts` runs the model; `nodeVision.ts` starts it for the build; the worker starts it with WebGL, only when no cover matches.
+- `CoverEntry.look` is optional, in the cover file and in the build: a cover without one still matches photos.
+- `scripts/shrink-snap-model.mjs` makes `public/snap-model` from Google's files.
+- The page shows "These look similar" and counts "Right one is under similar".
+
 ### Task 7: Check everything and hand over the phone test
 
 **Files:** Modify `docs/WORKLOG.md`. Create `docs/SNAP_PHONE_TEST.md`.
