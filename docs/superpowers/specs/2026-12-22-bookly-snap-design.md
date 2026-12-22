@@ -1,6 +1,6 @@
 # Bookly Snap (search by photo) — design (2026-12-22, version 2)
 
-Status: waiting for the owner's approval. No feature code exists yet.
+Status: approved by the owner on 2026-12-22. No feature code exists yet.
 Version 1 used Gemini to read covers. The owner chose our own cover matching instead.
 
 ## Intent
@@ -97,7 +97,8 @@ reachable). The website version will be new code, so these numbers must be measu
 No changes: no new endpoint, table, key or running cost.
 
 ## Testing
-- Matching: a small set of saved covers with tilted, dark, blurred and unknown photos, run in CI.
+- Matching: covers drawn by the tests (real covers are other people's artwork, so they are not committed), with tilted, dark,
+  blurred and unknown photos, run in CI. Real covers are measured by a separate script.
 - Fingerprint script: missing covers, API down, reuse, removed books.
 - Screens: unit tests, plus browser tests at phone and computer sizes in both languages.
 - Real phones: one iPhone and one Android phone, checked by the owner.

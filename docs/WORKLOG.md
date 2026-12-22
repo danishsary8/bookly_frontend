@@ -1328,5 +1328,5 @@ Branch: `feature/telegram-shopping` (pairs with the backend branch of the same n
 - Regenerated API types. Lint, typecheck, production build and both Chromium admin smoke tests on the build passed. The development route sweep reached its six-minute timeout. The unit run had 807 passes, three live tests skipped and one catalogue failure under concurrent load. All five catalogue tests passed alone without code changes. All five staff activity tests passed.
 
 ## Bookly Snap: search by photo (design only, 2026-12-22)
-- Owner chose our own cover matching in the browser instead of Gemini. Design: `docs/superpowers/specs/2026-12-22-bookly-snap-design.md`. Waiting for approval; no feature code.
+- Owner chose our own cover matching in the browser instead of Gemini. Design: `docs/superpowers/specs/2026-12-22-bookly-snap-design.md`. Approved. Plan for part 1 (matching code and test page): `docs/superpowers/plans/2026-12-22-bookly-snap-cover-matching.md`, waiting for review; no feature code.
 - Throwaway test on 183 live covers with computer-made photos: 183/183 easy, 165/183 hard, no wrong book shown. Not yet verified with real phone photos or Khmer covers.
