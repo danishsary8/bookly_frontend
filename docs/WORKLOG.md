@@ -1326,3 +1326,7 @@ Branch: `feature/telegram-shopping` (pairs with the backend branch of the same n
 
 - Deploy backend #192 first. The staff and admin portals report workspace input at most once every 30 seconds per tab. The browser shares acknowledged activity across tabs, warns at about 28 minutes, and clears the staff session at 30 minutes idle or absolute expiry. Customer sessions are independent.
 - Regenerated API types. Lint, typecheck, production build and both Chromium admin smoke tests on the build passed. The development route sweep reached its six-minute timeout. The unit run had 807 passes, three live tests skipped and one catalogue failure under concurrent load. All five catalogue tests passed alone without code changes. All five staff activity tests passed.
+
+## Bookly Snap: search by photo (design only, 2026-12-22)
+- Owner chose our own cover matching in the browser instead of Gemini. Design: `docs/superpowers/specs/2026-12-22-bookly-snap-design.md`. Waiting for approval; no feature code.
+- Throwaway test on 183 live covers with computer-made photos: 183/183 easy, 165/183 hard, no wrong book shown. Not yet verified with real phone photos or Khmer covers.

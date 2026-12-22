@@ -1,0 +1,106 @@
+# Bookly Snap (search by photo) — design (2026-12-22, version 2)
+
+Status: waiting for the owner's approval. No feature code exists yet.
+Version 1 used Gemini to read covers. The owner chose our own cover matching instead.
+
+## Intent
+A shopper has a book in front of them and does not want to type its title, especially in Khmer. They photograph the
+cover or the barcode, and Bookly answers "do you sell this book?". The owner approved the name, features and screens.
+Khmer label: ស្វែងរកតាមរូបភាព.
+
+## Goals
+**Release 1**
+1. **Snap a Cover**: take a photo (phone), or choose, drop or paste one (computer).
+2. **Scan the Barcode**: a photo of the back cover finds the book by ISBN.
+3. **Best Match**: "Is this your book?" with price, stock and Add to cart.
+4. **Close Matches**: several possible books, or "We couldn't find this cover" with books to try.
+5. **Type the Title** (was Fix the Title): a search field on the not-found screen, using the normal search.
+
+**Release 2** (own plan): Focus Box, Add a Hint, Ask Us to Get It.
+
+## Non-goals
+Reading words from a cover, the same book with a different cover (only the barcode can find that), covers that only look
+alike, image URLs, a live camera view, the Telegram bot.
+
+## Anti-goals (a failure even if it "works")
+- Showing the wrong book as if we were sure.
+- Sending the shopper's photo to any server, ours included.
+- Slowing down pages for shoppers who don't use Snap.
+- A failed fingerprint build stopping the website from deploying.
+
+## Approaches considered
+1. **Match against our own covers, in the browser (chosen).** Free, private, no key, and it does not need to read Khmer.
+   Trade-off: finds only covers we have, and is more work to build.
+2. **Gemini reads the cover.** Handles different covers and names books we don't sell. Needs a key, costs about $1 per
+   1,000 photos (estimate), sends photos to Google, and Khmer accuracy is not proven.
+3. **Match on our server.** The free host sleeps, is slow, and PHP has no suitable image library.
+
+## Evidence so far
+A throwaway Python/OpenCV test on 183 live covers, 300 details per cover, with computer-made photos and a cut-off of 25
+matching details:
+
+| | Easy | Hard (tilt, blur, glare, covered corner) |
+|---|---|---|
+| Right book | 183/183 | 165/183 |
+| Wrong book | 0 | 0 |
+| Not sure | 0 | 18 |
+| Book removed from the shop, wrongly matched | 4 | 1 |
+
+The wrong matches were other volumes of the same series. Not tested: real phone photos, and Khmer covers (only one was
+reachable). The website version will be new code, so these numbers must be measured again.
+
+## Step 0: test before building the feature
+1. Build the fingerprint and matching code, and repeat the test above. It must do about as well.
+2. Build a small test page, not linked from the site. The owner tries about 20 real books that are in the shop, at least
+   10 Khmer, plus 5 that are not, on their own phone.
+- **Pass:** at least 8 in 10 books in the shop are found, and no wrong book is shown as Best Match.
+- **Fail:** stop and decide together (improve it, or go back to approach 2).
+
+## How it works
+### Making the fingerprints
+- `scripts/generate-cover-fingerprints.mjs` runs before the website build, like `generate-home-books.mjs` does today. It
+  reads every book from `GET /books`, downloads the covers and writes one static file.
+- A fingerprint is up to 300 details per cover: a position and 32 bytes each (ORB features).
+- It reuses unchanged covers from the last published file, so most builds only process new ones.
+- A cover that can't be downloaded is skipped and listed in the build log. If the whole step fails, the build continues
+  and the Snap button stays hidden.
+- **New books** become findable after the next website build. A daily rebuild keeps this under about a day (my call). It
+  needs a Vercel deploy hook, which the owner creates and saves as a GitHub secret.
+
+### Searching
+1. The shopper picks a photo. The browser shrinks it.
+2. It looks for an ISBN barcode. Found: `GET /books?q=<isbn>`. If the shop has no such ISBN, ask for the front cover.
+3. Otherwise it downloads the fingerprint file once and compares, in a background worker so the page doesn't freeze.
+4. The best candidates get a position check: the matching details must line up like one flat cover.
+5. The matched books' price and stock are read live from the API. A book that is no longer sold is dropped.
+
+### Result rules
+- **Best Match:** score of 25 or more, clearly ahead of second place. Tune the numbers in step 0.
+- **Close Matches:** two or more books close together, a weaker score (from about 20), or a book in a series: show the
+  other volumes too, and let the shopper choose.
+- **Not found:** anything lower. Offer Type the Title and popular books. Never call these matches.
+
+### Size, speed and privacy
+- About 4 MB for 402 books now. Try to halve it. It loads only after the shopper picks a photo, and shows progress.
+- Target: a result within 3 seconds on a mid-range Android phone once the file is loaded.
+- Revisit this design at about 2,000 books, when the file becomes too large.
+- Message: "Your photo stays on your device."
+
+### Website
+- The button sits inside the header search field and the search page field, 44x44 px, with a label for screen readers.
+- Phone: bottom sheet with "Take a photo" (opens the phone's camera app) and "Choose a photo". Computer: panel with
+  drop, paste and choose. No change to the camera or script security settings.
+- Results open at `/search/photo`. The photo is in memory only, so a refresh returns to the start.
+- Works in iPhone Safari, by keyboard, in English and Khmer. The owner checks the Khmer wording.
+
+### Backend
+No changes: no new endpoint, table, key or running cost.
+
+## Testing
+- Matching: a small set of saved covers with tilted, dark, blurred and unknown photos, run in CI.
+- Fingerprint script: missing covers, API down, reuse, removed books.
+- Screens: unit tests, plus browser tests at phone and computer sizes in both languages.
+- Real phones: one iPhone and one Android phone, checked by the owner.
+
+## Left to the builder
+The barcode library, the file format, exact scores, file and function names.
