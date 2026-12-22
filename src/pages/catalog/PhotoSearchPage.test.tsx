@@ -97,6 +97,13 @@ it("is careful with one weak match, and shows the other volumes of a series", as
   await waitFor(() => expect(books).toHaveBeenCalledWith(expect.objectContaining({ series_id: 44 })));
 });
 
+it("does not call it the shopper's book when only one band of the cover matches", async () => {
+  snap.mockResolvedValue({ result: { kind: "close", books: [{ ...scored(5, 46), elsewhere: 3 }] }, similar: [] });
+  setSnapPhoto(photo());
+  open();
+  expect(await screen.findByRole("heading", { name: "This may be your book" })).toBeInTheDocument();
+});
+
 it("offers a title search and covers that look alike when nothing matches", async () => {
   snap.mockResolvedValue({ result: { kind: "none", books: [] }, similar: [cover(12), cover(4)] });
   const user = userEvent.setup();

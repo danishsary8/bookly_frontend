@@ -10,10 +10,10 @@ export const CLEAR_LEAD = 1.5;
 /**
  * A score below STRONG_SCORE also needs this many matching details outside the busiest strip of the cover. Publishers put
  * the same band on different books: a photo of Penguin's Frankenstein matches Penguin's Wuthering Heights with 27 details,
- * nearly all in that band.
+ * nearly all in that band. Two covers of one series reach 46 that way.
  */
 export const BEST_ELSEWHERE = 10;
-export const STRONG_SCORE = 40;
+export const STRONG_SCORE = 60;
 export const MAX_CLOSE = 6;
 
 /** Two descriptions of the same detail differ in fewer bits than this, out of 256. */
@@ -30,7 +30,8 @@ const MIN_PAIRS = 6;
 export type CoverBook = { id: number; title: string; cover: string; inSeries: boolean };
 /** `look`: what the vision model sees (similar.ts); missing when it could not be made. */
 export type CoverEntry = CoverBook & { features: Features; look?: Uint8Array };
-export type Scored = { book: CoverBook } & Aligned;
+/** `outline`: the corners of the cover in the photo (x, y from 0 to 1 four times), filled in by search.ts. */
+export type Scored = { book: CoverBook; outline?: number[] } & Aligned;
 export type SnapResult = { kind: "best" | "close" | "none"; books: Scored[] };
 
 function countBits(v: number): number {
@@ -133,7 +134,7 @@ export function scoreCovers(photo: Features, covers: CoverEntry[]): Scored[] {
   return paired
     .map(({ cover: { features, id, title, cover, inSeries }, pairs }, rank) => {
       const book = { id, title, cover, inSeries };
-      if (rank >= CANDIDATES || pairs.length < MIN_PAIRS * 2) return { book, score: 0, elsewhere: 0 };
+      if (rank >= CANDIDATES || pairs.length < MIN_PAIRS * 2) return { book, score: 0, elsewhere: 0, place: null };
       const from = new Float32Array(pairs.length);
       const to = new Float32Array(pairs.length);
       for (let i = 0; i < pairs.length; i += 2) {
@@ -145,14 +146,39 @@ export function scoreCovers(photo: Features, covers: CoverEntry[]): Scored[] {
     .sort((a, b) => b.score - a.score);
 }
 
+/** Enough, and not only one band of the cover: may be called the shopper's book. */
+export const convincing = ({ score, elsewhere }: Scored): boolean =>
+  score >= STRONG_SCORE || (score >= BEST_SCORE && elsewhere >= BEST_ELSEWHERE);
+
+/** Whether the point x, y lies inside the four corners. */
+export function inside(outline: number[], x: number, y: number): boolean {
+  let within = false;
+  for (let i = 0, j = 6; i < 8; j = i, i += 2) {
+    const [ax, ay, bx, by] = [outline[i], outline[i + 1], outline[j], outline[j + 1]];
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) within = !within;
+  }
+  return within;
+}
+
+const middleOf = (outline: number[]): [number, number] => [
+  (outline[0] + outline[2] + outline[4] + outline[6]) / 4,
+  (outline[1] + outline[3] + outline[5] + outline[7]) / 4,
+];
+
+/** Two covers in different places of the photo are two books; in the same place, one of them is a look-alike. */
+const apart = (a: Scored, b: Scored): boolean =>
+  !!a.outline && !!b.outline && !inside(a.outline, ...middleOf(b.outline)) && !inside(b.outline, ...middleOf(a.outline));
+
 export function decide(scored: Scored[]): SnapResult {
   const books = scored.filter((s) => s.score >= CLOSE_SCORE).slice(0, MAX_CLOSE);
   if (books.length === 0) return { kind: "none", books: [] };
+  const first = scored[0];
+  const others = scored.filter((s) => s !== first && convincing(s) && apart(first, s));
   // The runner-up counts even when it is too weak to be offered on its own.
-  const [first, second] = scored;
+  const second = scored.find((s) => s !== first && !others.includes(s));
   const clear = !second || first.score >= CLEAR_LEAD * second.score;
   // Volumes of a series often share most of their cover, so the shopper chooses.
-  const convincing = first.score >= STRONG_SCORE || (first.score >= BEST_SCORE && first.elsewhere >= BEST_ELSEWHERE);
-  const sure = convincing && !first.book.inSeries && clear;
-  return sure ? { kind: "best", books: [first] } : { kind: "close", books: books.length === 1 && !clear ? [first, second] : books };
+  if (convincing(first) && !first.book.inSeries && clear)
+    return others.length ? { kind: "close", books: [first, ...others].slice(0, MAX_CLOSE) } : { kind: "best", books: [first] };
+  return { kind: "close", books: books.length === 1 && second && !clear ? [first, second] : books };
 }

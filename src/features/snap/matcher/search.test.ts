@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { toGray } from "./image.ts";
+import { resize, toGray, type Gray } from "./image.ts";
 import { decide, scoreCovers } from "./match.ts";
 import { searchPhoto } from "./search.ts";
 import { drawCover, drawnShop, lookAt, onBusyScreen, takePhoto } from "./testPictures.ts";
@@ -37,4 +37,17 @@ it("finds a small book that is not in the middle", { timeout: 60_000 }, () => {
     for (let y = 0; y < part.height; y++) cut.set(data.subarray((top + y) * width + left, (top + y) * width + left + part.width), y * part.width);
     expect(searchPhoto({ ...part, data: cut }, shop).result).toMatchObject({ kind: "best", books: [{ book: { id } }] });
   }
+});
+
+it("offers the book in the middle too when a larger one lies at the edge", { timeout: 60_000 }, () => {
+  const table: Gray = { width: 1125, height: 1500, data: new Uint8Array(1125 * 1500).fill(120) };
+  const lay = (id: number, height: number, left: number, top: number) => {
+    const cover = resize(toGray(drawCover(id)), Math.round(height / 1.5), height);
+    for (let y = 0; y < height; y++) table.data.set(cover.data.subarray(y * cover.width, Math.min((y + 1) * cover.width, y * cover.width + table.width - left)), (top + y) * table.width + left);
+  };
+  lay(5, 900, 20, 20);
+  lay(9, 420, 480, 640);
+  const { result } = searchPhoto(table, shop);
+  expect(result.kind).toBe("close");
+  expect(result.books.map((b) => b.book.id)).toEqual([9, 5]);
 });
