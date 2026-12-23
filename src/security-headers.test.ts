@@ -34,6 +34,13 @@ describe("Content-Security-Policy", () => {
     expect(scripts).not.toContain("unsafe-eval");
   });
 
+  it("lets only the photo search worker run WebAssembly, and gives it nothing outside this site", () => {
+    expect(header("Content-Security-Policy")).not.toContain("wasm");
+    const at = vercel.headers.findIndex((h) => h.source === "/assets/snap.worker-(.*)");
+    expect(at).toBeGreaterThan(vercel.headers.findIndex((h) => h.source === "/(.*)")); // the last rule wins
+    expect(vercel.headers[at].headers).toEqual([{ key: "Content-Security-Policy", value: "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'" }]);
+  });
+
   it("lets the site call the production API", () => {
     const api = readFileSync(".env.production", "utf8").match(/^VITE_API_BASE_URL=(\S+)/m)![1];
     expect(directive(header("Content-Security-Policy"), "connect-src")).toContain(origin(api));

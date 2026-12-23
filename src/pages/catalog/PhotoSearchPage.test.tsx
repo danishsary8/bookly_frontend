@@ -47,7 +47,7 @@ afterEach(() => {
 });
 
 it("starts from the lens in the search field and shows the one matching book", async () => {
-  snap.mockResolvedValue({ result: { kind: "best", books: [scored(7, 80)] }, similar: [] });
+  snap.mockResolvedValue({ result: { kind: "best", books: [scored(7, 80)] }, similar: [], titled: [] });
   const user = userEvent.setup();
   open("/books");
   await user.click(screen.getByRole("button", { name: "Search by photo" }));
@@ -82,7 +82,7 @@ it("takes a pasted photo but leaves pasted text alone", async () => {
 });
 
 it("lets the shopper choose between several books, best first", async () => {
-  snap.mockResolvedValue({ result: { kind: "close", books: [scored(9, 40), scored(3, 38)] }, similar: [] });
+  snap.mockResolvedValue({ result: { kind: "close", books: [scored(9, 40), scored(3, 38)] }, similar: [], titled: [] });
   setSnapPhoto(photo());
   open();
   expect(await screen.findByRole("heading", { name: "Which one is your book?" })).toBeInTheDocument();
@@ -92,7 +92,7 @@ it("lets the shopper choose between several books, best first", async () => {
 
 it("is careful with one weak match, and shows the other volumes of a series", async () => {
   vi.spyOn(catalogApi, "book").mockResolvedValue({ id: 5, series: { id: 44, title: "Saga" } } as unknown as BookDetail);
-  snap.mockResolvedValue({ result: { kind: "close", books: [scored(5, 21, true)] }, similar: [] });
+  snap.mockResolvedValue({ result: { kind: "close", books: [scored(5, 21, true)] }, similar: [], titled: [] });
   setSnapPhoto(photo());
   open();
   expect(await screen.findByRole("heading", { name: "This may be your book" })).toBeInTheDocument();
@@ -100,21 +100,21 @@ it("is careful with one weak match, and shows the other volumes of a series", as
 });
 
 it("does not call it the shopper's book when only one band of the cover matches", async () => {
-  snap.mockResolvedValue({ result: { kind: "close", books: [{ ...scored(5, 46), elsewhere: 3 }] }, similar: [] });
+  snap.mockResolvedValue({ result: { kind: "close", books: [{ ...scored(5, 46), elsewhere: 3 }] }, similar: [], titled: [] });
   setSnapPhoto(photo());
   open();
   expect(await screen.findByRole("heading", { name: "This may be your book" })).toBeInTheDocument();
 });
 
 it("does not call a book at the edge of the photo the shopper's book", async () => {
-  snap.mockResolvedValue({ result: { kind: "best", books: [{ ...scored(5, 90), outline: [0.7, 0.1, 1, 0.1, 1, 0.5, 0.7, 0.5] }] }, similar: [] });
+  snap.mockResolvedValue({ result: { kind: "best", books: [{ ...scored(5, 90), outline: [0.7, 0.1, 1, 0.1, 1, 0.5, 0.7, 0.5] }] }, similar: [], titled: [] });
   setSnapPhoto(photo());
   open();
   expect(await screen.findByRole("heading", { name: "This may be your book" })).toBeInTheDocument();
 });
 
 it("offers a title search and covers that look alike when nothing matches", async () => {
-  snap.mockResolvedValue({ result: { kind: "none", books: [] }, similar: [cover(12), cover(4)] });
+  snap.mockResolvedValue({ result: { kind: "none", books: [] }, similar: [cover(12), cover(4)], titled: [] });
   const user = userEvent.setup();
   setSnapPhoto(photo());
   open();
@@ -127,7 +127,7 @@ it("offers a title search and covers that look alike when nothing matches", asyn
 });
 
 it.each([["dark", "This photo is too dark"], ["blurred", "This photo is blurred"]] as const)("says what to do about a %s photo", async (problem, heading) => {
-  snap.mockResolvedValue({ result: { kind: "none", books: [], problem }, similar: [] });
+  snap.mockResolvedValue({ result: { kind: "none", books: [], problem }, similar: [], titled: [] });
   setSnapPhoto(photo());
   open();
   expect(await screen.findByRole("heading", { name: heading })).toBeInTheDocument();
@@ -136,7 +136,7 @@ it.each([["dark", "This photo is too dark"], ["blurred", "This photo is blurred"
 
 it("does not show a matched book that is no longer sold", async () => {
   books.mockResolvedValue(page([]));
-  snap.mockResolvedValue({ result: { kind: "best", books: [scored(7, 80)] }, similar: [] });
+  snap.mockResolvedValue({ result: { kind: "best", books: [scored(7, 80)] }, similar: [], titled: [] });
   setSnapPhoto(photo());
   open();
   expect(await screen.findByRole("heading", { name: "We couldn't find this cover" })).toBeInTheDocument();
@@ -145,7 +145,7 @@ it("does not show a matched book that is no longer sold", async () => {
 
 it("still names the book when prices can't be loaded", async () => {
   books.mockRejectedValue(new ApiError({ kind: "server", status: 503, message: "Down" }));
-  snap.mockResolvedValue({ result: { kind: "best", books: [scored(7, 80)] }, similar: [] });
+  snap.mockResolvedValue({ result: { kind: "best", books: [scored(7, 80)] }, similar: [], titled: [] });
   setSnapPhoto(photo());
   open();
   expect(await screen.findByRole("link", { name: /Cover 7/ })).toHaveAttribute("href", "/books/7");
@@ -169,7 +169,7 @@ it("finds a book by the ISBN of its barcode, and never by a similar number", asy
 });
 
 it("searches only the framed part, by keyboard too", async () => {
-  snap.mockResolvedValue({ result: { kind: "none", books: [] }, similar: [] });
+  snap.mockResolvedValue({ result: { kind: "none", books: [] }, similar: [], titled: [] });
   const user = userEvent.setup();
   setSnapPhoto(photo());
   open();
@@ -199,9 +199,31 @@ it.each([
 
 it("asks to sign in like every other Add to cart button", async () => {
   const add = vi.spyOn(cartApi, "addItem");
-  snap.mockResolvedValue({ result: { kind: "best", books: [scored(7, 80)] }, similar: [] });
+  snap.mockResolvedValue({ result: { kind: "best", books: [scored(7, 80)] }, similar: [], titled: [] });
   setSnapPhoto(photo());
   open();
   await userEvent.click(await screen.findByRole("button", { name: "Add to cart" }));
   expect(add).not.toHaveBeenCalled();
+});
+
+it("offers books with the title that was read, as a question, and drops them when they are no longer sold", async () => {
+  const answer = { result: { kind: "none" as const, books: [], problem: "blurred" as const }, similar: [], titled: [cover(7), cover(3)] };
+  snap.mockResolvedValue(answer);
+  setSnapPhoto(photo());
+  open();
+  expect(await screen.findByRole("heading", { name: "Same title, different cover?" })).toBeInTheDocument();
+  expect(await screen.findByRole("link", { name: "Book 7" })).toHaveAttribute("href", "/books/7");
+  expect(screen.getAllByRole("link", { name: /^Book \d$/ }).map((a) => a.textContent)).toEqual(["Book 7", "Book 3"]);
+  expect(screen.queryByRole("heading", { name: "Is this your book?" })).not.toBeInTheDocument();
+  expect(screen.queryByText("Popular book")).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Ask us on Telegram" })).toBeInTheDocument();
+});
+
+it("says that the cover was not found when the book with that title is no longer sold", async () => {
+  snap.mockResolvedValue({ result: { kind: "none", books: [] }, similar: [], titled: [cover(7)] });
+  books.mockResolvedValue(page([]));
+  setSnapPhoto(photo());
+  open();
+  expect(await screen.findByRole("heading", { name: "We couldn't find this cover" })).toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "Same title, different cover?" })).not.toBeInTheDocument();
 });

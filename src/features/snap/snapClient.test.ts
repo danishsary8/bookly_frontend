@@ -59,8 +59,8 @@ it("passes on an ISBN and similar covers", async () => {
   await expect(first.answer).resolves.toEqual({ isbn: "9780785193999" });
   const second = await start();
   second.worker.onmessage({ data: { id: second.id, step: "similar", result: none } });
-  second.worker.onmessage({ data: { id: second.id, result: none, similar: [dracula] } });
-  await expect(second.answer).resolves.toEqual({ result: none, similar: [dracula] });
+  second.worker.onmessage({ data: { id: second.id, result: none, similar: [dracula], titled: [] } });
+  await expect(second.answer).resolves.toEqual({ result: none, similar: [dracula], titled: [] });
   expect(workers).toHaveLength(1);
 });
 
@@ -68,10 +68,25 @@ it("does not wait for similar covers longer than 20 seconds", async () => {
   const { answer, worker, id } = await start();
   worker.onmessage({ data: { id, step: "similar", result: none } });
   await vi.advanceTimersByTimeAsync(20_000);
-  await expect(answer).resolves.toEqual({ result: none, similar: [] });
-  worker.onmessage({ data: { id, result: none, similar: [dracula] } }); // too late: ignored
+  await expect(answer).resolves.toEqual({ result: none, similar: [], titled: [] });
+  worker.onmessage({ data: { id, result: none, similar: [dracula], titled: [] } }); // too late: ignored
   await start();
   expect(workers).toHaveLength(2); // the slow one is not used again
+});
+
+it("gives similar covers their full time after a slow title search", async () => {
+  const { answer, worker, id } = await start();
+  worker.onmessage({ data: { id, step: "title", result: none } });
+  await vi.advanceTimersByTimeAsync(30_000);
+  worker.onmessage({ data: { id, step: "similar", result: none } });
+  await vi.advanceTimersByTimeAsync(15_000);
+  worker.onmessage({ data: { id, result: none, similar: [dracula], titled: [] } });
+  await expect(answer).resolves.toEqual({ result: none, similar: [dracula], titled: [] });
+
+  const next = await start();
+  next.worker.onmessage({ data: { id: next.id, step: "title", result: none } });
+  await vi.advanceTimersByTimeAsync(35_000);
+  await expect(next.answer).resolves.toEqual({ result: none, similar: [], titled: [] });
 });
 
 it("starts a new worker after a crash", async () => {

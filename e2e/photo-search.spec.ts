@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
 import { encodeCovers } from "../src/features/snap/matcher/coverFile";
@@ -149,6 +150,29 @@ test("tells the shopper that a photo is too dark", async ({ page }) => {
   await search(page, { name: "photo.jpg", mimeType: "image/jpeg", buffer });
   await expect(heading(page, "This photo is too dark")).toBeVisible({ timeout: 40_000 });
   await expect(page.getByRole("link", { name: "Ask us on Telegram" })).toBeVisible();
+  await noAxeViolations(page);
+});
+
+test("reads the title when the shop has the book with another cover, still without sending the photo", async ({ page }) => {
+  const shop = named.map((c) => (c.id === 7 ? { ...c, title: "Secret Wars" } : c));
+  await openShop(page, { body: Buffer.from(encodeCovers(shop)), contentType: "application/octet-stream" });
+  // The rule that Vercel sends with the worker (vercel.json): the reader must work under it.
+  const { headers } = JSON.parse(readFileSync("vercel.json", "utf8")) as { headers: { source: string; headers: { key: string; value: string }[] }[] };
+  const policy = headers.find((h) => h.source.startsWith("/assets/snap.worker"))!.headers[0].value;
+  await page.route(/\/assets\/snap\.worker-/, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, headers: { ...response.headers(), "content-security-policy": policy } });
+  });
+  const sent = watchSending(page);
+  const words = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900"><rect y="60" width="600" height="300" fill="#f7e08a"/><g font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-weight="bold" font-size="100" fill="#a01818" text-anchor="middle"><text x="300" y="190">SECRET</text><text x="300" y="310">WARS</text></g></svg>`;
+  const buffer = await picture(drawCover(105)).resize(600, 900, { fit: "fill" }).composite([{ input: Buffer.from(words) }]).jpeg().toBuffer();
+  await search(page, { name: "photo.jpg", mimeType: "image/jpeg", buffer });
+  await expect(heading(page, "Same title, different cover?")).toBeVisible({ timeout: 40_000 });
+  await expect(page.getByRole("link", { name: "Drawn book 7" })).toHaveAttribute("href", "/books/7");
+  await expect(page.locator("main").getByRole("article")).toHaveCount(1);
+  await expect(heading(page, "Is this your book?")).toHaveCount(0);
+  await expect(heading(page, "These look similar")).toHaveCount(0);
+  expect(sent).toEqual([]);
   await noAxeViolations(page);
 });
 
