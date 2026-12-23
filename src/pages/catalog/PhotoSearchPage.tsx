@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Barcode, Check, CircleSlash, RotateCcw, ScanSearch, Search, ShoppingBag } from "lucide-react";
+import { AlertTriangle, Barcode, Check, CircleSlash, RotateCcw, ScanSearch, Search, Send, ShoppingBag } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { catalogQueries } from "@/api/endpoints/catalog";
 import type { BookCard } from "@/api/types";
@@ -15,12 +15,13 @@ import { CtaGlare } from "@/components/CtaGlare";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { InlineError } from "@/components/ui/error-state";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
+import { contact } from "@/content/shop";
 import { FocusFrame } from "@/features/snap/FocusFrame";
 import { setSnapPhoto, useSnapPhoto, type SnapPhoto } from "@/features/snap/photo";
 import { SnapChooser } from "@/features/snap/SnapChooser";
 import { SnapMenu } from "@/features/snap/SnapMenu";
 import { snap, SnapError, WHOLE, type Box, type SnapStep } from "@/features/snap/snapClient";
-import { BEST_SCORE, type CoverBook, type SnapResult } from "@/features/snap/matcher/match";
+import { sure, type CoverBook, type SnapResult } from "@/features/snap/matcher/match";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { formatName, useT } from "@/i18n";
 import { SEARCH_MAX_LENGTH } from "@/lib/catalog";
@@ -110,7 +111,7 @@ function PhotoSearch({ photo }: { photo: SnapPhoto }) {
         ) : !search.data ? null : "isbn" in search.data ? (
           <ByIsbn isbn={search.data.isbn} />
         ) : search.data.result.kind === "none" ? (
-          <NotFound title={t.none} lead={t.noneLead} similar={search.data.similar} />
+          <NotFound {...(search.data.result.problem ? t.problems[search.data.result.problem] : { title: t.none, lead: t.noneLead })} similar={search.data.similar} />
         ) : (
           <Matches result={search.data.result} />
         )}
@@ -213,7 +214,20 @@ function NotFound({ title, lead, similar = [], icon }: { title: string; lead: st
         <Heading icon={icon}>{title}</Heading>
         <p className="max-w-prose text-muted-foreground">{lead}</p>
       </div>
-      <TypeTitle />
+      <div className="grid justify-items-start gap-4">
+        <TypeTitle />
+        <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
+          {dict.snap.ask}
+          <a
+            href={contact.telegramHref}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 items-center gap-2 rounded-sm font-semibold text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Send className="size-4" aria-hidden="true" /> {dict.snap.askLink}
+          </a>
+        </p>
+      </div>
       {similar.length > 0 && !alike.isError && (alike.isPending || alike.books.length > 0) ? (
         <section aria-labelledby="snap-similar" className="grid gap-4">
           <h2 id="snap-similar" className="font-display text-xl">{dict.snap.similar}</h2>
@@ -242,7 +256,7 @@ function Matches({ result }: { result: SnapResult }) {
   if (found.isSuccess && found.books.length === 0) return <NotFound title={t.none} lead={t.noneLead} />;
   const [first] = result.books;
   // One volume of a series is as good a match as a best one; its other volumes may share the cover, so they follow below.
-  const heading = covers.length > 1 ? t.close : first.score >= BEST_SCORE ? t.best : t.maybe;
+  const heading = covers.length > 1 ? t.close : sure(result) ? t.best : t.maybe;
   return (
     <div className="grid gap-5">
       <Heading>{heading}</Heading>

@@ -16,11 +16,16 @@ export class SnapError extends Error {
   }
 }
 
-/** Large enough to look closer at a small book or a barcode, small enough for a phone's memory. */
+/** Large enough to look closer at a small book. More pixels find no more covers (measured). */
 const OPEN_SIDE = 1500;
+/** For the thin bars of a barcode on a whole back cover; small enough for a phone's memory. */
+const FINE_SIDE = 3000;
 
-/** The pixels inside `box`, upright, at most OPEN_SIDE on the long side. The photo is only read, never sent anywhere. */
-export async function openPhoto(file: File, box: Box = WHOLE): Promise<ImageData> {
+/**
+ * The pixels inside `box`, upright, at most OPEN_SIDE on the long side, and `fine` with at most FINE_SIDE when the photo
+ * has that much more to show. The photo is only read, never sent anywhere.
+ */
+export async function openPhoto(file: File, box: Box = WHOLE): Promise<{ photo: ImageData; fine?: ImageData }> {
   const url = URL.createObjectURL(file);
   try {
     // An <img> applies the photo's rotation tag in every browser; createImageBitmap does not.
@@ -29,15 +34,25 @@ export async function openPhoto(file: File, box: Box = WHOLE): Promise<ImageData
     await img.decode();
     const width = img.naturalWidth * box.width;
     const height = img.naturalHeight * box.height;
-    const scale = Math.min(1, OPEN_SIDE / Math.max(width, height));
     const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(width * scale));
-    canvas.height = Math.max(1, Math.round(height * scale));
-    const context = canvas.getContext("2d", { willReadFrequently: true });
-    if (!context) throw new Error("No canvas");
-    context.imageSmoothingQuality = "high";
-    context.drawImage(img, img.naturalWidth * box.x, img.naturalHeight * box.y, width, height, 0, 0, canvas.width, canvas.height);
-    return context.getImageData(0, 0, canvas.width, canvas.height);
+    const read = (side: number) => {
+      const scale = Math.min(1, side / Math.max(width, height));
+      canvas.width = Math.max(1, Math.round(width * scale));
+      canvas.height = Math.max(1, Math.round(height * scale));
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) throw new Error("No canvas");
+      context.imageSmoothingQuality = "high";
+      context.drawImage(img, img.naturalWidth * box.x, img.naturalHeight * box.y, width, height, 0, 0, canvas.width, canvas.height);
+      return context.getImageData(0, 0, canvas.width, canvas.height);
+    };
+    let fine: ImageData | undefined;
+    if (Math.max(width, height) >= OPEN_SIDE * 1.2)
+      try {
+        fine = read(FINE_SIDE);
+      } catch {
+        // Too large for this phone: the smaller photo still finds covers and larger barcodes.
+      }
+    return { photo: read(OPEN_SIDE), fine };
   } catch {
     throw new SnapError("unreadable");
   } finally {
@@ -91,13 +106,26 @@ function getWorker(): Worker {
   return worker;
 }
 
+/** Called when the shopper is about to give a photo: the covers (5 MB) then arrive while they take it. */
+export function warmUp() {
+  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+  if (connection?.saveData) return;
+  const message: ToWorker = "covers"; // the worker downloads them only once
+  try {
+    getWorker().postMessage(message);
+  } catch {
+    // No worker in this browser: the search itself will tell the shopper.
+  }
+}
+
 /** Finds the shop's books that look like the photo. Works on this device; only the cover file and the vision model are downloaded. */
 export async function snap(file: File, box: Box = WHOLE, onStep?: (step: SnapStep) => void): Promise<SnapAnswer> {
-  const { width, height, data } = await openPhoto(file, box);
+  const { photo, fine } = await openPhoto(file, box);
   return new Promise((done, fail) => {
     const id = ++lastId;
     waiting.set(id, { done, fail, onStep });
-    const message: ToWorker = { id, photo: { width, height, data } };
-    getWorker().postMessage(message, [data.buffer]);
+    const pixels = ({ width, height, data }: ImageData) => ({ width, height, data });
+    const message: ToWorker = { id, photo: pixels(photo), fine: fine && pixels(fine) };
+    getWorker().postMessage(message, fine ? [photo.data.buffer, fine.data.buffer] : [photo.data.buffer]);
   });
 }

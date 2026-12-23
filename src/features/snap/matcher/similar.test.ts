@@ -7,7 +7,7 @@ const cover = (id: number, look?: number[]): CoverEntry => ({
   features: { count: 0, points: new Float32Array(), bits: new Uint32Array() },
   look: look && packLook(Float32Array.from(look)),
 });
-const scored = (id: number, score: number): Scored => ({ book: { id, title: `B${id}`, cover: "", inSeries: false }, score, elsewhere: 0 });
+const scored = (id: number, score: number): Scored => ({ book: { id, title: `B${id}`, cover: "", inSeries: false }, score, elsewhere: 0, place: null });
 const ids = (books: { id: number }[]) => books.map((b) => b.id);
 
 describe("similarCovers", () => {

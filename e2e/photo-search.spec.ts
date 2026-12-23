@@ -102,14 +102,54 @@ test("two books in one photo: the shopper chooses, or puts the frame around one"
   await expect(page.getByRole("article").first()).toContainText("Drawn book 14");
 });
 
-test("reads the barcode on the back cover without loading any covers", async ({ page }) => {
-  let asked = 0;
-  page.on("request", (request) => { if (request.url().includes("snap-covers")) asked++; });
-  await openShop(page);
+test("reads the barcode on the back cover even when the covers can't be loaded", async ({ page }) => {
+  await openShop(page, { body: "gone", contentType: "text/html" });
   await search(page, await jpeg(drawBarcode(ISBN, { angle: 12, unit: 4 })));
   await expect(heading(page, "Is this your book?")).toBeVisible();
   await expect(page.getByRole("link", { name: "Drawn book 7" })).toBeVisible();
-  expect(asked).toBe(0);
+});
+
+test("reads a small barcode in a large phone photo", async ({ page }) => {
+  await openShop(page);
+  // The bars are 2.5 pixels wide in a photo of 3000 by 4000: too thin once the photo is made smaller.
+  const label = await picture(drawBarcode(ISBN, { angle: 4, unit: 2.5 })).png().toBuffer();
+  const buffer = await sharp({ create: { width: 3000, height: 4000, channels: 3, background: "#7b8a94" } }).composite([{ input: label, left: 1700, top: 2700 }]).blur(0.8).jpeg().toBuffer();
+  await search(page, { name: "photo.jpg", mimeType: "image/jpeg", buffer });
+  await expect(heading(page, "Is this your book?")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Drawn book 7" })).toBeVisible();
+});
+
+test("gets the covers while the shopper is still taking the photo", async ({ page }) => {
+  await openShop(page);
+  const covers = page.waitForRequest("**/snap-covers.bin");
+  await page.getByRole("banner").getByRole("button", { name: "Search by photo" }).click();
+  await covers;
+});
+
+test("tries the covers again when the early download breaks off while a photo waits for it", async ({ page }) => {
+  await openShop(page);
+  let breakOff = () => {};
+  const waiting = new Promise<void>((done) => (breakOff = done));
+  let asked = 0;
+  await page.route("**/snap-covers.bin", async (route) => {
+    if (++asked > 1) return route.fulfill({ status: 200, body: covers, contentType: "application/octet-stream" });
+    await waiting;
+    return route.abort();
+  });
+  await search(page, await jpeg(takePhoto(drawCover(7), 7, false)));
+  await expect(page.getByText("Getting our covers…")).toBeVisible();
+  breakOff();
+  await expect(heading(page, "Is this your book?")).toBeVisible();
+  expect(asked).toBe(2);
+});
+
+test("tells the shopper that a photo is too dark", async ({ page }) => {
+  await openShop(page);
+  const buffer = await picture(takePhoto(drawCover(105), 105, false)).linear(0.1, 0).jpeg().toBuffer();
+  await search(page, { name: "photo.jpg", mimeType: "image/jpeg", buffer });
+  await expect(heading(page, "This photo is too dark")).toBeVisible({ timeout: 40_000 });
+  await expect(page.getByRole("link", { name: "Ask us on Telegram" })).toBeVisible();
+  await noAxeViolations(page);
 });
 
 test("suggests similar covers for a book that is not in the shop, still without sending the photo", async ({ page }) => {

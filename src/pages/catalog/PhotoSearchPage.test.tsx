@@ -7,6 +7,7 @@ import { accountApi } from "@/api/endpoints/account";
 import { catalogApi } from "@/api/endpoints/catalog";
 import { ApiError } from "@/api/errors";
 import type { BookCard, BookDetail, Paginated } from "@/api/types";
+import { contact } from "@/content/shop";
 import { LiveSearch } from "@/components/shell/LiveSearch";
 import type { Scored } from "@/features/snap/matcher/match";
 import { setSnapPhoto } from "@/features/snap/photo";
@@ -15,7 +16,7 @@ import { renderWithProviders } from "@/test/render";
 import { setCurrency } from "@/stores/currency";
 import PhotoSearchPage from "./PhotoSearchPage";
 
-vi.mock("@/features/snap/snapClient", async (original) => ({ ...(await original<typeof client>()), snap: vi.fn() }));
+vi.mock("@/features/snap/snapClient", async (original) => ({ ...(await original<typeof client>()), snap: vi.fn(), warmUp: vi.fn() }));
 const snap = vi.mocked(client.snap);
 
 const card = (id: number, title: string, extra: Partial<BookCard> = {}): BookCard => ({ id, title, authors: [{ id: 1, name: "Jane Austen" }], price_from_usd: "8.99", price_from_khr: "36859", formats: ["paperback"], in_stock: true, rating_avg: null, review_count: 0, ...extra });
@@ -51,6 +52,7 @@ it("starts from the lens in the search field and shows the one matching book", a
   open("/books");
   await user.click(screen.getByRole("button", { name: "Search by photo" }));
   expect(await screen.findByText("Your photo stays on your device.")).toBeInTheDocument();
+  expect(client.warmUp).toHaveBeenCalled();
   await user.upload(screen.getByLabelText("Choose a photo"), photo());
 
   expect(await screen.findByRole("heading", { name: "Is this your book?" })).toBeInTheDocument();
@@ -97,6 +99,20 @@ it("is careful with one weak match, and shows the other volumes of a series", as
   await waitFor(() => expect(books).toHaveBeenCalledWith(expect.objectContaining({ series_id: 44 })));
 });
 
+it("does not call it the shopper's book when only one band of the cover matches", async () => {
+  snap.mockResolvedValue({ result: { kind: "close", books: [{ ...scored(5, 46), elsewhere: 3 }] }, similar: [] });
+  setSnapPhoto(photo());
+  open();
+  expect(await screen.findByRole("heading", { name: "This may be your book" })).toBeInTheDocument();
+});
+
+it("does not call a book at the edge of the photo the shopper's book", async () => {
+  snap.mockResolvedValue({ result: { kind: "best", books: [{ ...scored(5, 90), outline: [0.7, 0.1, 1, 0.1, 1, 0.5, 0.7, 0.5] }] }, similar: [] });
+  setSnapPhoto(photo());
+  open();
+  expect(await screen.findByRole("heading", { name: "This may be your book" })).toBeInTheDocument();
+});
+
 it("offers a title search and covers that look alike when nothing matches", async () => {
   snap.mockResolvedValue({ result: { kind: "none", books: [] }, similar: [cover(12), cover(4)] });
   const user = userEvent.setup();
@@ -108,6 +124,14 @@ it("offers a title search and covers that look alike when nothing matches", asyn
   expect(screen.queryByText("Is this your book?")).not.toBeInTheDocument();
   await user.type(screen.getByLabelText("Or type the title"), "Emma{Enter}");
   expect(screen.getByTestId("where")).toHaveTextContent("/search?q=Emma");
+});
+
+it.each([["dark", "This photo is too dark"], ["blurred", "This photo is blurred"]] as const)("says what to do about a %s photo", async (problem, heading) => {
+  snap.mockResolvedValue({ result: { kind: "none", books: [], problem }, similar: [] });
+  setSnapPhoto(photo());
+  open();
+  expect(await screen.findByRole("heading", { name: heading })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Ask us on Telegram" })).toHaveAttribute("href", contact.telegramHref);
 });
 
 it("does not show a matched book that is no longer sold", async () => {

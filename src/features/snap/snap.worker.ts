@@ -6,7 +6,8 @@ import { searchPhoto } from "./matcher/search";
 import { similarCovers, views } from "./matcher/similar";
 import type { See } from "./vision";
 
-export type ToWorker = { id: number; photo: Rgba };
+/** `fine`: the same photo with more pixels, when it has them, for the barcode. "covers": get the covers now, a photo may follow. */
+export type ToWorker = { id: number; photo: Rgba; fine?: Rgba } | "covers";
 export type FromWorker =
   | { id: number; step: "covers" | "looking" }
   | { id: number; step: "similar"; result: SnapResult }
@@ -56,19 +57,26 @@ async function findSimilar(photo: Rgba, scored: Scored[], shop: CoverEntry[]): P
   return similarCovers(looks, scored, shop);
 }
 
-self.onmessage = async ({ data: { id, photo } }: MessageEvent<ToWorker>) => {
+/** The download that started before there was a photo. */
+let early: Promise<unknown> | undefined;
+
+self.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
+  if (data === "covers") return void (early = loadCovers().catch(() => {}));
+  const { id, photo } = data;
   let shop: CoverEntry[];
   let gray: ReturnType<typeof toGray>;
   try {
     send({ id, step: "looking" });
     gray = toGray(photo);
-    const isbn = readIsbn(gray); // needs no download
+    const isbn = readIsbn(gray) ?? (data.fine ? readIsbn(toGray(data.fine)) : null); // needs no download
+    data.fine = undefined; // up to 27 MB that nothing else needs
     if (isbn) return send({ id, isbn });
   } catch {
     return send({ id, reason: "failed" });
   }
   try {
     send({ id, step: "covers" });
+    await early; // if that one broke off, the next line starts again
     shop = await loadCovers();
   } catch {
     return send({ id, reason: "unavailable" });

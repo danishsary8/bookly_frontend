@@ -4,6 +4,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
+import { warmUp } from "./snapClient";
 
 /*
  * Where the shopper gives a photo: camera and gallery buttons on touch screens; drop, paste or choose with a mouse.
@@ -40,6 +41,8 @@ export function SnapChooser({ onPhoto, className }: { onPhoto: (file: File) => v
     take(event.target.files);
     event.target.value = ""; // so the same photo can be chosen twice
   };
+
+  useEffect(warmUp, []);
 
   const onPaste = useEffectEvent((event: ClipboardEvent) => {
     if (!event.clipboardData?.files.length) return; // text goes where it was meant to

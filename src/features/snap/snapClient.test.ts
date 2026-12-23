@@ -38,8 +38,18 @@ it("shrinks the photo to 1500 on its long side", async () => {
   expect(worker.postMessage.mock.calls[0][0].photo).toMatchObject({ width: 1500, height: 750 });
 });
 
+it("keeps more detail for the barcode when the photo has it", async () => {
+  const { worker } = await start();
+  expect(worker.postMessage.mock.calls[0][0].fine).toMatchObject({ width: 3000, height: 1500 });
+  vi.stubGlobal("Image", class { naturalWidth = 1600; naturalHeight = 1200; src = ""; decode = async () => {}; });
+  await start();
+  expect(worker.postMessage.mock.lastCall![0].photo).toMatchObject({ width: 1500, height: 1125 });
+  expect(worker.postMessage.mock.lastCall![0].fine).toBeUndefined();
+});
+
 it("takes only the chosen part, in full detail", async () => {
   await client.openPhoto(new File(["x"], "a.jpg"), { x: 0.5, y: 0.2, width: 0.25, height: 0.4 });
+  expect(drawImage).toHaveBeenCalledTimes(1); // no finer copy: the part has only 750 pixels
   expect(drawImage.mock.lastCall!.slice(1)).toEqual([1500, 300, 750, 600, 0, 0, 750, 600]);
 });
 
@@ -69,5 +79,26 @@ it("starts a new worker after a crash", async () => {
   first.worker.onerror();
   await expect(first.answer).rejects.toMatchObject({ reason: "failed" });
   await start();
+  expect(workers).toHaveLength(2);
+});
+
+it("gets the covers before a photo is chosen, unless the shopper saves data", async () => {
+  client.warmUp();
+  expect(workers).toHaveLength(1);
+  expect(workers[0].postMessage.mock.calls).toEqual([["covers"]]);
+  await start();
+  expect(workers).toHaveLength(1); // the photo goes to the same worker
+
+  workers[0].onerror(); // a new worker has no covers yet
+  client.warmUp();
+  expect(workers[1].postMessage.mock.calls).toEqual([["covers"]]);
+
+  vi.resetModules();
+  client = await import("./snapClient");
+  vi.stubGlobal("Worker", class { constructor() { throw new Error("refused"); } });
+  expect(() => client.warmUp()).not.toThrow(); // the search itself will tell the shopper
+
+  vi.stubGlobal("navigator", { connection: { saveData: true } });
+  client.warmUp();
   expect(workers).toHaveLength(2);
 });
