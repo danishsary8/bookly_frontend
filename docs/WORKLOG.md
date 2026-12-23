@@ -1364,3 +1364,13 @@ Plan: `docs/superpowers/plans/2026-12-22-photo-search-improvements.md`. New meas
 - Known limits: covers are taken as 2 wide by 3 high, so the place of a square book in the photo is a guess; a new photo waits until the search of the old one ends.
 - Tried and dropped, no gain: spreading the details evenly over the photo, more pixels for covers, comparing bars with nearer neighbours.
 - Not tested: a real phone, printed Khmer covers (their picture hosts are blocked where this was built). The new Khmer lines (`snap.problems`, `ask`, `askLink`) need a reader.
+
+## Search by photo: the same book with another cover (2026-12-23)
+Owner's question after a phone test: a *Secret Wars* comic with another cover gave "We couldn't find this cover".
+- When no cover matches, the page now reads the words in the photo (`reader.ts`, `matcher/text.ts`) and compares them with our titles (`matcher/titles.ts`). A hit shows "Same title, different cover?" with up to 4 books. It is a question, because two different books can share a title (the owner's comic is one).
+- Works on the shopper's device; the photo is not sent. Downloaded only when no cover matches: two models of PaddleOCR (3 MB, made with `scripts/shrink-snap-reader.py`) and `onnxruntime-web` (15 MB file, about 3 MB compressed). After 25 s of loading the shopper gets similar covers instead.
+- Tesseract was tried first: 45 to 50 of 100 photos, and it could not read the owner's comic. The chosen reader can.
+- Measured, reading only (cover matching switched off), right book among the suggestions: 64 of 100 computer-made photos and 37 of 61 cover pictures used for tuning; 90 of 122 cover pictures not used for tuning. With the book taken out of the shop, something was still suggested in 70 of 283, mostly another book of the same author or series; 13 of 283 were by another author.
+- `vercel.json`: only the file of the photo search worker may run WebAssembly (`wasm-unsafe-eval`) and it can connect to nothing but this site. The rest of the site keeps the strict policy.
+- Limits: Latin letters only, so not the 53 Khmer titles; very decorated lettering is missed; the shopper waits about 2 s longer (more on a phone) when nothing matches.
+- Not tested: a real phone, printed books. The new Khmer lines (`snap.sameTitle`, `sameTitleLead`, `steps.title`) need a reader.

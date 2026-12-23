@@ -55,7 +55,7 @@ button sit left of it. It is not shown when the website was built without the co
   `--scrim`). On phones the photo is at most 224px high with its buttons beside it, so the answer shows without scrolling.
 - **While searching** a light line passes over the photo; with reduced motion the photo is only lighter.
 - **Wording**: "Is this your book?" only for one strong match, "This may be your book" for one weaker match, "Which one is
-  your book?" for several, "These look similar" for suggestions. "This photo is too dark" or "This photo is blurred" replaces "We couldn't find
+  your book?" for several, "These look similar" for suggestions. When no cover matches but a title was read in the photo: "Same title, different cover?" with up to 4 books, in place of similar covers; never "your book". "This photo is too dark" or "This photo is blurred" replaces "We couldn't find
   this cover" when that is the reason, with what to do about it. A quiet Telegram link follows the title search. The one vermilion button is Add to cart on a single match.
 
 ## Notes, not deviations

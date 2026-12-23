@@ -1,9 +1,9 @@
 import type { CoverBook, SnapResult } from "./matcher/match";
 import type { FromWorker, ToWorker } from "./snap.worker";
 
-export type SnapStep = "covers" | "looking" | "similar";
-/** `similar`: covers that only look alike, when none matches. Suggestions, never "your book". */
-export type SnapAnswer = { isbn: string } | { result: SnapResult; similar: CoverBook[] };
+export type SnapStep = "covers" | "looking" | "title" | "similar";
+/** When no cover matches: `titled` have the title that was read in the photo, `similar` only look alike. Suggestions, never "your book". */
+export type SnapAnswer = { isbn: string } | { result: SnapResult; similar: CoverBook[]; titled: CoverBook[] };
 /** Part of a photo, each number from 0 to 1. */
 export type Box = { x: number; y: number; width: number; height: number };
 export const WHOLE: Box = { x: 0, y: 0, width: 1, height: 1 };
@@ -60,10 +60,10 @@ export async function openPhoto(file: File, box: Box = WHOLE): Promise<{ photo: 
   }
 }
 
-/** Similar covers are an extra: after this the shopper gets the answer without them. */
-const SIMILAR_LIMIT = 20_000;
+/** The title and similar covers are extras: after this the shopper gets the answer without them. */
+const EXTRA_LIMIT = { title: 35_000, similar: 20_000 };
 
-type Waiting = { done: (answer: SnapAnswer) => void; fail: (error: SnapError) => void; onStep?: (step: SnapStep) => void };
+type Waiting = { done: (answer: SnapAnswer) => void; fail: (error: SnapError) => void; onStep?: (step: SnapStep) => void; limit?: ReturnType<typeof setTimeout> };
 const waiting = new Map<number, Waiting>();
 let worker: Worker | null = null;
 let lastId = 0;
@@ -83,18 +83,21 @@ function getWorker(): Worker {
     if (!call) return;
     if ("step" in data) {
       call.onStep?.(data.step);
-      if (data.step === "similar")
-        setTimeout(() => {
+      if ("result" in data) {
+        clearTimeout(call.limit);
+        call.limit = setTimeout(() => {
           if (!waiting.delete(data.id)) return;
-          call.done({ result: data.result, similar: [] });
+          call.done({ result: data.result, similar: [], titled: [] });
           dropWorker();
-        }, SIMILAR_LIMIT);
+        }, EXTRA_LIMIT[data.step]);
+      }
       return;
     }
+    clearTimeout(call.limit);
     waiting.delete(data.id);
     if ("reason" in data) call.fail(new SnapError(data.reason));
     else if ("isbn" in data) call.done({ isbn: data.isbn });
-    else call.done({ result: data.result, similar: data.similar });
+    else call.done({ result: data.result, similar: data.similar, titled: data.titled });
   };
   worker.onerror = () => {
     // The worker could not start or crashed: everyone waiting is told, and the next photo starts a new one.
@@ -118,7 +121,7 @@ export function warmUp() {
   }
 }
 
-/** Finds the shop's books that look like the photo. Works on this device; only the cover file and the vision model are downloaded. */
+/** Finds the shop's books that look like the photo. Works on this device; only the cover file and the models are downloaded. */
 export async function snap(file: File, box: Box = WHOLE, onStep?: (step: SnapStep) => void): Promise<SnapAnswer> {
   const { photo, fine } = await openPhoto(file, box);
   return new Promise((done, fail) => {

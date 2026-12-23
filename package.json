@@ -32,6 +32,7 @@
     "clsx": "^2.1.1",
     "lucide-react": "^0.563.0",
     "motion": "^12.43.0",
+    "onnxruntime-web": "^1.31.1",
     "postcss": "^8.5.6",
     "qrcode": "^1.5.4",
     "radix-ui": "^1.4.3",

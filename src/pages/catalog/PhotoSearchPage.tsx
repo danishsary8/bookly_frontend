@@ -33,6 +33,7 @@ import { cn } from "@/lib/utils";
  * /search/photo (design-system pages/header.md "Search by photo"). The photo stays in memory; the search runs on this
  * device (features/snap) and gives book numbers, then prices and stock are read live from the API.
  * - best: one book, "Is this your book?"   - close: several, the shopper chooses
+ * - none, but its title was read: "Same title, different cover?", the shopper checks
  * - none: say so, offer the frame, a title search and covers that only look alike (never called a match)
  */
 
@@ -111,7 +112,7 @@ function PhotoSearch({ photo }: { photo: SnapPhoto }) {
         ) : !search.data ? null : "isbn" in search.data ? (
           <ByIsbn isbn={search.data.isbn} />
         ) : search.data.result.kind === "none" ? (
-          <NotFound {...(search.data.result.problem ? t.problems[search.data.result.problem] : { title: t.none, lead: t.noneLead })} similar={search.data.similar} />
+          <NotFound {...(search.data.result.problem ? t.problems[search.data.result.problem] : { title: t.none, lead: t.noneLead })} similar={search.data.similar} titled={search.data.titled} />
         ) : (
           <Matches result={search.data.result} />
         )}
@@ -205,15 +206,18 @@ function TypeTitle() {
   );
 }
 
-function NotFound({ title, lead, similar = [], icon }: { title: string; lead: string; similar?: CoverBook[]; icon?: ReactNode }) {
+function NotFound({ title, lead, similar = [], titled = [], icon }: { title: string; lead: string; similar?: CoverBook[]; titled?: CoverBook[]; icon?: ReactNode }) {
   const { dict } = useT();
   const alike = useBooks(similar);
+  const same = useBooks(titled);
+  const showSame = titled.length > 0 && !same.isError && (same.isPending || same.books.length > 0);
   return (
     <div className="grid gap-8">
       <div className="grid gap-2">
-        <Heading icon={icon}>{title}</Heading>
-        <p className="max-w-prose text-muted-foreground">{lead}</p>
+        <Heading icon={icon}>{showSame ? dict.snap.sameTitle : title}</Heading>
+        <p className="max-w-prose text-muted-foreground">{showSame ? dict.snap.sameTitleLead : lead}</p>
       </div>
+      {showSame ? <BookGrid books={same.books} loading={same.isPending} skeletonCount={titled.length} layout="sidebar" instancePrefix="titled" /> : null}
       <div className="grid justify-items-start gap-4">
         <TypeTitle />
         <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
@@ -228,7 +232,7 @@ function NotFound({ title, lead, similar = [], icon }: { title: string; lead: st
           </a>
         </p>
       </div>
-      {similar.length > 0 && !alike.isError && (alike.isPending || alike.books.length > 0) ? (
+      {showSame ? null : similar.length > 0 && !alike.isError && (alike.isPending || alike.books.length > 0) ? (
         <section aria-labelledby="snap-similar" className="grid gap-4">
           <h2 id="snap-similar" className="font-display text-xl">{dict.snap.similar}</h2>
           <BookGrid books={alike.books} loading={alike.isPending} skeletonCount={Math.min(similar.length, 4)} layout="sidebar" instancePrefix="alike" />
