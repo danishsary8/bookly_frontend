@@ -25,3 +25,12 @@ createRoot(document.getElementById('root')!).render(
 
 // The app has painted underneath: let the splash finish its opening and leave.
 requestAnimationFrame(dismissSplash)
+
+// Register after the initial load so offline setup stays off the render path.
+if (import.meta.env.PROD && location.pathname === "/" && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    void navigator.serviceWorker.register("/bookly-worker.js").catch(() => {
+      // Installation is optional. The storefront still works without the worker.
+    });
+  }, { once: true });
+}
