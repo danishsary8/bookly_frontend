@@ -7,6 +7,7 @@ import https from "node:https";
 import tls from "node:tls";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
 import { seo } from "./scripts/seo";
+import { firstVisit } from "./scripts/first-visit";
 
 // Merge OS-trusted CAs (e.g. antivirus/corporate TLS inspection roots) with Node's defaults.
 function loadSystemCaCerts(): string[] | undefined {
@@ -44,6 +45,7 @@ export default defineConfig(({ mode, command }) => {
     },
     plugins: [
       react(),
+      firstVisit(env.VITE_API_BASE_URL),
       seo({ siteUrl: env.VITE_SITE_URL, apiUrl: env.VITE_API_BASE_URL }),
       uploadSourceMaps &&
         sentryVitePlugin({
