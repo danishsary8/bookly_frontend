@@ -261,7 +261,7 @@ function PromotionDialog({ promotion, onClose, onSaved }: { promotion: StaffProm
             <TextAreaField label="Text (English)" optional rows={3} value={v.body_en} onChange={(e) => set({ body_en: e.target.value })} error={errors.body_en} maxLength={500} />
             <TextAreaField label="Text (Khmer)" optional rows={3} value={v.body_km} onChange={(e) => set({ body_km: e.target.value })} error={errors.body_km} maxLength={500} />
           </fieldset>
-          <ImageUploadField label="Picture" optional hint="Wide pictures work best (about 16:7). JPEG, PNG or WebP up to 5 MB." value={v.image_url} onChange={(url) => set({ image_url: url })} error={errors.image_url} />
+          <ImageUploadField label="Picture" optional hint="The picture becomes the popup banner. Recommended size: 1200 × 640 px. JPEG, PNG or WebP up to 5 MB." value={v.image_url} onChange={(url) => set({ image_url: url })} error={errors.image_url} />
           <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2"><legend>Destination & schedule</legend>
             <SelectField label="Offer to announce" value={v.offer_id} onChange={(e) => set({ offer_id: e.target.value })} error={errors.offer_id} hint="The pop-up shows its percent and free delivery while the offer is on.">
               <option value="">No offer</option>
