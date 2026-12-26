@@ -107,13 +107,20 @@ describe("Pagination", () => {
 });
 
 describe("ErrorState", () => {
-  it("uses offline wording for network errors", () => {
+  it("uses offline wording when the browser is disconnected", () => {
+    const connection = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     render(
       <MemoryRouter>
         <ErrorState error={new ApiError({ kind: "network", message: "Network Error" })} />
       </MemoryRouter>,
     );
     expect(screen.getByRole("heading", { name: "You're offline" })).toBeInTheDocument();
+    connection.mockRestore();
+  });
+
+  it("reports a server connection problem when the browser is online", () => {
+    render(<MemoryRouter><ErrorState error={new ApiError({ kind: "network", message: "Network Error" })} /></MemoryRouter>);
+    expect(screen.getByRole("heading", { name: "Bookly couldn’t load" })).toBeInTheDocument();
   });
 
   it("shows the API message and request id for server errors", async () => {
