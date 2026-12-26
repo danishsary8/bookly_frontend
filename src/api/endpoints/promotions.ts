@@ -9,6 +9,7 @@ import type { Paginated, Resource } from "../types";
  */
 export interface Promotion {
   id: number;
+  coupon_code?: string;
   title_en: string;
   title_km: string | null;
   body_en: string | null;

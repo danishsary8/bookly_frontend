@@ -6,6 +6,7 @@ import { promotionQueries, promotionsApi, promotionText, type Promotion } from "
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { percentLabel } from "@/features/offers/percent";
 import { orderDate } from "@/features/orders/format";
+import { NewYearDialog } from "./NewYearDialog";
 import { promoStorage } from "./promoStorage";
 import { useT } from "@/i18n";
 
@@ -19,36 +20,46 @@ import { useT } from "@/i18n";
  */
 
 const QUIET = /^\/(cart|checkout|orders|sign-in|sign-up|auth|account|admin|staff)/;
-const OPEN_AFTER_MS = 1400;
+const OPEN_AFTER_MS = 1500;
 
 export function PromoPopup() {
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
   const promotion = useQuery(promotionQueries.current()).data;
-  const [open, setOpen] = useState(false);
-  const quiet = QUIET.test(pathname);
+  const [opened, setOpened] = useState<{ id: number; path: string; key: string } | null>(null);
+  const campaign = promotion?.title_en === "New Year 2027";
+  const quiet = campaign ? pathname !== "/" : QUIET.test(pathname);
+
+  const open = opened?.id === promotion?.id && opened?.path === pathname && opened?.key === key;
 
   useEffect(() => {
-    if (!promotion || quiet || !promoStorage.shouldShow(promotion.id)) return;
+    if (!promotion || quiet || (campaign && !promotion.coupon_code) || !promoStorage.shouldShow(promotion.id)) return;
     let openTimer: number | undefined;
-    // Wait for the splash to leave, then a short beat so the page is seen first.
-    const timer = window.setInterval(() => {
+    const waitForSplash = () => {
       if (document.documentElement.hasAttribute("data-splash")) return;
-      window.clearInterval(timer);
+      observer.disconnect();
       openTimer = window.setTimeout(() => {
         if (!promoStorage.shouldShow(promotion.id)) return;
+        if (promotion.ends_at && Date.parse(promotion.ends_at) <= Date.now()) return;
         promoStorage.markSeen(promotion.id);
+        if (campaign) promoStorage.hideForGood(promotion.id);
         void promotionsApi.view(promotion.id);
-        setOpen(true);
+        setOpened({ id: promotion.id, path: pathname, key });
       }, OPEN_AFTER_MS);
-    }, 300);
-    return () => {
-      window.clearInterval(timer);
-      if (openTimer !== undefined) window.clearTimeout(openTimer);
     };
-  }, [promotion, quiet]);
+    const observer = new MutationObserver(waitForSplash);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-splash"] });
+    waitForSplash();
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(openTimer);
+    };
+  }, [promotion, quiet, campaign, pathname, key]);
 
-  if (!promotion) return null;
-  return <PromoDialog promotion={promotion} open={open} onClose={() => setOpen(false)} />;
+  if (!promotion || quiet) return null;
+  if (campaign) return promotion.coupon_code
+    ? <NewYearDialog open={open} code={promotion.coupon_code} id={promotion.id} onClose={() => setOpened(null)} />
+    : null;
+  return <PromoDialog promotion={promotion} open={open} onClose={() => setOpened(null)} />;
 }
 
 function PromoDialog({ promotion, open, onClose }: { promotion: Promotion; open: boolean; onClose: () => void }) {
