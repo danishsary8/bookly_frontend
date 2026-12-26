@@ -59,9 +59,10 @@ type DialogContentProps = Omit<React.ComponentProps<typeof DialogPrimitive.Conte
   hideClose?: boolean
   /** Optional class override for the outer fixed viewport wrapper (e.g. bottom-right anchored chat widget). */
   containerClassName?: string
+  overlayClassName?: string
 }
 
-function DialogContent({ className, containerClassName, children, size = "md", hideClose = false, onCloseAutoFocus, ...props }: DialogContentProps) {
+function DialogContent({ className, containerClassName, overlayClassName, children, size = "md", hideClose = false, onCloseAutoFocus, ...props }: DialogContentProps) {
   const open = React.useContext(OpenContext)
   const returnFocus = useReturnFocus(open, onCloseAutoFocus)
   return (
@@ -70,7 +71,7 @@ function DialogContent({ className, containerClassName, children, size = "md", h
         <DialogPrimitive.Portal forceMount>
           <DialogPrimitive.Overlay asChild forceMount>
             <m.div
-              className="fixed inset-0 z-(--z-dialog) bg-scrim"
+              className={cn("fixed inset-0 z-(--z-dialog) bg-scrim", overlayClassName)}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1, transition: transitions.enter }}
               exit={{ opacity: 0, transition: transitions.exit }}
