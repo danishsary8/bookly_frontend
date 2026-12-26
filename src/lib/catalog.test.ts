@@ -99,7 +99,7 @@ describe("filter helpers", () => {
 
   it("defaults the sort like the API", () => {
     expect(effectiveSort({ q: "dune" })).toBe("relevance");
-    expect(effectiveSort({})).toBe("newest");
+    expect(effectiveSort({})).toBe("best_selling");
     expect(effectiveSort({ q: "dune", sort: "title" })).toBe("title");
   });
 
@@ -154,9 +154,9 @@ describe("search helpers", () => {
 
   it("shows a sort chip only for a sort the visitor chose", () => {
     expect(customSort({})).toBeUndefined();
-    expect(customSort({ sort: "newest" })).toBeUndefined();
+    expect(customSort({ sort: "best_selling" })).toBeUndefined();
     expect(customSort({ q: "x", sort: "relevance" })).toBeUndefined();
-    expect(customSort({ sort: "best_selling" })).toBe("best_selling");
+    expect(customSort({ sort: "newest" })).toBe("newest");
     expect(customSort({ q: "x", sort: "newest" })).toBe("newest");
   });
 });

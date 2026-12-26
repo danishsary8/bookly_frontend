@@ -6,6 +6,7 @@ import { accountApi } from "@/api/endpoints/account";
 import { catalogApi } from "@/api/endpoints/catalog";
 import { clearSession } from "@/api/session";
 import type { BookCard as Book, Paginated } from "@/api/types";
+import CategoryPage from "@/pages/catalog/CategoryPage";
 import { useScrollMemory } from "@/hooks/useScrollMemory";
 import { renderWithProviders } from "@/test/render";
 import { BookCard } from "./BookCard";
@@ -110,11 +111,27 @@ describe("RelatedShelf", () => {
 describe("CatalogBrowser URL state", () => {
   it("shows a chosen sort as a removable chip and drops it back to the default", async () => {
     const user = userEvent.setup();
-    vi.spyOn(catalogApi, "books").mockResolvedValue(page([book(1, "Emma")]));
-    browse("/books?sort=best_selling&page=2");
-    await user.click(await screen.findByRole("button", { name: "Remove filter: Sorted: Best selling" }));
+    const books = vi.spyOn(catalogApi, "books").mockResolvedValue(page([book(1, "Emma")]));
+    browse("/books?sort=newest&page=2");
+    await user.click(await screen.findByRole("button", { name: "Remove filter: Sorted: Newest" }));
+    await waitFor(() => expect(books).toHaveBeenLastCalledWith(expect.objectContaining({ sort: "best_selling" })));
     // Removing the sort also goes back to page 1.
     expect(screen.getByTestId("where")).toHaveTextContent(/^\/books$/);
+  });
+
+  it.each(["marvel", "dc-comics"])("redirects the old %s category and keeps the selected sort", async (slug) => {
+    vi.mocked(catalogApi.categories).mockResolvedValue([{ id: 8, name: "Comics", slug: "comics", parent_id: null, books_count: 0 }]);
+    const books = vi.spyOn(catalogApi, "books").mockResolvedValue(page([]));
+    renderWithProviders(
+      <>
+        <Routes><Route path="/categories/:slug" element={<CategoryPage />} /></Routes>
+        <Where />
+      </>,
+      { route: `/categories/${slug}?sort=newest` },
+    );
+    expect(await screen.findByRole("heading", { level: 1, name: "Comics" })).toBeInTheDocument();
+    expect(screen.getByTestId("where")).toHaveTextContent("/categories/comics?sort=newest");
+    await waitFor(() => expect(books).toHaveBeenCalledWith(expect.objectContaining({ category_id: 8, sort: "newest" })));
   });
 
   it("offers grade chips inside a category and writes the grade to the URL", async () => {

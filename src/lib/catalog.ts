@@ -157,9 +157,11 @@ export function sortLabel(dict: Translations, sort: BookSort): string {
     : dict.browse.sorts[sort];
 }
 
-/** The sort the API applies when none is chosen: relevance for a search, newest otherwise. */
+/** Storefront browsing defaults to best selling. Keyword searches default to relevance. */
+const defaultSort = (filters: BookFilters): BookSort => filters.q ? "relevance" : "best_selling";
+
 export const effectiveSort = (filters: BookFilters): BookSort =>
-  filters.sort ?? (filters.q ? "relevance" : "newest");
+  filters.sort ?? defaultSort(filters);
 
 /** Filters a visitor can clear (search text, sort and page are not "filters"). */
 const FILTER_KEYS = [
@@ -198,11 +200,11 @@ export function clearFilters(filters: BookFilters): BookFilters {
 }
 
 /**
- * A chosen sort that differs from the default (e.g. "Best selling" from a home "See all" link). It is shown as a
+ * A chosen sort that differs from the default (e.g. "Newest" from the New arrivals link). It is shown as a
  * removable chip so the visitor can see why the order looks the way it does.
  */
 export const customSort = (filters: BookFilters): BookSort | undefined =>
-  filters.sort && filters.sort !== (filters.q ? "relevance" : "newest")
+  filters.sort && filters.sort !== defaultSort(filters)
     ? filters.sort
     : undefined;
 
