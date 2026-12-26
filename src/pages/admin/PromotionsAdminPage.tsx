@@ -82,7 +82,7 @@ export default function PromotionsAdminPage() {
       {promotions.data && list.length > 0 ? <ResultSummary items={[
         { label: "Times shown", value: list.reduce((total, promotion) => total + promotion.views, 0).toLocaleString("en-US") },
         { label: "Button uses", value: list.reduce((total, promotion) => total + promotion.clicks, 0).toLocaleString("en-US") },
-        { label: "Linked offer revenue", value: formatUsd(list.filter((promotion) => promotion.offer_id !== null).reduce((total, promotion) => total + Number(promotion.revenue_usd), 0)) },
+        { label: "Linked campaign revenue", value: formatUsd(list.filter((promotion) => promotion.offer_id !== null || promotion.coupon_id != null).reduce((total, promotion) => total + Number(promotion.revenue_usd), 0)) },
       ]} /> : null}
       <ListState query={promotions} empty={{ when: list.length === 0, icon: Megaphone, title: "No promotions yet", description: "Create one to announce a sale or a set offer." }}>
         <TableCard minWidth={980}>
@@ -108,7 +108,7 @@ export default function PromotionsAdminPage() {
                 <tr key={p.id}>
                   <th scope="row" className={`${td} max-w-[20rem] font-semibold`}>
                     {p.title_en}
-                    <span className="mt-0.5 block text-sm font-normal text-muted-foreground">{p.offer_name ? `Offer: ${p.offer_name}` : "No offer linked"} · opens {p.cta_url}</span>
+                    <span className="mt-0.5 block text-sm font-normal text-muted-foreground">{p.coupon_code ? `Coupon: ${p.coupon_code}` : p.offer_name ? `Offer: ${p.offer_name}` : "Announcement"} · opens {p.cta_url}</span>
                   </th>
                   <td className={td}>
                     <Badge tone={status.tone} shape={status.live ? "tint" : "outline"}>
@@ -122,8 +122,8 @@ export default function PromotionsAdminPage() {
                   <td className={`${td} text-right tabular-nums`}>
                     {p.clicks} <span className="text-sm text-muted-foreground">({rate(p.clicks, p.views)})</span>
                   </td>
-                  <td className={`${td} text-right tabular-nums`}>{p.offer_id ? p.orders_count : "—"}</td>
-                  <td className={`${td} text-right tabular-nums`}>{p.offer_id ? `$${p.revenue_usd}` : "—"}</td>
+                  <td className={`${td} text-right tabular-nums`}>{(p.offer_id || p.coupon_id) ? p.orders_count : "—"}</td>
+                  <td className={`${td} text-right tabular-nums`}>{(p.offer_id || p.coupon_id) ? `$${p.revenue_usd}` : "—"}</td>
                   <td className={td}>
                     <Switch
                       checked={p.is_active}
@@ -174,15 +174,17 @@ type Values = {
   cta_label_km: string;
   cta_url: string;
   offer_id: string;
+  coupon_id: string;
+  kind: "announcement" | "offer" | "coupon";
   starts_at: string;
   ends_at: string;
   is_active: boolean;
 };
 type Errors = Partial<Record<keyof Values | "form", string>>;
-const FIELDS = ["title_en", "title_km", "body_en", "body_km", "image_url", "cta_label_en", "cta_label_km", "cta_url", "offer_id", "starts_at", "ends_at"] as const;
+const FIELDS = ["title_en", "title_km", "body_en", "body_km", "image_url", "cta_label_en", "cta_label_km", "cta_url", "offer_id", "coupon_id", "starts_at", "ends_at"] as const;
 
 function PromotionDialog({ promotion, onClose, onSaved }: { promotion: StaffPromotion | null; onClose: () => void; onSaved: () => void }) {
-  const offers = useQuery(opsQueries.offers({ per_page: 100 }));
+
   const [v, setV] = useState<Values>({
     title_en: promotion?.title_en ?? "",
     title_km: promotion?.title_km ?? "",
@@ -192,10 +194,19 @@ function PromotionDialog({ promotion, onClose, onSaved }: { promotion: StaffProm
     cta_label_en: promotion?.cta_label_en ?? "",
     cta_label_km: promotion?.cta_label_km ?? "",
     cta_url: promotion?.cta_url ?? "/books",
+    kind: promotion?.coupon_id ? "coupon" : promotion?.offer_id ? "offer" : "announcement",
+    coupon_id: promotion?.coupon_id ? String(promotion.coupon_id) : "",
     offer_id: promotion?.offer_id ? String(promotion.offer_id) : "",
     starts_at: toLocalInput(promotion?.starts_at ?? null),
     ends_at: toLocalInput(promotion?.ends_at ?? null),
     is_active: promotion?.is_active ?? false, // new promotions start hidden: switch them on from the list once checked
+  });
+  const [couponSearch, setCouponSearch] = useState("");
+  const [selectedCode, setSelectedCode] = useState(promotion?.coupon_code ?? "");
+  const offers = useQuery({ ...opsQueries.offers({ per_page: 100 }), enabled: v.kind === "offer" });
+  const coupons = useQuery({
+    ...opsQueries.coupons({ public_only: 1, q: couponSearch.trim(), per_page: 100 }),
+    enabled: v.kind === "coupon",
   });
   const [errors, setErrors] = useState<Errors>({});
   const set = (patch: Partial<Values>) => setV((cur) => ({ ...cur, ...patch }));
@@ -225,6 +236,8 @@ function PromotionDialog({ promotion, onClose, onSaved }: { promotion: StaffProm
     if (!v.title_en.trim()) e.title_en = "Write the title shoppers will read.";
     if (!/^\/(?!\/)\S*$/.test(v.cta_url.trim())) e.cta_url = "Use a page of the shop, starting with /, like /books or /series/3.";
     if (v.starts_at && v.ends_at && v.ends_at <= v.starts_at) e.ends_at = "The end must be after the start.";
+    if (v.kind === "coupon" && !v.coupon_id) e.coupon_id = "Choose a public coupon.";
+    if (v.kind === "offer" && !v.offer_id) e.offer_id = "Choose an automatic offer.";
     setErrors(e);
     if (Object.keys(e).length) return;
     const orNull = (value: string) => value.trim() || null;
@@ -237,7 +250,8 @@ function PromotionDialog({ promotion, onClose, onSaved }: { promotion: StaffProm
       cta_label_en: orNull(v.cta_label_en),
       cta_label_km: orNull(v.cta_label_km),
       cta_url: v.cta_url.trim(),
-      offer_id: v.offer_id ? Number(v.offer_id) : null,
+      offer_id: v.kind === "offer" ? Number(v.offer_id) : null,
+      coupon_id: v.kind === "coupon" ? Number(v.coupon_id) : null,
       starts_at: v.starts_at ? new Date(v.starts_at).toISOString() : null,
       ends_at: v.ends_at ? new Date(v.ends_at).toISOString() : null,
       ...(promotion ? {} : { is_active: false }),
@@ -251,7 +265,7 @@ function PromotionDialog({ promotion, onClose, onSaved }: { promotion: StaffProm
           <DialogHeader>
             <DialogTitle>{promotion ? `Edit ${promotion.title_en}` : "New promotion"}</DialogTitle>
             <DialogDescription>
-              Shoppers see this as a pop-up once per visit, and as a small line in the cart and at checkout. It only announces: the discount itself is the offer you link.
+              Choose what the popup announces, upload your banner, and set its schedule. Manage the discount in Coupons or Offers.
             </DialogDescription>
           </DialogHeader>
           {errors.form ? <FormAlert title={errors.form} /> : null}
@@ -263,12 +277,32 @@ function PromotionDialog({ promotion, onClose, onSaved }: { promotion: StaffProm
           </fieldset>
           <ImageUploadField label="Picture" optional hint="The picture becomes the popup banner. Recommended size: 1200 × 640 px. JPEG, PNG or WebP up to 5 MB." value={v.image_url} onChange={(url) => set({ image_url: url })} error={errors.image_url} />
           <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2"><legend>Destination & schedule</legend>
-            <SelectField label="Offer to announce" value={v.offer_id} onChange={(e) => set({ offer_id: e.target.value })} error={errors.offer_id} hint="The pop-up shows its percent and free delivery while the offer is on.">
-              <option value="">No offer</option>
+            <SelectField label="Promotion type" value={v.kind} onChange={(e) => set({ kind: e.target.value as Values["kind"] })}>
+              <option value="announcement">Announcement</option>
+              <option value="coupon">Coupon</option>
+              <option value="offer">Automatic offer</option>
+            </SelectField>
+            {v.kind === "coupon" ? <div className="grid gap-3">
+              <TextField label="Find a coupon by code" value={couponSearch} maxLength={50} onChange={(e) => setCouponSearch(e.target.value)} />
+              <SelectField label="Coupon to announce" value={v.coupon_id} error={errors.coupon_id} hint="Create the coupon in Coupons first. Shoppers can copy its code from the popup."
+                onChange={(e) => {
+                  const id = e.target.value;
+                  set({ coupon_id: id });
+                  setSelectedCode(coupons.data?.data.find((coupon) => String(coupon.id) === id)?.code ?? "");
+                }}>
+                <option value="">{coupons.isError ? "Coupons could not be loaded" : coupons.isPending ? "Loading coupons…" : "Select a coupon"}</option>
+                {v.coupon_id && !coupons.data?.data.some((coupon) => String(coupon.id) === v.coupon_id)
+                  ? <option value={v.coupon_id}>{selectedCode}</option> : null}
+                {(coupons.data?.data ?? []).map((coupon) => <option key={coupon.id} value={coupon.id}>{coupon.code}{coupon.is_active ? "" : " (disabled)"}</option>)}
+              </SelectField>
+            </div> : null}
+            {v.kind === "offer" ? <SelectField label="Offer to announce" value={v.offer_id} onChange={(e) => set({ offer_id: e.target.value })} error={errors.offer_id} hint="The pop-up shows its percent and free delivery while the offer is on.">
+              <option value="">Select an offer</option>
+              {v.offer_id && !offers.data?.data.some((offer) => String(offer.id) === v.offer_id) ? <option value={v.offer_id}>{promotion?.offer_name ?? "Linked offer"}</option> : null}
               {(offers.data?.data ?? []).filter((o) => o.type !== "gift").map((o) => (
                 <option key={o.id} value={o.id}>{o.name}</option>
               ))}
-            </SelectField>
+            </SelectField> : null}
             <TextField label="Button opens" hint="A page of the shop, like /books or /series/3." value={v.cta_url} onChange={(e) => set({ cta_url: e.target.value })} error={errors.cta_url} maxLength={255} />
             <TextField label="Button text (English)" optional hint="Empty: “Shop now”." value={v.cta_label_en} onChange={(e) => set({ cta_label_en: e.target.value })} error={errors.cta_label_en} maxLength={40} />
             <TextField label="Button text (Khmer)" optional value={v.cta_label_km} onChange={(e) => set({ cta_label_km: e.target.value })} error={errors.cta_label_km} maxLength={40} />

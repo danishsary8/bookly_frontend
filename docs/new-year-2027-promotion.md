@@ -1,11 +1,10 @@
-# New Year 2027 campaign
+# Schedule the New Year 2027 coupon banner
 
-Merge and deploy the Laravel change before activating the campaign. Deploy the storefront change before the campaign starts.
+Deploy the backend and its database migration before the frontend.
 
-In Admin → Coupons, schedule a public percentage coupon with code `NEWYEAR27`, value 10%, and the launch and end times you want. Leave the minimum subtotal unset. Choose a redemption cap if needed. Checkout checks for previous non-cancelled orders, including archived orders, before accepting this code.
+1. In **Admin → Coupons**, create or edit the public percentage coupon `NEWYEAR27` and set its value to 10%. Set its schedule and enable it. Checkout enforces first-order eligibility for this code.
+2. In **Admin → Promotions**, create or edit the promotion. Choose **Coupon** under **Promotion type**, then select `NEWYEAR27` under **Coupon to announce**.
+3. Upload your banner under **Picture**. A 1200 × 640 px image fits the popup proportions. Set **Button opens** to the shop page you want, such as `/books`. Match the coupon and promotion schedules.
+4. Save and enable the promotion when ready. In a fresh browser session, check the banner appears after the splash and **Copy code** copies the exact coupon. At checkout, verify the discount with an eligible account.
 
-In Admin → Promotions, schedule a promotion with the exact English title `New Year 2027`, the same launch and end times, and a shop link such as `/books`. Leave the automatic offer unset. Upload a 1200 × 640 px image to replace the built-in layout with a full-image popup. The copy action remains available when the coupon is active. The storefront uses its dedicated layout only for this title with the coupon returned by the API. The promotion is hidden if the coupon is unavailable or its discount does not match the artwork.
-
-The popup loads covers for Atomic Habits and The 48 Laws of Power from the Bookly catalogue. Confirm both covers are present before launch. The popup uses title cards if a cover is missing or unavailable. Clear the campaign's browser dismissal state or use a fresh browser profile to preview the first visit again.
-
-Confirm the first-visit delay, desktop and phone layout, copy button, Escape dismissal, and eligibility in a test checkout. Leave the campaign inactive until these checks pass on the deployment preview.
+For another event, choose **Announcement** or **Automatic offer**. Those types display the artwork without a copy button. Disable the promotion to remove the popup early. Disable the coupon separately to stop checkout redemption.

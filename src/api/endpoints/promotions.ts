@@ -9,7 +9,7 @@ import type { Paginated, Resource } from "../types";
  */
 export interface Promotion {
   id: number;
-  coupon_code?: string;
+  coupon_code?: string | null;
   title_en: string;
   title_km: string | null;
   body_en: string | null;
@@ -28,6 +28,7 @@ export interface Promotion {
 export type PromotionStatus = "live" | "scheduled" | "hidden" | "ended";
 export interface StaffPromotion extends Omit<Promotion, "offer"> {
   offer_id: number | null;
+  coupon_id?: number | null;
   offer_name: string | null;
   is_active: boolean;
   status: PromotionStatus;
@@ -47,6 +48,7 @@ export type PromotionInput = Partial<{
   cta_label_km: string | null;
   cta_url: string;
   offer_id: number | null;
+  coupon_id?: number | null;
   starts_at: string | null;
   ends_at: string | null;
   is_active: boolean;

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { PromotionCouponCopy } from "./PromotionCouponCopy";
 import { Link } from "react-router-dom";
 import { promotionsApi, promotionText, type Promotion } from "@/api/endpoints/promotions";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -13,19 +13,6 @@ export function PromotionBannerDialog({ promotion, imageUrl, open, onClose, onIm
 }) {
   const { dict, lang } = useT();
   const { title, body, cta } = promotionText(promotion, lang);
-  const [copyStatus, setCopyStatus] = useState("");
-  const coupon = promotion.coupon_code;
-
-  async function copyCode(code: string) {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopyStatus(lang === "km" ? "បានចម្លងកូដ" : "Code copied");
-      void promotionsApi.click(promotion.id);
-    } catch {
-      setCopyStatus(lang === "km" ? "សូមជ្រើសរើស និងចម្លងកូដ" : "Select the code to copy it manually.");
-    }
-  }
-
   return (
     <Dialog open={open} onOpenChange={next => { if (!next) onClose(); }}>
       <DialogContent
@@ -51,15 +38,7 @@ export function PromotionBannerDialog({ promotion, imageUrl, open, onClose, onIm
             className="block size-full object-contain"
           />
         </Link>
-        {coupon ? (
-          <div className="flex flex-wrap items-center justify-center gap-3 px-4 py-2 text-sm text-white">
-            <code className="font-semibold tracking-wide">{coupon}</code>
-            <button type="button" className="min-h-11 rounded-md bg-white px-3 font-semibold text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" onClick={() => void copyCode(coupon)}>
-              {lang === "km" ? "ចម្លងកូដ" : "Copy code"}
-            </button>
-            <span role="status">{copyStatus}</span>
-          </div>
-        ) : null}
+        {promotion.coupon_code ? <PromotionCouponCopy code={promotion.coupon_code} promotionId={promotion.id} /> : null}
       </DialogContent>
     </Dialog>
   );
