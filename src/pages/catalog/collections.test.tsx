@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import { catalogApi } from "@/api/endpoints/catalog";
 import { readingListsApi } from "@/api/endpoints/readingLists";
@@ -40,6 +41,35 @@ const quietHome = () => {
 afterEach(() => {
   vi.restoreAllMocks();
   setLanguage("en");
+});
+
+it("shows a catalogue skeleton during the first load and a manual retry", async () => {
+  quietHome();
+  vi.spyOn(collectionsApi, "live").mockResolvedValue([rain]);
+  const books = vi.mocked(catalogApi.books);
+  const fail: Array<() => void> = [];
+  books.mockImplementation(() => new Promise((_, reject) => {
+    fail.push(() => reject(new ApiError({ kind: "network", message: "Bookly is unreachable." })));
+  }));
+  const user = userEvent.setup();
+  app("/");
+  expect(screen.getByText("Please wait while we load the books…")).toBeVisible();
+  await waitFor(() => expect(fail).toHaveLength(3));
+  fail.forEach(reject => reject());
+  const retry = await screen.findByRole("button", { name: "Try again" });
+  expect(screen.getByRole("heading", { name: "Bookly couldn’t load" })).toBeVisible();
+
+  const complete: Array<() => void> = [];
+  books.mockImplementation(() => new Promise(resolve => {
+    complete.push(() => resolve({ data: [book(408, "Atomic Habits")], meta: { total: 1 } } as never));
+  }));
+  await user.click(retry);
+  expect(await screen.findByText("Please wait while we load the books…")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  await waitFor(() => expect(complete).toHaveLength(3));
+  complete.forEach(resolve => resolve());
+  expect(await screen.findByRole("region", { name: "Rainy season reads" })).toBeVisible();
+  expect(screen.queryByText("Please wait while we load the books…")).toBeNull();
 });
 
 describe("seasonal collections", () => {

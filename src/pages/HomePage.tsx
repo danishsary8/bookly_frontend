@@ -1,12 +1,12 @@
 import { KhmerShelf } from "@/components/home/KhmerShelf";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { QrCode, RotateCcw, Truck, Wallet } from "lucide-react";
 import { catalogQueries } from "@/api/endpoints/catalog";
 import { BookShelf } from "@/components/catalog/BookShelf";
 import { collectionQueries, collectionText } from "@/api/endpoints/collections";
 import { CategoryTiles } from "@/components/home/CategoryTiles";
 import { HomeHero, type HeroBook } from "@/components/home/HomeHero";
-import { SkeletonGroup, Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ContinueStrip } from "@/components/home/ContinueStrip";
 import { TopRated } from "@/components/home/TopRated";
 import { ComingSoon } from "@/components/home/ComingSoon";
@@ -20,6 +20,7 @@ import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useRecentlyViewed } from "@/stores/recentlyViewed";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n";
+import { ApiError } from "@/api/errors";
 import { ErrorState } from "@/components/ui/error-state";
 
 /*
@@ -43,15 +44,24 @@ export default function HomePage() {
   useDocumentTitle("Bookly");
   const { dict, lang } = useT();
   const h = dict.homePage;
-  const queryClient = useQueryClient();
   // Hero carousel (owner 2026-11-11): 20 books dealt in turns from staff picks + the most popular books, and from the
   // best sellers of each big category (self-help, comics, kids …), so the slides mix genres.
   const popular = useQuery(catalogQueries.books({ sort: "best_selling", per_page: 15 }));
   const spotlight = useQuery(catalogQueries.books({ ids: HERO_SPOTLIGHT_IDS.join(","), per_page: HERO_SPOTLIGHT_IDS.length }));
   const newest = useQuery(catalogQueries.books({ sort: "newest", per_page: 12 }));
   // Start the hero and new arrivals together. Optional requests wait for an initial catalogue response.
-  const sectionsEnabled = Boolean(popular.data || spotlight.data || newest.data) || (!popular.isPending && !spotlight.isPending);
-  const heroRequestsPending = popular.isPending || spotlight.isPending;
+  const coreQueries = [popular, spotlight, newest];
+  const sectionsEnabled = coreQueries.some(query => query.data !== undefined);
+  const catalogueLoading = !sectionsEnabled && coreQueries.some(query => query.fetchStatus === "fetching");
+  const cataloguePaused = !sectionsEnabled && coreQueries.some(query => query.fetchStatus === "paused");
+  const catalogueError = !sectionsEnabled && !catalogueLoading
+    ? coreQueries.find(query => query.error)?.error
+      ?? (cataloguePaused ? new ApiError({ kind: "network", message: dict.ui.offlineHint }) : null)
+    : null;
+  const retryCatalogue = () => {
+    for (const query of coreQueries) void query.refetch({ cancelRefetch: false });
+  };
+  const heroWaiting = popular.isPending || spotlight.isPending || popular.isFetching || spotlight.isFetching;
   const snapshot = useQuery({
     queryKey: ["home-book-snapshot"],
     queryFn: async ({ signal }): Promise<HeroBook[]> => {
@@ -60,7 +70,7 @@ export default function HomePage() {
       const books: unknown = await result.json();
       return Array.isArray(books) ? books : [];
     },
-    enabled: import.meta.env.PROD && heroRequestsPending,
+    enabled: import.meta.env.PROD && (heroWaiting || !sectionsEnabled),
     staleTime: Infinity,
     retry: false,
   });
@@ -72,11 +82,10 @@ export default function HomePage() {
   const featured = [...spotlightBooks, ...interleave([[...picked, ...(popular.data?.data ?? [])], ...mixed.lanes], 20)]
     .filter((book, index, books) => books.findIndex((other) => other.id === book.id) === index)
     .slice(0, 20);
-  const heroLoading = featured.length === 0 && (popular.isPending || spotlight.isPending || picks.isPending || mixed.pending);
+  const heroLoading = featured.length === 0 && (catalogueLoading || popular.isFetching || spotlight.isFetching || (sectionsEnabled && (picks.isPending || mixed.pending)));
   const categories = useQuery({ ...catalogQueries.categories(), enabled: sectionsEnabled });
   const recent = useRecentlyViewed();
-  const heroError = featured.length === 0 && popular.isError && spotlight.isError ? popular.error : null;
-  const heroBooks = featured.length ? featured : heroRequestsPending || heroError ? snapshot.data ?? [] : [];
+  const heroBooks = featured.length ? featured : heroWaiting || popular.isError || spotlight.isError ? snapshot.data ?? [] : [];
 
   const websiteJsonLd = {
     "@context": "https://schema.org",
@@ -104,14 +113,6 @@ export default function HomePage() {
         label={dict.home.popularBooks}
         loading={heroLoading}
       />
-      {heroError ? (
-        <div className="container-shell">
-          <ErrorState error={heroError} showHomeLink={false} onRetry={() => {
-            void queryClient.invalidateQueries({ queryKey: ["catalog"] });
-            void queryClient.invalidateQueries({ queryKey: ["reading-lists", "picks"] });
-          }} />
-        </div>
-      ) : null}
       {sectionsEnabled ? <>
       {/* The 3D shelf sits on the same page colour as everything else (one calm background, no band). */}
       <ShelfHero />
@@ -132,8 +133,8 @@ export default function HomePage() {
             eyebrow={h.justIn}
             title={h.newArrivals}
             books={newest.data?.data}
-            loading={newest.isPending}
-            error={newest.isError ? newest.error : undefined}
+            loading={!newest.data && (newest.isPending || newest.isFetching)}
+            error={!newest.data && !newest.isFetching && newest.isError ? newest.error : undefined}
             onRetry={() => newest.refetch()}
             seeAllHref="/books?sort=newest"
           />
@@ -188,12 +189,22 @@ export default function HomePage() {
           </div>
         </section>
       </div>
-      </> : (
+      </> : catalogueError ? (
+        <div className="container-shell">
+          <ErrorState error={catalogueError} showHomeLink={false} onRetry={cataloguePaused ? undefined : retryCatalogue} />
+        </div>
+      ) : (
         <div className="container-shell py-12">
-          <SkeletonGroup label={dict.ui.loadingPage}>
-            <Skeleton className="h-8 w-48" />
-            <Skeleton className="mt-6 h-64 w-full" />
-          </SkeletonGroup>
+          <p role="status" className="mb-5 text-sm font-medium text-muted-foreground">{dict.ui.catalogueLoading}</p>
+          <div aria-busy="true" className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6">
+            {[0, 1, 2, 3, 4, 5].map(index => (
+              <div key={index} aria-hidden="true" className={cn("space-y-3", index > 1 && "hidden sm:block", index > 3 && "sm:hidden lg:block")}>
+                <Skeleton className="aspect-[2/3] w-full rounded-lg" />
+                <Skeleton className="h-4 w-4/5" />
+                <Skeleton className="h-3 w-1/2" />
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>

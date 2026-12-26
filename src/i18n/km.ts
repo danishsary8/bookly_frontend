@@ -260,6 +260,8 @@ export const km: Translations = {
     cancel: "បោះបង់",
     tryAgain: "ព្យាយាមម្តងទៀត",
     goHome: "ទៅទំព័រដើម",
+    networkTitle: "មិនអាចផ្ទុក Bookly បានទេ",
+    catalogueLoading: "សូមរង់ចាំ ខណៈពេលយើងកំពុងផ្ទុកសៀវភៅ…",
     offlineTitle: "អ្នកមិនបានភ្ជាប់អ៊ីនធឺណិតទេ",
     offlineHint: "សូមពិនិត្យការតភ្ជាប់ រួចព្យាយាមម្តងទៀត។",
     errorTitle: "មានបញ្ហាមួយបានកើតឡើង",

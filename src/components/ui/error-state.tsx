@@ -1,4 +1,5 @@
 import { AlertTriangle, RotateCcw, WifiOff } from "lucide-react"
+import { useSyncExternalStore } from "react"
 import { Link } from "react-router-dom"
 
 import { ApiError } from "@/api/errors"
@@ -9,7 +10,7 @@ import { useT } from "@/i18n"
 /*
  * MASTER §6.22. `ErrorState` replaces a whole page or section whose data failed;
  * `InlineError` sits where one widget failed. Both read an ApiError (or anything
- * thrown) and offer a retry. Network failures get the offline wording.
+ * thrown) and offer a retry. Only a disconnected browser gets the offline wording.
  */
 
 type ErrorStateProps = {
@@ -21,9 +22,22 @@ type ErrorStateProps = {
   className?: string
 }
 
+function subscribeConnection(change: () => void) {
+  window.addEventListener("online", change)
+  window.addEventListener("offline", change)
+  return () => {
+    window.removeEventListener("online", change)
+    window.removeEventListener("offline", change)
+  }
+}
+
+const browserIsOnline = () => navigator.onLine
+
 function ErrorState({ error, onRetry, title, headingLevel = "h2", showHomeLink = true, className }: ErrorStateProps) {
   const apiError = ApiError.from(error)
-  const offline = apiError.kind === "network"
+  const online = useSyncExternalStore(subscribeConnection, browserIsOnline, () => true)
+  const networkError = apiError.kind === "network"
+  const offline = networkError && !online
   const Icon = offline ? WifiOff : AlertTriangle
   const Heading = headingLevel
   const { dict } = useT()
@@ -34,7 +48,7 @@ function ErrorState({ error, onRetry, title, headingLevel = "h2", showHomeLink =
         <Icon className="size-11" strokeWidth={1.5} aria-hidden="true" />
       </div>
       <Heading className="font-display text-[1.563rem] leading-tight text-foreground">
-        {title ?? (offline ? dict.ui.offlineTitle : dict.ui.errorTitle)}
+        {title ?? (offline ? dict.ui.offlineTitle : networkError ? dict.ui.networkTitle : dict.ui.errorTitle)}
       </Heading>
       <p className="text-base text-muted-foreground">
         {offline ? dict.ui.offlineHint : apiError.message}

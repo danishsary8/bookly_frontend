@@ -15,7 +15,7 @@ for (const width of [1440, 390]) {
       await page.goto("/");
       await expect(page.locator("#home-hero-title")).toBeVisible();
       await expect(page.getByRole("link", { name: "Shop all books", exact: true })).toBeVisible();
-      await expect(page.getByTestId("home-loading")).toHaveCount(0);
+      await expect(page.getByRole("status").filter({ hasText: "Please wait while we load the books" })).toBeVisible();
       expect(held.some((route) => new URL(route.request().url()).pathname.endsWith("/catalog/rows"))).toBe(false);
       await page.getByRole("link", { name: "Shop all books", exact: true }).click();
       await expect(page).toHaveURL(/\/books$/);
@@ -65,13 +65,16 @@ test("snapshot books appear immediately and give way to the live hero", async ({
 test("failed primary requests offer retry without hiding the hero", async ({ page }) => {
   const held: Route[] = [];
   let recovered = false;
+  let releaseRetry = () => {};
+  const retryGate = new Promise<void>(resolve => { releaseRetry = resolve; });
   await page.route("**/api/v1/**", async (route) => {
     const url = new URL(route.request().url());
-    const primary = url.pathname.endsWith("/books") && (url.searchParams.has("ids") || url.searchParams.get("per_page") === "15");
+    const primary = url.pathname.endsWith("/books") && (url.searchParams.has("ids") || url.searchParams.get("per_page") === "15" || url.searchParams.get("sort") === "newest");
     if (!primary) { held.push(route); return; }
     if (!recovered) {
       await route.fulfill({ status: 500, json: { message: "Server Error" } });
     } else {
+      await retryGate;
       await route.fulfill({ json: { data: [{ id: 408, title: "Recovered book", authors: [], price_from_usd: "12.00", formats: ["paperback"], in_stock: true }], meta: { current_page: 1, last_page: 1, total: 1, per_page: 15 }, links: {} } });
     }
   });
@@ -81,9 +84,13 @@ test("failed primary requests offer retry without hiding the hero", async ({ pag
     await expect(page.locator("#home-hero-title")).toBeVisible();
     recovered = true;
     await page.getByRole("alert").getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Please wait while we load the books" })).toBeVisible();
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    releaseRetry();
     await expect(page.locator('section[aria-labelledby="home-hero-title"]').getByRole("link", { name: "Recovered book", exact: true })).toBeVisible();
     await expect(page.getByRole("alert")).toHaveCount(0);
   } finally {
+    releaseRetry();
     await Promise.allSettled(held.map((route) => route.abort()));
   }
 });

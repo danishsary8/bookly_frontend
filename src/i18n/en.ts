@@ -256,6 +256,8 @@ export const en = {
     cancel: "Cancel",
     tryAgain: "Try again",
     goHome: "Go home",
+    networkTitle: "Bookly couldn’t load",
+    catalogueLoading: "Please wait while we load the books…",
     offlineTitle: "You're offline",
     offlineHint: "Check your connection, then try again.",
     errorTitle: "Something went wrong",
