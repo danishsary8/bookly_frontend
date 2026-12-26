@@ -69,9 +69,3 @@ export function initMonitoring() {
   const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 2000));
   idle(() => void load().catch(() => undefined));
 }
-
-/** For tests: drop queued reports and the loaded SDK. */
-export function resetMonitoringForTests() {
-  sentry = null;
-  queue.length = 0;
-}
