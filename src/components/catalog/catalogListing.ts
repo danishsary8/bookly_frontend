@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import type { BookFilters } from "@/api/endpoints/catalog";
 import { catalogQueries } from "@/api/endpoints/catalog";
-import { PER_PAGE, parseBookFilters } from "@/lib/catalog";
+import { effectiveSort, PER_PAGE, parseBookFilters } from "@/lib/catalog";
 
 /**
  * The listing a CatalogBrowser shows for the current URL and `locked` filters. CatalogueHeader's pages call it too,
@@ -11,7 +11,7 @@ import { PER_PAGE, parseBookFilters } from "@/lib/catalog";
 export function useCatalogListing(locked: Partial<BookFilters> = {}, enabled = true) {
   const [searchParams] = useSearchParams();
   const filters: BookFilters = { ...parseBookFilters(searchParams), ...locked };
-  return useQuery({ ...catalogQueries.books({ ...filters, per_page: PER_PAGE, facets: true }), enabled });
+  return useQuery({ ...catalogQueries.books({ ...filters, sort: effectiveSort(filters), per_page: PER_PAGE, facets: true }), enabled });
 }
 
 /** The first covers of a listing, for CatalogueHeader's `covers`. */

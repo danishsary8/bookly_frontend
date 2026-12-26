@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, useParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useParams } from "react-router-dom";
 import { catalogQueries } from "@/api/endpoints/catalog";
 import type { Crumb } from "@/components/Breadcrumb";
 import { CatalogBrowser } from "@/components/catalog/CatalogBrowser";
@@ -19,6 +19,15 @@ import { useT } from "@/i18n";
  * Categories have no detail endpoint, so the slug is looked up in the cached tree.
  */
 export default function CategoryPage() {
+  const { slug } = useParams();
+  const { search, hash } = useLocation();
+  if (slug === "marvel" || slug === "dc-comics" || slug === "dc") {
+    return <Navigate replace to={{ pathname: "/categories/comics", search, hash }} />;
+  }
+  return <CategoryListing />;
+}
+
+function CategoryListing() {
   const { slug } = useParams();
   const categories = useQuery(catalogQueries.categories());
   const tree = useQuery(catalogQueries.categoryTree());
