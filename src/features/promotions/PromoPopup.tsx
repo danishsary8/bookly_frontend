@@ -6,6 +6,7 @@ import { promotionQueries, promotionsApi, promotionText, type Promotion } from "
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { percentLabel } from "@/features/offers/percent";
 import { orderDate } from "@/features/orders/format";
+import { PromotionBannerDialog } from "./PromotionBannerDialog";
 import { NewYearDialog } from "./NewYearDialog";
 import { promoStorage } from "./promoStorage";
 import { useT } from "@/i18n";
@@ -26,6 +27,7 @@ export function PromoPopup() {
   const { pathname, key } = useLocation();
   const promotion = useQuery(promotionQueries.current()).data;
   const [opened, setOpened] = useState<{ id: number; path: string; key: string } | null>(null);
+  const [failedImage, setFailedImage] = useState<string | null>(null);
   const campaign = promotion?.title_en === "New Year 2027";
   const quiet = campaign ? pathname !== "/" : QUIET.test(pathname);
 
@@ -56,6 +58,16 @@ export function PromoPopup() {
   }, [promotion, quiet, campaign, pathname, key]);
 
   if (!promotion || quiet) return null;
+  if (promotion.image_url && promotion.image_url !== failedImage) {
+    return <PromotionBannerDialog
+      key={promotion.id}
+      promotion={promotion}
+      imageUrl={promotion.image_url}
+      open={open}
+      onImageError={setFailedImage}
+      onClose={() => setOpened(null)}
+    />;
+  }
   if (campaign) return promotion.coupon_code
     ? <NewYearDialog open={open} code={promotion.coupon_code} id={promotion.id} onClose={() => setOpened(null)} />
     : null;
@@ -82,7 +94,6 @@ function PromoDialog({ promotion, open, onClose }: { promotion: Promotion; open:
     <Dialog open={open} onOpenChange={(next) => !next && close()}>
       <DialogContent size="md" className="hero-lapis overflow-hidden border-0 p-2 text-on-lapis [&>button]:text-on-lapis [&>button:hover]:bg-on-lapis/10" aria-describedby={text.body ? "promo-body" : undefined}>
         <div className="promise-frame grid gap-5 rounded-lg px-6 pb-6 pt-7 sm:px-8">
-          {promotion.image_url ? <img src={promotion.image_url} alt="" className="-mx-2 -mt-2 aspect-[16/7] w-[calc(100%+1rem)] max-w-none rounded-md object-cover" /> : null}
           <div className="grid gap-2 text-center">
             <p className="inline-flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-gold">
               <Gift className="size-4" aria-hidden="true" /> {t.eyebrow}
