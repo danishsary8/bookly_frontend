@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { percentLabel } from "@/features/offers/percent";
 import { orderDate } from "@/features/orders/format";
 import { PromotionBannerDialog } from "./PromotionBannerDialog";
-import { NewYearDialog } from "./NewYearDialog";
+import { PromotionCouponCopy } from "./PromotionCouponCopy";
 import { promoStorage } from "./promoStorage";
 import { useT } from "@/i18n";
 
@@ -20,7 +20,7 @@ import { useT } from "@/i18n";
  * small reminder (PromoReminder). Facts only: dates and numbers are the API's.
  */
 
-const QUIET = /^\/(cart|checkout|orders|sign-in|sign-up|auth|account|admin|staff)/;
+const QUIET = /^\/(cart|checkout|orders|login|register|verify-email|forgot-password|reset-password|sign-in|sign-up|auth|account|admin|staff)(?:\/|$)/;
 const OPEN_AFTER_MS = 1500;
 
 export function PromoPopup() {
@@ -28,13 +28,12 @@ export function PromoPopup() {
   const promotion = useQuery(promotionQueries.current()).data;
   const [opened, setOpened] = useState<{ id: number; path: string; key: string } | null>(null);
   const [failedImage, setFailedImage] = useState<string | null>(null);
-  const campaign = promotion?.title_en === "New Year 2027";
-  const quiet = campaign ? pathname !== "/" : QUIET.test(pathname);
+  const quiet = promotion?.coupon_code ? pathname !== "/" : QUIET.test(pathname);
 
   const open = opened?.id === promotion?.id && opened?.path === pathname && opened?.key === key;
 
   useEffect(() => {
-    if (!promotion || quiet || (campaign && !promotion.coupon_code) || !promoStorage.shouldShow(promotion.id)) return;
+    if (!promotion || quiet || !promoStorage.shouldShow(promotion.id)) return;
     let openTimer: number | undefined;
     const waitForSplash = () => {
       if (document.documentElement.hasAttribute("data-splash")) return;
@@ -43,7 +42,6 @@ export function PromoPopup() {
         if (!promoStorage.shouldShow(promotion.id)) return;
         if (promotion.ends_at && Date.parse(promotion.ends_at) <= Date.now()) return;
         promoStorage.markSeen(promotion.id);
-        if (campaign) promoStorage.hideForGood(promotion.id);
         void promotionsApi.view(promotion.id);
         setOpened({ id: promotion.id, path: pathname, key });
       }, OPEN_AFTER_MS);
@@ -55,7 +53,7 @@ export function PromoPopup() {
       observer.disconnect();
       window.clearTimeout(openTimer);
     };
-  }, [promotion, quiet, campaign, pathname, key]);
+  }, [promotion, quiet, pathname, key]);
 
   if (!promotion || quiet) return null;
   if (promotion.image_url && promotion.image_url !== failedImage) {
@@ -68,9 +66,6 @@ export function PromoPopup() {
       onClose={() => setOpened(null)}
     />;
   }
-  if (campaign) return promotion.coupon_code
-    ? <NewYearDialog open={open} code={promotion.coupon_code} id={promotion.id} onClose={() => setOpened(null)} />
-    : null;
   return <PromoDialog promotion={promotion} open={open} onClose={() => setOpened(null)} />;
 }
 
@@ -105,6 +100,8 @@ function PromoDialog({ promotion, open, onClose }: { promotion: Promotion; open:
               </DialogDescription>
             ) : null}
           </div>
+
+          {promotion.coupon_code ? <PromotionCouponCopy code={promotion.coupon_code} promotionId={promotion.id} /> : null}
 
           {offer ? (
             <ul className="flex flex-wrap items-center justify-center gap-2 text-sm font-semibold">
