@@ -13,6 +13,7 @@ import { isVerified } from "@/features/auth/verification";
 import { orderDateTime } from "@/features/orders/format";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useT } from "@/i18n";
+import { NotificationAnnouncement } from "./NotificationAnnouncement";
 
 const announcementKey = ["storefront-announcements"] as const;
 const tabClass = "min-h-11 min-w-0 flex-1 break-words border-b-2 border-transparent px-2 py-2 text-sm font-semibold text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=active]:border-primary data-[state=active]:text-primary";
@@ -38,6 +39,8 @@ export function NotificationCenter() {
   const [open, setOpen] = useState(false);
   const [ready, setReady] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const [announcementId, setAnnouncementId] = useState<number | null>(null);
+  const announcementRow = useRef<HTMLButtonElement | null>(null);
   const [seen, setSeen] = useState(readAnnouncements);
 
   useEffect(() => {
@@ -61,7 +64,7 @@ export function NotificationCenter() {
     retry: false,
   });
   const { mutate: markOrderRead } = useMutation({
-    mutationFn: ordersApi.markNotificationRead,
+    mutationFn: (id: number) => ordersApi.markNotificationRead(id),
     onSuccess: (_, id) => {
       client.setQueryData<OrderUpdate[]>(ordersKey, (items) => items?.map((item) => item.id === id ? { ...item, read: true } : item));
     },
@@ -78,12 +81,14 @@ export function NotificationCenter() {
   }, [announcements.data, now]);
 
   const liveAnnouncements = (announcements.data ?? []).filter((item) => !item.ends_at || Date.parse(item.ends_at) > now);
+  const selectedAnnouncement = liveAnnouncements.find((item) => item.id === announcementId);
   const unreadOrders = verified && orders.data?.some((item) => !item.read);
   const unreadAnnouncements = liveAnnouncements.some((item) => !seen.includes(item.id));
   const unread = unreadOrders || unreadAnnouncements;
 
   function changeOpen(next: boolean) {
     setOpen(next);
+    if (!next) setAnnouncementId(null);
     if (next && ready) {
       void client.invalidateQueries({ queryKey: announcementKey, exact: true });
       if (verified) void client.invalidateQueries({ queryKey: ordersKey, exact: true });
@@ -101,6 +106,15 @@ export function NotificationCenter() {
     }
   }
 
+  function backToAnnouncements() {
+    setAnnouncementId(null);
+    const row = announcementRow.current;
+    if (row) {
+      const id = row.id;
+      requestAnimationFrame(() => document.getElementById(id)?.focus());
+    }
+  }
+
   const trigger = (
     <Button ref={triggerRef} variant="ghost" size="icon" className="relative" data-notification-center="" aria-label={unread ? t.unread : t.title}>
       <Bell aria-hidden="true" />
@@ -108,7 +122,7 @@ export function NotificationCenter() {
     </Button>
   );
   const content = (
-    <Tabs.Root defaultValue={verified ? "orders" : "announcements"}>
+    <Tabs.Root defaultValue={verified ? "orders" : "announcements"} onValueChange={() => setAnnouncementId(null)}>
       <Tabs.List aria-label={t.title} className="flex border-b border-border px-3">
         <Tabs.Trigger value="orders" className={tabClass}>{t.orders}{unreadOrders ? <Unread label={t.unreadItem} inline /> : null}</Tabs.Trigger>
         <Tabs.Trigger value="announcements" className={tabClass}>{t.announcements}{unreadAnnouncements ? <Unread label={t.unreadItem} inline /> : null}</Tabs.Trigger>
@@ -116,8 +130,8 @@ export function NotificationCenter() {
       <Tabs.Content value="orders" className="p-3">
         {!verified ? (
           <p className="p-3 text-sm text-muted-foreground">
-            {t.signIn}{" "}
-            {!customer ? <Link to="/login?next=%2Faccount%2Forders" className="font-semibold text-primary underline" onClick={() => setOpen(false)}>{dict.nav.signIn}</Link> : null}
+            {customer ? t.verify : t.signIn}{" "}
+            <Link to="/account/orders" className="font-semibold text-primary underline" onClick={() => changeOpen(false)}>{customer ? t.verifyAction : dict.nav.signIn}</Link>
           </p>
         ) : orders.isPending ? <Status>{t.loading}</Status>
           : orders.isError ? <Retry text={t.error} label={t.retry} onClick={() => void orders.refetch()} />
@@ -126,14 +140,15 @@ export function NotificationCenter() {
             <ul className="divide-y divide-border">
               {orders.data.map((item) => (
                 <li key={item.id} className="py-1">
-                  <Link to={`/account/orders/${item.order_id}`} className={rowClass} onClick={() => {
+                  <Link to={`/account/orders/${item.order_id}#order-tracking`} className={rowClass} onClick={() => {
                     if (!item.read) markOrderRead(item.id);
-                    setOpen(false);
+                    changeOpen(false);
                   }}>
                     <Package aria-hidden="true" className="size-5 shrink-0 text-primary" />
                     <div className="min-w-0 flex-1 break-words">
-                      <span className="block text-sm font-semibold">{dict.orderStatus[item.status]}</span>
+                      <span className="block text-sm font-semibold">{item.status === "pending" ? dict.orderParts.stepPlaced : item.status === "paid" ? t.paymentConfirmed : dict.orderStatus[item.status]}</span>
                       <span className="block text-xs text-muted-foreground">{item.order_number} · {orderDateTime(item.created_at, locale)}</span>
+                      {item.status === "shipped" ? <span className="block text-xs font-medium text-primary">{t.trackOrder}</span> : null}
                     </div>
                     {!item.read ? <Unread label={t.unreadItem} /> : null}
                     <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -142,9 +157,18 @@ export function NotificationCenter() {
               ))}
             </ul>
           )}
+        {verified ? (
+          <div className="mt-2 border-t border-border pt-2">
+            <Button asChild variant="ghost" className="w-full text-primary">
+              <Link to="/account/orders" onClick={() => changeOpen(false)}>{t.viewOrders}<ChevronRight aria-hidden="true" /></Link>
+            </Button>
+          </div>
+        ) : null}
       </Tabs.Content>
       <Tabs.Content value="announcements" className="p-3">
-        {announcements.isPending ? <Status>{t.loading}</Status>
+        {selectedAnnouncement ? (
+          <NotificationAnnouncement key={selectedAnnouncement.id} promotion={selectedAnnouncement} onBack={backToAnnouncements} onShop={() => changeOpen(false)} />
+        ) : announcements.isPending ? <Status>{t.loading}</Status>
           : announcements.isError ? <Retry text={t.error} label={t.retry} onClick={() => void announcements.refetch()} />
           : !liveAnnouncements.length ? <Status>{t.noAnnouncements}</Status>
           : (
@@ -153,21 +177,22 @@ export function NotificationCenter() {
                 const text = promotionText(item, lang);
                 return (
                   <li key={item.id} className="py-1">
-                    <Link to={item.cta_url} className={rowClass} onClick={() => {
+                    <button type="button" id={`notification-announcement-${item.id}`} className={`${rowClass} w-full text-start`} onClick={(event) => {
+                      announcementRow.current = event.currentTarget;
                       markAnnouncementRead(item.id);
-                      setOpen(false);
+                      setAnnouncementId(item.id);
                     }}>
                       <span className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-md bg-muted text-primary">
                         <Megaphone aria-hidden="true" className="size-5" />
                         {item.image_url ? <img src={item.image_url} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" onError={(event) => { event.currentTarget.hidden = true; }} /> : null}
                       </span>
-                      <div className="min-w-0 flex-1 break-words">
+                      <span className="min-w-0 flex-1 break-words">
                         <span className="block text-sm font-semibold">{text.title}</span>
                         {text.body ? <span className="line-clamp-2 text-xs text-muted-foreground">{text.body}</span> : null}
-                      </div>
+                      </span>
                       {!seen.includes(item.id) ? <Unread label={t.unreadItem} /> : null}
                       <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                    </Link>
+                    </button>
                   </li>
                 );
               })}
