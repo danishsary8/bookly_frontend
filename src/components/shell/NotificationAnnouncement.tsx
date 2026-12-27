@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { promotionText, type Promotion } from "@/api/endpoints/promotions";
@@ -17,6 +17,8 @@ export function NotificationAnnouncement({ promotion, onBack, onShop }: {
   const text = promotionText(promotion, lang);
   const heading = useRef<HTMLHeadingElement>(null);
   const offer = promotion.offer;
+  const [failedImage, setFailedImage] = useState<string | null>(null);
+  const image = promotion.image_url !== failedImage ? promotion.image_url : null;
 
   useEffect(() => {
     heading.current?.focus();
@@ -28,9 +30,12 @@ export function NotificationAnnouncement({ promotion, onBack, onShop }: {
         <ArrowLeft aria-hidden="true" /> {dict.storefrontNotifications.backToAnnouncements}
       </Button>
       <h3 ref={heading} tabIndex={-1} className="break-words font-display text-lg font-semibold outline-none">{text.title}</h3>
-      {promotion.image_url ? (
-        <img src={promotion.image_url} alt="" className="max-h-48 w-full rounded-lg bg-muted object-contain"
-          onError={(event) => { event.currentTarget.hidden = true; }} />
+      {image ? (
+        <div className="@container/promo relative grid min-h-16 place-items-center overflow-hidden rounded-lg bg-muted">
+          <img src={image} alt={text.title} className="block h-auto max-h-[40dvh] w-full object-contain"
+            onError={() => setFailedImage(image)} />
+          {promotion.coupon_code ? <PromotionCouponCopy code={promotion.coupon_code} surface="notification-image" /> : null}
+        </div>
       ) : null}
       {text.body ? <p className="whitespace-pre-line break-words text-sm text-muted-foreground">{text.body}</p> : null}
       {offer ? (
@@ -41,7 +46,7 @@ export function NotificationAnnouncement({ promotion, onBack, onShop }: {
         </div>
       ) : null}
       {promotion.ends_at ? <p className="text-xs text-muted-foreground">{dict.promo.until(orderDate(promotion.ends_at, locale))}</p> : null}
-      {promotion.coupon_code ? <PromotionCouponCopy code={promotion.coupon_code} surface="notification" /> : null}
+      {!image && promotion.coupon_code ? <PromotionCouponCopy code={promotion.coupon_code} surface="notification" /> : null}
       <Button asChild className="min-h-11 whitespace-normal">
         <Link to={promotion.cta_url} onClick={onShop}>{text.cta || dict.promo.shopNow}<ArrowRight aria-hidden="true" /></Link>
       </Button>
