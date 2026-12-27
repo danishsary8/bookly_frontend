@@ -3,6 +3,9 @@ import { api } from "../client";
 import { toQueryParams } from "./catalog";
 import type { Cart, OrderStatus, Order, OrderDocument, OwnReview, Paginated, Resource, ReturnableItems, ReturnRequest } from "../types";
 
+export type { SchemaStorefrontOrderUpdate as OrderUpdate } from "../schema";
+import type { SchemaStorefrontOrderUpdate } from "../schema";
+
 export interface ReturnLineInput {
   order_item_id: number;
   quantity: number;
@@ -32,6 +35,8 @@ export const orderKeys = {
 };
 
 export const ordersApi = {
+  notifications: (signal?: AbortSignal) => api.get<Resource<SchemaStorefrontOrderUpdate[]>>("/order-notifications", { signal }).then((r) => r.data),
+  markNotificationRead: (id: number) => api.post(`/order-notifications/${id}/read`),
   orders: (params: { status?: OrderStatus; page?: number; per_page?: number } = {}) =>
     api.get<Paginated<Order>>("/orders", { params: toQueryParams(params) }),
   order: (id: number) => api.get<Resource<Order>>(`/orders/${id}`).then((r) => r.data),

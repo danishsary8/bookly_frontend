@@ -35,16 +35,21 @@ export function PromoPopup() {
   useEffect(() => {
     if (!promotion || quiet || !promoStorage.shouldShow(promotion.id)) return;
     let openTimer: number | undefined;
+    const openPromotion = () => {
+      if (!promoStorage.shouldShow(promotion.id)) return;
+      if (promotion.ends_at && Date.parse(promotion.ends_at) <= Date.now()) return;
+      if (document.querySelector('[data-notification-center][aria-expanded="true"]')) {
+        openTimer = window.setTimeout(openPromotion, OPEN_AFTER_MS);
+        return;
+      }
+      promoStorage.markSeen(promotion.id);
+      void promotionsApi.view(promotion.id);
+      setOpened({ id: promotion.id, path: pathname, key });
+    };
     const waitForSplash = () => {
       if (document.documentElement.hasAttribute("data-splash")) return;
       observer.disconnect();
-      openTimer = window.setTimeout(() => {
-        if (!promoStorage.shouldShow(promotion.id)) return;
-        if (promotion.ends_at && Date.parse(promotion.ends_at) <= Date.now()) return;
-        promoStorage.markSeen(promotion.id);
-        void promotionsApi.view(promotion.id);
-        setOpened({ id: promotion.id, path: pathname, key });
-      }, OPEN_AFTER_MS);
+      openTimer = window.setTimeout(openPromotion, OPEN_AFTER_MS);
     };
     const observer = new MutationObserver(waitForSplash);
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-splash"] });

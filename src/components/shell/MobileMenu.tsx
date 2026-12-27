@@ -61,7 +61,7 @@ export function MobileMenu() {
           </div>
 
           <nav aria-label={dict.navLinks.main}>
-            <p className={groupLabel} aria-hidden="true">{dict.navLinks.shop}</p>
+            <p className={groupLabel} aria-hidden="true">{dict.navLinks.browse}</p>
             <ul className="grid gap-0.5">
               <li>
                 <NavLink to="/" onClick={closeShellPanel} className={linkClass(location.pathname === "/")} aria-current={location.pathname === "/" ? "page" : undefined}>
