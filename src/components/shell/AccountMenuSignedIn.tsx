@@ -21,17 +21,13 @@ export default function AccountMenuSignedIn({ user }: { user: Customer | null | 
   const { dict } = useT();
   const t = dict.shell;
   const firstName = user?.name?.split(" ")[0] ?? t.account;
-  const triggerLabel = unreadCount > 0 ? `${t.accountMenuFor(user?.name ?? t.you)}, ${t.orderUpdates(unreadCount)}` : t.accountMenuFor(user?.name ?? t.you);
 
   return (
     <>
       <DropdownMenu.Root modal={false}>
         <DropdownMenu.Trigger asChild>
-          <Button variant="ghost" size="icon" aria-label={triggerLabel} className="relative">
+          <Button variant="ghost" size="icon" aria-label={t.accountMenuFor(user?.name ?? t.you)}>
             <UserCircle2 aria-hidden="true" />
-            <span key={unreadCount} className="badge-pop absolute right-0.5 top-0.5">
-              <CountBadge count={unreadCount} aria-hidden="true" />
-            </span>
           </Button>
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>

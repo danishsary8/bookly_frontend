@@ -3,6 +3,15 @@ import { api } from "../client";
 import { toQueryParams } from "./catalog";
 import type { Cart, OrderStatus, Order, OrderDocument, OwnReview, Paginated, Resource, ReturnableItems, ReturnRequest } from "../types";
 
+export interface OrderUpdate {
+  id: number;
+  order_id: number;
+  order_number: string;
+  status: OrderStatus;
+  created_at: string;
+  read: boolean;
+}
+
 export interface ReturnLineInput {
   order_item_id: number;
   quantity: number;
@@ -32,6 +41,8 @@ export const orderKeys = {
 };
 
 export const ordersApi = {
+  notifications: (signal?: AbortSignal) => api.get<Resource<OrderUpdate[]>>("/order-notifications", { signal }).then((r) => r.data),
+  markNotificationRead: (id: number) => api.post(`/order-notifications/${id}/read`),
   orders: (params: { status?: OrderStatus; page?: number; per_page?: number } = {}) =>
     api.get<Paginated<Order>>("/orders", { params: toQueryParams(params) }),
   order: (id: number) => api.get<Resource<Order>>(`/orders/${id}`).then((r) => r.data),

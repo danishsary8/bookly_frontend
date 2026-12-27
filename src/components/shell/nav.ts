@@ -9,6 +9,7 @@ import type { Translations } from "@/i18n";
 export type NavLink = { label: keyof Translations["navLinks"]; to: string };
 
 export const primaryNav: NavLink[] = [
+  { label: "khmerBooks", to: "/categories/khmer-books" },
   { label: "books", to: "/books" },
   { label: "authors", to: "/authors" },
   { label: "series", to: "/series" },

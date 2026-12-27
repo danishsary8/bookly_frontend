@@ -55,6 +55,7 @@ export type PromotionInput = Partial<{
 }>;
 
 export const promotionsApi = {
+  announcements: (signal?: AbortSignal) => api.get<Resource<Promotion[]>>("/promotions/announcements", { signal }).then((r) => r.data),
   current: () => api.get<Resource<Promotion | null>>("/promotions/current").then((r) => r.data),
   // Counters are best effort: a failed count must never show an error to a shopper.
   view: (id: number) => api.post(`/promotions/${id}/view`).catch(() => undefined),

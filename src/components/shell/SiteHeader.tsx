@@ -8,13 +8,13 @@ import { cn } from "@/lib/utils";
 import { openShellPanel, useShellPanel } from "@/stores/shell";
 import { AccountMenu } from "./AccountMenu";
 import { BrowseMenu } from "./BrowseMenu";
+import { NotificationCenter } from "./NotificationCenter";
 import { PreferencesMenu } from "./PreferencesMenu";
 import { useSession } from "@/api/session";
 import { transitions } from "@/lib/motion";
 import { LiveSearch } from "./LiveSearch";
-import { MOBILE_MENU_ID, isActivePath } from "./nav";
+import { MOBILE_MENU_ID } from "./nav";
 import { useCartCount } from "./useCartCount";
-import { useOrderNotifications } from "@/features/orders/orderNotifications";
 import { useT } from "@/i18n";
 
 /*
@@ -104,19 +104,17 @@ function useHeaderScroll(routeKey: string, panelOpen: boolean) {
 const links = [
   { label: "newArrivals", to: "/books?sort=newest", sort: "newest" },
   { label: "bestSellers", to: "/books?sort=best_selling", sort: "best_selling" },
-  { label: "khmerBooks", to: "/categories/khmer-books", sort: null },
 ] as const;
 
 export function SiteHeader() {
   const location = useLocation();
   const panel = useShellPanel();
   const count = useCartCount();
-  const { unreadCount: unreadOrders } = useOrderNotifications();
   const signedIn = Boolean(useSession("customer"));
   const { dict } = useT();
   const { headerRef, scrolled, hidden, reveal } = useHeaderScroll(location.key, Boolean(panel));
   const sort = location.pathname === "/books" ? new URLSearchParams(location.search).get("sort") : null;
-  const activeLink = links.find((item) => (item.sort ? item.sort === sort : isActivePath(location.pathname, item.to)))?.to;
+  const activeLink = links.find((item) => (item.sort === sort))?.to;
 
   return (
     <header
@@ -177,6 +175,7 @@ export function SiteHeader() {
           >
             <Heart className="size-5" aria-hidden="true" />
           </Link>
+          <NotificationCenter />
           <Button
             variant="ghost"
             size="icon"
@@ -199,22 +198,12 @@ export function SiteHeader() {
           {/* Phones and tablets: the account is one tap away next to the bag (owner 2026-11-16). */}
           <Link
             to={signedIn ? "/account" : "/login"}
-            aria-label={
-              signedIn
-                ? unreadOrders > 0
-                  ? `${dict.shell.profile}, ${dict.shell.orderUpdates(unreadOrders)}`
-                  : dict.shell.profile
-                : dict.nav.signIn
-            }
+            aria-label={signedIn ? dict.shell.profile : dict.nav.signIn}
             title={signedIn ? dict.shell.profile : dict.nav.signIn}
             className="relative grid size-11 place-items-center rounded-md text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
           >
             <CircleUserRound className="size-[22px]" aria-hidden="true" />
-            {signedIn && unreadOrders > 0 ? (
-              <span key={unreadOrders} className="badge-pop absolute right-0.5 top-0.5">
-                <CountBadge count={unreadOrders} aria-hidden="true" />
-              </span>
-            ) : signedIn ? (
+            {signedIn ? (
               <span aria-hidden="true" className="absolute right-2 top-2 size-2 rounded-full bg-success ring-2 ring-background" />
             ) : null}
           </Link>

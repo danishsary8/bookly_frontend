@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Popover } from "radix-ui";
-import { ArrowRight, ChevronDown, Layers, Library, PenLine, Star } from "lucide-react";
+import { ArrowRight, ChevronDown, Layers, BookOpen, Library, PenLine, Star } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { catalogQueries } from "@/api/endpoints/catalog";
 import { cn } from "@/lib/utils";
@@ -18,14 +18,13 @@ export function BrowseMenu({ className }: { className?: string }) {
   const [open, setOpen] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   const tree = useQuery({ ...catalogQueries.categoryTree(), enabled: open });
-  const top = (tree.data ?? []).filter((c) => c.slug).slice(0, 6);
+  const top = (tree.data ?? []).filter((c) => c.slug && c.slug !== "khmer-books").slice(0, 6);
   // If categories cannot load (or there are none), the panel shows just the quick links.
   const showCategories = !tree.isError && (tree.isLoading || top.length > 0);
   const newest = ["newest", "best_selling"].includes(new URLSearchParams(location.search).get("sort") ?? "");
-  const isKhmerNav = location.pathname === "/categories/khmer-books" || location.pathname.startsWith("/categories/khmer-books/");
   const active =
     (location.pathname.startsWith("/books") && !newest) ||
-    (location.pathname.startsWith("/categories") && !isKhmerNav) ||
+    location.pathname.startsWith("/categories") ||
     location.pathname.startsWith("/series");
 
   const hover = (next: boolean) => (event: React.PointerEvent) => {
@@ -35,6 +34,7 @@ export function BrowseMenu({ className }: { className?: string }) {
   };
   const close = () => setOpen(false);
   const quick = [
+    { to: "/categories/khmer-books", label: dict.navLinks.khmerBooks, Icon: BookOpen },
     { to: "/books", label: dict.navLinks.allBooks, Icon: Library },
     { to: "/books?sort=rating", label: dict.navLinks.bestRated, Icon: Star },
     { to: "/series", label: dict.navLinks.series, Icon: Layers },
@@ -122,7 +122,8 @@ export function BrowseMenu({ className }: { className?: string }) {
                     key={to}
                     to={to}
                     onClick={close}
-                    className="group/q flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-foreground transition-[background-color,box-shadow] duration-200 hover:bg-card hover:shadow-[0_6px_16px_-10px_rgb(20_32_122/0.45)]"
+                    aria-current={location.pathname === to ? "page" : undefined}
+                    className="group/q aria-[current=page]:bg-card flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-foreground transition-[background-color,box-shadow] duration-200 hover:bg-card hover:shadow-[0_6px_16px_-10px_rgb(20_32_122/0.45)]"
                   >
                     <span className="grid size-8 shrink-0 place-items-center rounded-full bg-card text-primary ring-1 ring-border/70 transition-colors group-hover/q:bg-primary group-hover/q:text-primary-foreground" aria-hidden="true">
                       <Icon className="size-4" />
