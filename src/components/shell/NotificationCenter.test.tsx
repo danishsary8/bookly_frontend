@@ -47,6 +47,40 @@ describe("storefront notifications", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: /New Year 2027/ })).toHaveFocus());
   });
 
+  it("opens coupon artwork in place and keeps the copy action when the image fails", async () => {
+    vi.spyOn(promotionsApi, "announcements").mockResolvedValue([
+      {
+        id: 8,
+        title_en: "Happy New Year",
+        title_km: null,
+        body_en: null,
+        body_km: null,
+        image_url: "/new-year.webp",
+        cta_label_en: "Shop the sale",
+        cta_label_km: null,
+        cta_url: "/books",
+        starts_at: null,
+        ends_at: null,
+        offer: null,
+        coupon_code: "NEWYEAR27",
+      },
+    ]);
+
+    renderWithProviders(<NotificationCenter />);
+    fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Happy New Year/ }));
+
+    const banner = screen.getByRole("img", { name: "Happy New Year" });
+    expect(banner).toHaveAttribute("src", "/new-year.webp");
+    expect(banner.parentElement).toContainElement(screen.getByRole("button", { name: "Copy code" }));
+    expect(screen.queryByText("NEWYEAR27")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Shop the sale" })).toHaveAttribute("href", "/books");
+
+    fireEvent.error(banner);
+    expect(screen.queryByRole("img", { name: "Happy New Year" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copy code" })).toBeInTheDocument();
+  });
+
   it("gives verified shoppers an orders link even when there are no updates", async () => {
     setSession("customer", { user: { id: 1, verified: true }, expiresAt: null, token: "fixture" });
     vi.spyOn(ordersApi, "notifications").mockResolvedValue([]);
