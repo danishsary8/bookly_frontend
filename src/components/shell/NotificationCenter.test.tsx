@@ -2,11 +2,12 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ordersApi } from "@/api/endpoints/orders";
 import { promotionsApi } from "@/api/endpoints/promotions";
-import { clearSession } from "@/api/session";
+import { clearSession, setSession } from "@/api/session";
 import { renderWithProviders } from "@/test/render";
 import { NotificationCenter } from "./NotificationCenter";
 
 afterEach(() => {
+  clearSession("customer");
   localStorage.clear();
   vi.restoreAllMocks();
 });
@@ -34,11 +35,44 @@ describe("storefront notifications", () => {
 
     renderWithProviders(<NotificationCenter />);
     fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
-    const promotion = await screen.findByRole("link", { name: /New Year 2027/ });
-    expect(promotion).toHaveAttribute("href", "/books");
+    const promotion = await screen.findByRole("button", { name: /New Year 2027/ });
     expect(orders).not.toHaveBeenCalled();
+    expect(screen.queryByRole("link", { name: "Shop now" })).not.toBeInTheDocument();
     fireEvent.click(promotion);
+    expect(screen.getByRole("heading", { name: "New Year 2027" })).toHaveFocus();
+    expect(screen.getByRole("link", { name: "Shop now" })).toHaveAttribute("href", "/books");
+    expect(screen.queryByRole("button", { name: "Copy code" })).not.toBeInTheDocument();
     await waitFor(() => expect(localStorage.getItem("bookly.announcements.read")).toBe("[7]"));
-    expect(screen.getByRole("button", { name: "Notifications" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Back to announcements" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /New Year 2027/ })).toHaveFocus());
+  });
+
+  it("gives verified shoppers an orders link even when there are no updates", async () => {
+    setSession("customer", { user: { id: 1, verified: true }, expiresAt: null, token: "fixture" });
+    vi.spyOn(ordersApi, "notifications").mockResolvedValue([]);
+    vi.spyOn(promotionsApi, "announcements").mockResolvedValue([]);
+
+    renderWithProviders(<NotificationCenter />);
+    fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+    expect(await screen.findByText(/New order updates will appear/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View my orders" })).toHaveAttribute("href", "/account/orders");
+  });
+
+  it("shows placed and shipped updates with links to their timelines", async () => {
+    setSession("customer", { user: { id: 1, verified: true }, expiresAt: null, token: "fixture" });
+    vi.spyOn(ordersApi, "notifications").mockResolvedValue([
+      { id: 3, order_id: 4, order_number: "BOOK-4", status: "pending", created_at: "2026-12-28T12:00:00Z", read: false },
+      { id: 5, order_id: 6, order_number: "BOOK-6", status: "shipped", created_at: "2026-12-28T11:00:00Z", read: false },
+    ]);
+    vi.spyOn(promotionsApi, "announcements").mockResolvedValue([]);
+    const read = vi.spyOn(ordersApi, "markNotificationRead").mockResolvedValue(undefined);
+
+    renderWithProviders(<NotificationCenter />);
+    fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+    expect(await screen.findByRole("link", { name: /Order placed/ })).toHaveAttribute("href", "/account/orders/4#order-tracking");
+    const tracking = screen.getByRole("link", { name: /Track this order/ });
+    expect(tracking).toHaveAttribute("href", "/account/orders/6#order-tracking");
+    fireEvent.click(tracking);
+    await waitFor(() => expect(read).toHaveBeenCalledWith(5));
   });
 });

@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Banknote, Clock, FileText, RotateCcw, Star, XCircle, QrCode } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { orderQueries } from "@/api/endpoints/orders";
 import { ApiError } from "@/api/errors";
 import { useSession } from "@/api/session";
@@ -61,6 +61,19 @@ export default function OrderDetailPage() {
   const valid = Number.isInteger(id) && id > 0;
   const session = useSession<Customer>("customer");
   const order = useQuery({ ...orderQueries.order(id), enabled: valid });
+  const location = useLocation();
+  const trackingRef = useRef<HTMLElement>(null);
+  const trackingReady = Boolean(order.data && !order.isError);
+
+  useEffect(() => {
+    if (location.hash !== "#order-tracking" || !trackingReady) return;
+    const frame = requestAnimationFrame(() => {
+      trackingRef.current?.focus({ preventScroll: true });
+      trackingRef.current?.scrollIntoView?.({ block: "start" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [location.hash, location.key, trackingReady]);
+
   const [cancelOpen, setCancelOpen] = useState(false);
   const { dict, locale } = useT();
   const t = dict.orders;
@@ -209,13 +222,15 @@ export default function OrderDetailPage() {
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="grid content-start gap-6">
           {/* Where it is first: the timeline answers the first question about an order, then what was in it. */}
-          <OrderTimeline
-            history={o.status_history ?? []}
-            status={o.status}
-            paymentMethod={o.payment_method}
-            paymentStatus={o.payment_status}
-            estimatedDelivery={o.estimated_delivery}
-          />
+          <section id="order-tracking" ref={trackingRef} tabIndex={-1} aria-label={dict.storefrontNotifications.trackOrder} className="scroll-mt-28 outline-none">
+            <OrderTimeline
+              history={o.status_history ?? []}
+              status={o.status}
+              paymentMethod={o.payment_method}
+              paymentStatus={o.payment_status}
+              estimatedDelivery={o.estimated_delivery}
+            />
+          </section>
           <OrderItemsCard
             order={o}
             totalLabel={o.payment_status === "succeeded" ? t.totalPaid : t.total}

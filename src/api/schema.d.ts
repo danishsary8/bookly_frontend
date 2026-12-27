@@ -13402,7 +13402,7 @@ export interface components {
             order_id: number;
             order_number: string;
             /** @enum {string} */
-            status: "paid" | "processing" | "shipped" | "delivered" | "cancelled" | "returned";
+            status: "pending" | "paid" | "processing" | "shipped" | "delivered" | "cancelled" | "returned";
             /** Format: date-time */
             created_at: string;
             read: boolean;
