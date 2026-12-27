@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, ChevronRight, Megaphone, Package } from "lucide-react";
 import { Popover, Tabs } from "radix-ui";
@@ -34,6 +34,7 @@ export function NotificationCenter() {
   const verified = Boolean(customer && isVerified(customer));
   const desktop = useMediaQuery("(min-width: 48rem)");
   const client = useQueryClient();
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [ready, setReady] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -101,7 +102,7 @@ export function NotificationCenter() {
   }
 
   const trigger = (
-    <Button variant="ghost" size="icon" className="relative" aria-label={unread ? t.unread : t.title}>
+    <Button ref={triggerRef} variant="ghost" size="icon" className="relative" data-notification-center="" aria-label={unread ? t.unread : t.title}>
       <Bell aria-hidden="true" />
       {unread ? <span className="absolute right-2 top-2 size-2 rounded-full bg-destructive ring-2 ring-card" aria-hidden="true" /> : null}
     </Button>
@@ -182,6 +183,10 @@ export function NotificationCenter() {
         <DialogTrigger asChild>{trigger}</DialogTrigger>
         <DialogContent
           aria-describedby={undefined}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            triggerRef.current?.focus();
+          }}
           containerClassName="items-end justify-items-stretch overflow-hidden p-0"
           className="max-h-[min(76dvh,36rem)] max-w-none rounded-b-none rounded-t-2xl p-0 pb-[env(safe-area-inset-bottom)]"
         >

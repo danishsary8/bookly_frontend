@@ -3244,6 +3244,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/promotions/announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List active public promotions for the notification center */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Up to 20 live promotions with available linked discounts */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["Promotion"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/promotions/current": {
         parameters: {
             query?: never;
@@ -5963,6 +6001,75 @@ export interface paths {
                     };
                     content?: never;
                 };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/order-notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recent updates for the verified customer's own orders */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Up to 30 updates from the past 60 days, newest first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["StorefrontOrderUpdate"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/order-notifications/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark an order update as read */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                204: components["responses"]["NoContent"];
+                404: components["responses"]["NotFound"];
             };
         };
         delete?: never;
@@ -8732,7 +8839,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Promotion pop-ups, newest first (per_page). Staff with catalog:view and admins. Each: all fields, offer_name, status (live|scheduled|hidden|ended), views, clicks, orders_count and revenue_usd of the linked offer while the promotion ran (cancelled orders left out) */
+        /** Promotion pop-ups, newest first (per_page). Staff with catalog:view and admins. Each: all fields, offer_name, status (live|scheduled|hidden|ended), views, clicks, orders_count and revenue_usd of the linked offer or coupon while the promotion ran (cancelled orders left out) */
         get: {
             parameters: {
                 query?: never;
@@ -8752,7 +8859,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Create (catalog:manage or admin): title_en, title_km?, body_en/km? max 500, image_url? https, cta_label_en/km? max 40, cta_url? a path inside the shop starting with / (default /books), offer_id? an existing offer, starts_at?, ends_at? after starts_at, is_active? default false. Audited */
+        /** Create (catalog:manage or admin): title_en, title_km?, body_en/km? max 500, image_url? https, cta_label_en/km? max 40, cta_url? a path inside the shop starting with / (default /books), offer_id? an existing offer or coupon_id? a public coupon (mutually exclusive), starts_at?, ends_at? after starts_at, is_active? default false. Audited */
         post: {
             parameters: {
                 query?: never;
@@ -13290,9 +13397,21 @@ export interface components {
             description?: string | null;
             books_count?: number;
         };
+        StorefrontOrderUpdate: {
+            id: number;
+            order_id: number;
+            order_number: string;
+            /** @enum {string} */
+            status: "paid" | "processing" | "shipped" | "delivered" | "cancelled" | "returned";
+            /** Format: date-time */
+            created_at: string;
+            read: boolean;
+        };
         /** @description What the shop pop-up announces. `offer` is the linked automatic offer while that offer is live, else null. */
         Promotion: {
             id?: number;
+            /** @description Public coupon code. Omitted for announcements and automatic offers. */
+            coupon_code?: string;
             title_en?: string;
             /** @description Null: the shop shows title_en in Khmer too */
             title_km?: string | null;
@@ -14217,6 +14336,7 @@ export type SchemaCategory = components['schemas']['Category'];
 export type SchemaCategoryNode = components['schemas']['CategoryNode'];
 export type SchemaPublisher = components['schemas']['Publisher'];
 export type SchemaSeries = components['schemas']['Series'];
+export type SchemaStorefrontOrderUpdate = components['schemas']['StorefrontOrderUpdate'];
 export type SchemaPromotion = components['schemas']['Promotion'];
 export type SchemaSeriesDetail = components['schemas']['SeriesDetail'];
 export type SchemaRatingSummary = components['schemas']['RatingSummary'];
