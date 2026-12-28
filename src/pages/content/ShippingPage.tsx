@@ -9,26 +9,117 @@ export default function ShippingPage() {
   const { lang, dict } = useT();
   const t = dict.infoPages;
   const isKm = lang === "km";
+  const isZh = lang === "zh-CN";
 
-  const title = isKm ? "ការដឹកជញ្ជូន និងការប្រគល់ទំនិញ" : "Shipping & delivery";
-  const eyebrow = isKm ? "ជំនួយ" : "Help";
-  const lead = isKm
-    ? "សៀវភៅបោះពុម្ពនឹងត្រូវបានដឹកជញ្ជូនដល់មាត់ទ្វាររបស់អ្នក ហើយអ្នកអាចទូទាត់ប្រាក់ជូនអ្នកដឹកជញ្ជូនពេលទំនិញមកដល់។ សៀវភៅអេឡិចត្រូនិក (Ebooks) និងសៀវភៅសំឡេង (Audiobooks) មិនគិតថ្លៃសេវាដឹកជញ្ជូនទេ។"
-    : "Printed books come to your door and you pay the courier when they arrive. Ebooks and audiobooks need no delivery at all.";
+  const title = isZh ? "配送说明" : isKm ? "ការដឹកជញ្ជូន និងការប្រគល់ទំនិញ" : "Shipping & delivery";
+  const eyebrow = isZh ? "帮助" : isKm ? "ជំនួយ" : "Help";
+  const lead = isZh
+    ? "纸质图书配送上门，可选择货到付款或 Bakong KHQR。电子书和有声书无需配送，免运费。"
+    : isKm
+      ? "សៀវភៅបោះពុម្ពនឹងត្រូវបានដឹកជញ្ជូនដល់មាត់ទ្វាររបស់អ្នក ហើយអ្នកអាចទូទាត់ប្រាក់ជូនអ្នកដឹកជញ្ជូនពេលទំនិញមកដល់។ សៀវភៅអេឡិចត្រូនិក (Ebooks) និងសៀវភៅសំឡេង (Audiobooks) មិនគិតថ្លៃសេវាដឹកជញ្ជូនទេ។"
+      : "Printed books come to your door and you pay the courier when they arrive. Ebooks and audiobooks need no delivery at all.";
 
-  const facts = isKm
+  const facts = isZh
     ? [
-        { value: `$${policy.shippingFeesUsd.phnomPenh}`, label: `សេវាដឹកក្នុងរាជធានីភ្នំពេញ ($${policy.shippingFeesUsd.provinces} ទៅកាន់បណ្តាខេត្ត)` },
-        { value: `លើស $${policy.freeShippingThresholdUsd}`, label: `ដឹកជញ្ជូនឥតគិតថ្លៃសម្រាប់ការបញ្ជាទិញចាប់ពី $${policy.freeShippingThresholdUsd} ឡើងទៅ` },
-        { value: "សាច់ប្រាក់", label: "ទូទាត់ពេលទទួលទំនិញ (COD) ជាប្រាក់ដុល្លារ ឬរៀល" },
+        { value: `$${policy.shippingFeesUsd.phnomPenh}`, label: `金边每单运费（其他省份 $${policy.shippingFeesUsd.provinces}）` },
+        { value: `满 $${policy.freeShippingThresholdUsd} 免运费`, label: `纸质图书订单满 $${policy.freeShippingThresholdUsd} 全柬免运费` },
+        { value: "货到付款 / KHQR", label: "支持美元或柬埔寨瑞尔向配送员付现，或扫码付款" },
       ]
-    : [
-        { value: `$${policy.shippingFeesUsd.phnomPenh}`, label: `delivery per order in Phnom Penh ($${policy.shippingFeesUsd.provinces} to the provinces)` },
-        { value: `Free over $${policy.freeShippingThresholdUsd}`, label: `free delivery on printed book orders of $${policy.freeShippingThresholdUsd} or more` },
-        { value: "Cash", label: "paid to the courier, in US dollars or riel" },
-      ];
+    : isKm
+      ? [
+          { value: `$${policy.shippingFeesUsd.phnomPenh}`, label: `សេវាដឹកក្នុងរាជធានីភ្នំពេញ ($${policy.shippingFeesUsd.provinces} ទៅកាន់បណ្តាខេត្ត)` },
+          { value: `លើស $${policy.freeShippingThresholdUsd}`, label: `ដឹកជញ្ជូនឥតគិតថ្លៃសម្រាប់ការបញ្ជាទិញចាប់ពី $${policy.freeShippingThresholdUsd} ឡើងទៅ` },
+          { value: "សាច់ប្រាក់", label: "ទូទាត់ពេលទទួលទំនិញ (COD) ជាប្រាក់ដុល្លារ ឬរៀល" },
+        ]
+      : [
+          { value: `$${policy.shippingFeesUsd.phnomPenh}`, label: `delivery per order in Phnom Penh ($${policy.shippingFeesUsd.provinces} to the provinces)` },
+          { value: `Free over $${policy.freeShippingThresholdUsd}`, label: `free delivery on printed book orders of $${policy.freeShippingThresholdUsd} or more` },
+          { value: "Cash", label: "paid to the courier, in US dollars or riel" },
+        ];
 
-  const sections = isKm
+  const sections = isZh
+    ? [
+        {
+          id: "cost",
+          title: "运费标准",
+          body: (
+            <>
+              <p>
+                每笔包含纸质图书（精装或平装）的订单仅收取一次统一运费：金边 <strong>${policy.shippingFeesUsd.phnomPenh}</strong>，干拉省 <strong>${policy.shippingFeesUsd.kandal}</strong>，其他省份 <strong>${policy.shippingFeesUsd.provinces}</strong>，偏远省份 <strong>${policy.shippingFeesUsd.remote}</strong>。运费不按本数叠加，一次买多本图书也只收一笔运费。
+              </p>
+              <p>
+                <strong>免运费：</strong>纸质图书订单金额满 <strong>${policy.freeShippingThresholdUsd} 即可享受全柬埔寨 25 个省级行政区免运费</strong>。
+              </p>
+              <p>仅含电子书或有声书的订单无需运费。具体运费与总价将在结算页提交订单前清晰显示。</p>
+            </>
+          ),
+        },
+        {
+          id: "where",
+          title: "配送范围与时效",
+          body: (
+            <>
+              <p>配送覆盖柬埔寨全部 25 个省级行政区。配送时间自订单确认起按工作日（周一至周六）计算：</p>
+              <ul>
+                {delivery.areas.map((a) => (
+                  <li key={a.area}>
+                    <strong>{a.areaZh}：</strong> {a.timeZh}，${a.feeUsd}
+                  </li>
+                ))}
+              </ul>
+              <p>请确保收货地址中的联系电话畅通，方便配送员送达前与你联系。</p>
+            </>
+          ),
+        },
+        {
+          id: "paying",
+          title: "付款方式",
+          body: (
+            <>
+              <p>
+                Bookly 支持<strong>货到付款</strong>（图书送达后，用美元或订单上显示的柬埔寨瑞尔金额向配送员支付现金）以及 <strong>Bakong KHQR</strong>（使用 ABA、ACLEDA、Wing 等柬埔寨银行 App 扫码即时付款）。
+              </p>
+              <p>瑞尔金额按书店当日汇率由美元换算，因此不同日期的瑞尔总价可能会略有浮动。</p>
+            </>
+          ),
+        },
+        {
+          id: "tracking",
+          title: "查看配送进度",
+          body: (
+            <>
+              <p>
+                每笔订单都可在<Link to="/account/orders">我的订单</Link>中查看配送进度，状态将依次更新：
+              </p>
+              <ul>
+                <li>
+                  <strong>待处理（Pending）：</strong> 我们已收到订单，将尽快确认。
+                </li>
+                <li>
+                  <strong>备货中（Processing）：</strong> 正在为你打包图书。
+                </li>
+                <li>
+                  <strong>已发货（Shipped）：</strong> 包裹已交给配送员。
+                </li>
+                <li>
+                  <strong>已送达（Delivered）：</strong> 图书已送达。送达后即可评价图书，纸质图书可在 {policy.returnWindowDays} 天内申请退货。
+                </li>
+              </ul>
+              <p>你也可以在账户设置中绑定 Bookly Telegram 机器人，在订单打包、发货和送达时即时收到通知。</p>
+            </>
+          ),
+        },
+        {
+          id: "changes",
+          title: "修改或取消订单",
+          body: (
+            <p>
+              订单处于“待处理”状态时，你可以在<Link to="/account/orders">我的订单</Link>中打开该订单并点击「取消订单」自行取消。
+            </p>
+          ),
+        },
+      ]
+    : isKm
     ? [
         {
           id: "cost",
@@ -223,9 +314,9 @@ export default function ShippingPage() {
           <ul className="grid gap-3 sm:grid-cols-2">
             {delivery.areas.map((a) => (
               <li key={a.area} className="grid gap-1 rounded-xl border border-border bg-surface-1 px-4 py-3">
-                <span className="font-semibold">{isKm ? a.areaKm : a.area}</span>
+                <span className="font-semibold">{isZh ? a.areaZh : isKm ? a.areaKm : a.area}</span>
                 <span className="flex items-baseline justify-between gap-3 text-[15px] text-muted-foreground">
-                  <span>{isKm ? a.timeKm : a.time}</span>
+                  <span>{isZh ? a.timeZh : isKm ? a.timeKm : a.time}</span>
                   <span className="font-display text-xl tabular-nums text-foreground">${a.feeUsd}</span>
                 </span>
               </li>

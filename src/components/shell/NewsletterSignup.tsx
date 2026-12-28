@@ -22,7 +22,7 @@ export function NewsletterSignup({ wide = false }: { wide?: boolean }) {
       try {
         return await newsletterApi.subscribe({
           email: subEmail,
-          locale: lang === "km" ? "km" : "en",
+          locale: lang,
           turnstile_token: await turnstile.getToken(),
         });
       } finally {

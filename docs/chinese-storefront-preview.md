@@ -1,10 +1,12 @@
-# Simplified Chinese storefront preview
+# Simplified Chinese storefront localization
 
-The CH option is enabled in Vite development and builds made explicitly with `npm run build -- --mode chinese-preview`. Run `npm run preview` to check that build locally. Normal production builds keep CH disabled, including for browsers with a saved `zh-CN` preference.
+The `CH` (`简体中文` / `zh-CN`) option is now enabled for storefront shoppers in both development and production builds (`chinesePreviewEnabled = true` in `src/i18n/index.ts`).
 
 ## Completed storefront coverage
 
-Customer-facing UI copy across the main storefront flows now has Simplified Chinese draft translations in `src/i18n/zh-CN.ts`:
+Customer-facing UI and help/policy copy across the storefront now have Simplified Chinese translations in `src/i18n/zh-CN.ts` and `src/pages/content/`:
+
+- **Policy & help pages**: `/shipping`, `/returns-policy`, `/faq`, `/about`, `/contact`, `/privacy`, `/terms`, and `/404` (`NotFoundPage`).
 
 - **Browsing & discovery**: Header, mobile navigation, announcement bar, home shelves, search, photo search, filters, catalogue, authors, series, series volumes, categories, publishers, book details, ratings, reviews, and reading lists.
 - **Auth & verification**: Sign-in, registration, phone/Telegram sign-in, email verification, Facebook sign-up completion, forgot/reset password, and session/error messages.

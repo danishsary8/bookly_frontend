@@ -11,15 +11,138 @@ import { useT } from "@/i18n";
 export default function PrivacyPage() {
   const { dict, lang } = useT();
   const isKm = lang === "km";
+  const isZh = lang === "zh-CN";
 
-  const title = isKm ? "គោលការណ៍ភាពឯកជន" : "Privacy";
-  const documentTitle = isKm ? "ភាពឯកជន" : "Privacy policy";
-  const eyebrow = isKm ? "ផ្លូវច្បាប់" : "Legal";
-  const lead = isKm
-    ? `ព័ត៌មានដែល ${shop.name} រក្សាទុកអំពីអ្នក ហេតុផល អ្នកណាអាចមើលឃើញ និងអ្វីដែលអ្នកអាចគ្រប់គ្រងដោយខ្លួនឯងបាន។`
-    : `What ${shop.name} keeps about you, why, who sees it, and what you can change yourself.`;
+  const title = isZh ? "隐私政策" : isKm ? "គោលការណ៍ភាពឯកជន" : "Privacy";
+  const documentTitle = isZh ? "隐私政策" : isKm ? "ភាពឯកជន" : "Privacy policy";
+  const eyebrow = isZh ? "法律条款" : isKm ? "ផ្លូវច្បាប់" : "Legal";
+  const lead = isZh
+    ? `了解 ${shop.name} 保存哪些信息、保存原因、谁可以查看，以及你可以自主管理哪些内容。`
+    : isKm
+      ? `ព័ត៌មានដែល ${shop.name} រក្សាទុកអំពីអ្នក ហេតុផល អ្នកណាអាចមើលឃើញ និងអ្វីដែលអ្នកអាចគ្រប់គ្រងដោយខ្លួនឯងបាន។`
+      : `What ${shop.name} keeps about you, why, who sees it, and what you can change yourself.`;
 
-  const sections = isKm
+  const sections = isZh
+    ? [
+        {
+          id: "what",
+          title: "我们保存哪些信息",
+          body: (
+            <ul>
+              <li>
+                <strong>你的账户信息：</strong> 姓名、邮箱地址、手机号（如已添加）以及密码（仅以不可逆哈希存储，绝不明文保存）。
+              </li>
+              <li>
+                <strong>通过 Google、Facebook 或 Telegram 登录：</strong> 仅保存其授权提供的姓名、邮箱或关联编号（及 Telegram Chat ID 用于订单通知）；我们绝不会获取你的第三方密码、通讯录或动态。
+              </li>
+              <li>
+                <strong>收货地址：</strong> 你保存的每个收货地址的收件人姓名、联系电话与详细地址。
+              </li>
+              <li>
+                <strong>订单与退货记录：</strong> 所购图书、金额、收货地址、状态变更记录，以及你提交的取消或退货原因。
+              </li>
+              <li>
+                <strong>你的购物车、收藏夹与评价记录。</strong>
+              </li>
+            </ul>
+          ),
+        },
+        {
+          id: "why",
+          title: "为什么保存这些信息",
+          body: (
+            <ul>
+              <li>用于处理、配送和跟进你的订单、退货与退款。</li>
+              <li>用于发送注册验证及密码重置验证码；除非你主动订阅邮件通知，否则我们不会发送营销邮件。</li>
+              <li>在你主动绑定 Telegram 机器人后，发送实时配送通知。</li>
+              <li>在图书页展示你为已购图书发表的评价。</li>
+              <li>保护账户安全（例如限制连续输错密码或验证码的次数）。</li>
+            </ul>
+          ),
+        },
+        {
+          id: "who",
+          title: "谁可以看到这些信息",
+          body: (
+            <>
+              <ul>
+                <li>
+                  <strong>我们的工作人员：</strong> 用于备货、审核退货和管理评价，所有后台操作均记录在审计日志中。
+                </li>
+                <li>
+                  <strong>配送员：</strong> 仅查看送货所需的收件人姓名、联系电话和收货地址。
+                </li>
+                <li>
+                  <strong>其他访客：</strong> 仅在图书评价中看到你的简称（例如“Dara K.”），不会显示你的邮箱或完整姓名。
+                </li>
+                <li>
+                  <strong>托管服务商：</strong> 仅为 Bookly 安全存储数据，不得用于其他任何用途。
+                </li>
+                <li>
+                  <strong>Cloudflare：</strong> 在登录、注册和重置密码表单中提供人机安全验证，仅检查 IP 和浏览器信息，不读取表单内容。
+                </li>
+              </ul>
+              <p>我们绝不出售你的个人数据，也不会将其共享给广告商。</p>
+            </>
+          ),
+        },
+        {
+          id: "browser",
+          title: "浏览器本地存储",
+          body: (
+            <>
+              <p>Bookly 不使用广告或追踪类 Cookie，仅在你的设备上保存网站正常运行所需的少量数据：</p>
+              <ul>
+                <li>登录会话状态（退出登录后即清除）；</li>
+                <li>你选择的语言、货币（美元/瑞尔）与浅色/深色外观；</li>
+                <li>最近浏览的图书记录（仅保存在当前设备）；</li>
+                <li>标签页打开期间的临时状态（如已输入的优惠码或密码重置邮箱）。</li>
+              </ul>
+              <p>
+                我们使用 Vercel Web Analytics 统计页面访问量，该工具不使用 Cookie 且无法识别个人身份，仅记录不含查询参数的页面路径、国家/地区及设备类型（后台页面不计入统计）。
+              </p>
+              <p>当系统发生技术故障时，会向错误监控服务发送不含姓名、邮箱、地址或输入内容的匿名故障报告，以便我们修复问题。</p>
+            </>
+          ),
+        },
+        {
+          id: "control",
+          title: "你可以自主管理的内容",
+          body: (
+            <p>
+              在<Link to="/account">我的账户</Link>中，你可以随时修改姓名、手机号、密码、收货地址、Telegram 通知偏好，或编辑/删除你的评价，也可以导出个人数据。
+            </p>
+          ),
+        },
+        {
+          id: "delete",
+          title: `注销账户与数据删除（${policy.accountEraseDays} 天）`,
+          body: (
+            <>
+              <p>你可以随时申请注销账户及删除相关数据：</p>
+              <ol>
+                <li>
+                  登录账户并前往<Link to="/account/security">账户 → 登录与安全</Link>，选择<strong>注销我的账户</strong>并验证身份（须等待配送中的订单及处理中的退货完成）。
+                </li>
+                <li>
+                  提交后，所有设备会立即退出登录，评价、收藏夹和购物车会立即清除；姓名、邮箱、手机号和收货地址将在 {policy.accountEraseDays} 天后永久删除。
+                </li>
+                <li>法律要求保留的订单记录将在去除个人身份信息后按规定留存。</li>
+              </ol>
+            </>
+          ),
+        },
+        {
+          id: "contact",
+          title: "如有疑问",
+          body: (
+            <p>
+              如对个人数据有任何疑问，请通过<Link to="/contact">联系我们</Link>页面或 Telegram（{contact.telegram}）与我们联系。
+            </p>
+          ),
+        },
+      ]
+    : isKm
     ? [
         {
           id: "what",

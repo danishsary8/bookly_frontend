@@ -21,7 +21,7 @@ export function LanguageSwitch({ className }: { className?: string }) {
   const handleChange = (value: Language) => {
     setLanguage(value);
     const session = getSession<Customer>("customer");
-    if (session && value !== "zh-CN") {
+    if (session) {
       accountApi.updateProfile({ locale: value }).catch(() => {
         // Ignored: network issues do not block local language switch
       });

@@ -74,7 +74,7 @@ export const setSession = <TUser>(kind: SessionKind, session: Session<TUser>) =>
   emit();
   if (kind === "customer" && session.user && typeof session.user === "object" && "locale" in session.user) {
     const loc = (session.user as { locale?: unknown }).locale;
-    if (getLanguage() !== "zh-CN" && (loc === "en" || loc === "km")) {
+    if (loc === "zh-CN" || (getLanguage() !== "zh-CN" && (loc === "en" || loc === "km"))) {
       setLanguage(loc);
     }
   }

@@ -5,8 +5,8 @@ import { zhCN } from "./zh-CN";
 
 export type Language = "en" | "km" | "zh-CN";
 
-// Production builds deliberately keep CH disabled. Use Vite's chinese-preview mode for review.
-export const chinesePreviewEnabled = import.meta.env.DEV || import.meta.env.MODE === "chinese-preview";
+// Simplified Chinese (CH) is enabled for storefront shoppers.
+export const chinesePreviewEnabled = true;
 
 export function apiLanguage(lang: Language): "en" | "km" {
   return lang === "km" ? "km" : "en";

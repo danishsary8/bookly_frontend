@@ -12,15 +12,96 @@ import { useT } from "@/i18n";
 export default function TermsPage() {
   const { dict, lang } = useT();
   const isKm = lang === "km";
+  const isZh = lang === "zh-CN";
 
-  const title = isKm ? "លក្ខខណ្ឌនៃការលក់" : "Terms of sale";
-  const documentTitle = isKm ? "លក្ខខណ្ឌ" : "Terms";
-  const eyebrow = isKm ? "ផ្លូវច្បាប់" : "Legal";
-  const lead = isKm
-    ? `គោលការណ៍ និងលក្ខខណ្ឌសម្រាប់ការទិញពី ${shop.name}៖ គណនីរបស់អ្នក តម្លៃទំនិញ ការទូទាត់ប្រាក់ ការដឹកជញ្ជូន ការសងត្រឡប់ និងការវាយតម្លៃ។`
-    : `The rules for buying from ${shop.name}: your account, prices, paying, delivery, returns and reviews.`;
+  const title = isZh ? "销售条款" : isKm ? "លក្ខខណ្ឌនៃការលក់" : "Terms of sale";
+  const documentTitle = isZh ? "服务条款" : isKm ? "លក្ខខណ្ឌ" : "Terms";
+  const eyebrow = isZh ? "法律条款" : isKm ? "ផ្លូវច្បាប់" : "Legal";
+  const lead = isZh
+    ? `在 ${shop.name} 购书的规则说明：涵盖账户、价格、付款、配送、退货及评价。`
+    : isKm
+      ? `គោលការណ៍ និងលក្ខខណ្ឌសម្រាប់ការទិញពី ${shop.name}៖ គណនីរបស់អ្នក តម្លៃទំនិញ ការទូទាត់ប្រាក់ ការដឹកជញ្ជូន ការសងត្រឡប់ និងការវាយតម្លៃ។`
+      : `The rules for buying from ${shop.name}: your account, prices, paying, delivery, returns and reviews.`;
 
-  const sections = isKm
+  const sections = isZh
+    ? [
+        {
+          id: "account",
+          title: "你的账户",
+          body: (
+            <p>
+              下单前须拥有已完成邮箱或手机号验证的账户。请妥善保管密码，你需对通过该账户提交的所有订单负责。如发现账户涉及欺诈或滥用行为，我们保留关闭账户的权利。
+            </p>
+          ),
+        },
+        {
+          id: "prices",
+          title: "商品价格",
+          body: (
+            <>
+              <p>所有商品均以美元（USD）定价。页面显示的柬埔寨瑞尔价格按书店当日汇率换算，仅供参考，最终以美元价格为准。</p>
+              <p>图书留在购物车期间，价格与库存可能会发生变化。购物车和结算页始终显示最新价格，提交订单时确认的总金额即为应付金额。</p>
+            </>
+          ),
+        },
+        {
+          id: "orders",
+          title: "订单规则",
+          body: (
+            <>
+              <p>页面显示包含订单号的确认页后，订单即正式成立。如图书临时缺货或出现明显标价错误，我们可能会取消订单并及时通知你。</p>
+              <p>每笔订单限用一个优惠码，每个优惠码每个账户限用一次，且须满足相应使用条件（如最低消费金额）。</p>
+            </>
+          ),
+        },
+        {
+          id: "payment",
+          title: "付款方式",
+          body: (
+            <p>
+              支持货到付款（图书送达后以美元或柬埔寨瑞尔向配送员支付现金）以及 Bakong KHQR 扫码付款（须在 15 分钟内完成支付，逾期未付款的订单将自动取消）。
+            </p>
+          ),
+        },
+        {
+          id: "delivery",
+          title: "配送",
+          body: (
+            <p>
+              包含纸质图书的订单按收货地址收取单笔统一运费：金边 ${policy.shippingFeesUsd.phnomPenh}，其他省份 ${policy.shippingFeesUsd.provinces}；订单满 ${policy.freeShippingThresholdUsd} 全柬埔寨免运费。仅含电子书或有声书的订单免运费。详见<Link to="/shipping">配送说明</Link>。
+            </p>
+          ),
+        },
+        {
+          id: "cancelling",
+          title: "取消订单",
+          body: <p>订单处于“待处理”状态时可自行在线取消；开始备货后无法在线取消，纸质图书可在送达后按退货政策申请退货。</p>,
+        },
+        {
+          id: "returns",
+          title: "退货与退款",
+          body: (
+            <p>
+              纸质图书可在送达后 {policy.returnWindowDays} 天内申请退货；电子书和有声书不支持退货。退款按退回图书的实付金额（扣除对应优惠分摊）计算，原运费不退。详见<Link to="/returns-policy">退货政策</Link>。
+            </p>
+          ),
+        },
+        {
+          id: "reviews",
+          title: "读者评价",
+          body: (
+            <>
+              <p>包含本书的订单送达后方可发表评价，每本书限评一次。请围绕图书内容发表客观评价。我们可能会隐藏以下评价：</p>
+              <ul>
+                <li>包含辱骂、仇恨或骚扰内容；</li>
+                <li>包含垃圾信息、商业广告或与图书无关的内容；</li>
+                <li>未经提示直接剧透关键情节。</li>
+              </ul>
+            </>
+          ),
+        },
+      ]
+    : isKm
     ? [
         {
           id: "account",

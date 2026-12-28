@@ -56,7 +56,7 @@ export const accountApi = {
   /** The "stop these emails" link in a cart reminder (no sign-in). */
   stopCartReminders: (customer: number, token: string) =>
     api.post<{ message: string }>("/cart-reminders/stop", { customer, token }),
-  updateProfile: async (input: { name?: string; phone?: string | null; locale?: "en" | "km"; telegram_order_updates?: boolean; price_drop_alerts?: boolean; cart_reminders?: boolean }) => {
+  updateProfile: async (input: { name?: string; phone?: string | null; locale?: "en" | "km" | "zh-CN"; telegram_order_updates?: boolean; price_drop_alerts?: boolean; cart_reminders?: boolean }) => {
     const customer = (await api.patch<Resource<Customer>>("/me", input)).data;
     updateSessionUser("customer", customer);
     return customer;
