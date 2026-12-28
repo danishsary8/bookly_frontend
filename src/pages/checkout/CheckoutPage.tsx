@@ -812,13 +812,13 @@ export default function CheckoutPage() {
       {/* Mobile sticky grand total & step action bar (< lg) */}
       {data ? (
         <div className="fixed inset-x-0 bottom-0 z-(--z-header) border-t border-border bg-card/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-sm lg:hidden">
-          <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
+          <div className="mx-auto grid max-w-xl grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] items-center gap-2 sm:flex sm:justify-between sm:gap-3">
             <div className="min-w-0">
               <p className="truncate text-xs font-medium text-muted-foreground">
                 {Number(data.credit_used?.usd) > 0 ? dict.credit.due : k.total}
                 {Number(data.khqr_discount?.usd) > 0 ? ` · −${percentLabel(data.khqr_discount_percent ?? "0")}% KHQR` : ""}
               </p>
-              <p className="font-display text-[1.45rem] leading-tight tabular-nums text-foreground">
+              <p className="wrap-anywhere font-display text-xl leading-tight tabular-nums text-foreground sm:text-[1.45rem]">
                 {formatMoney(
                   (Number(data.credit_used?.usd) > 0 ? data.payment_due : data.total)?.usd,
                   (Number(data.credit_used?.usd) > 0 ? data.payment_due : data.total)?.khr,
@@ -828,12 +828,12 @@ export default function CheckoutPage() {
             </div>
             <Button
               variant="default"
-              className="shrink-0 gap-1.5 rounded-xl px-3.5 text-sm sm:px-4"
+              className="h-auto min-h-11 min-w-0 gap-1.5 whitespace-normal rounded-xl px-2 py-2 text-center text-sm leading-tight sm:px-4"
               onClick={handlePrimaryAction}
               disabled={primaryDisabled}
               loading={step === "review" && place.isPending}
             >
-              {primaryLabel}
+              <span className="min-w-0 wrap-anywhere">{primaryLabel}</span>
               <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
             </Button>
           </div>
