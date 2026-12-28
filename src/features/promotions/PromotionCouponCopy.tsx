@@ -13,14 +13,17 @@ export function PromotionCouponCopy({ code, promotionId, surface }: CouponCopyPr
   const inNotification = surface === "notification";
   const { lang } = useT();
   const [copyStatus, setCopyStatus] = useState<"copied" | "failed" | null>(null);
-  const label = lang === "km" ? "ចម្លងកូដ" : "Copy code";
-  const feedback = copyStatus === "copied"
-    ? (lang === "km" ? "បានចម្លងកូដ" : "Code copied")
-    : copyStatus === "failed"
-      ? (onImage
-        ? (lang === "km" ? "មិនអាចចម្លងបាន" : "Couldn’t copy")
-        : (lang === "km" ? "សូមជ្រើសរើស និងចម្លងកូដ" : "Select the code to copy it manually."))
-      : "";
+  const label = lang === "zh-CN" ? "复制优惠码" : lang === "km" ? "ចម្លងកូដ" : "Copy code";
+  const feedback = lang === "zh-CN"
+    ? copyStatus === "copied" ? "优惠码已复制"
+      : copyStatus === "failed" ? (onImage ? "复制失败，请重试" : "复制失败，请选中优惠码后手动复制。") : ""
+    : copyStatus === "copied"
+      ? (lang === "km" ? "បានចម្លងកូដ" : "Code copied")
+      : copyStatus === "failed"
+        ? (onImage
+          ? (lang === "km" ? "មិនអាចចម្លងបាន" : "Couldn’t copy")
+          : (lang === "km" ? "សូមជ្រើសរើស និងចម្លងកូដ" : "Select the code to copy it manually."))
+        : "";
 
   async function copyCode() {
     try {

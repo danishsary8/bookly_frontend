@@ -1405,3 +1405,10 @@ html { scroll-padding-bottom: var(--bottom-bar, 0px); }
     conic-gradient(from 45deg at 50% 50%, transparent 0 25%, color-mix(in srgb, var(--gold) 70%, transparent) 0 50%, transparent 0) 0 3px / 14px 8px repeat-x;
   opacity: 0.85;
 }
+
+
+/* Prefer Simplified Chinese glyphs while keeping Bookly's existing Latin typefaces. */
+html:lang(zh-CN) {
+  --font-sans: "Hanken Grotesk", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  --font-display: "Fraunces Variable", "Songti SC", "Noto Serif CJK SC", "SimSun", Georgia, serif;
+}

@@ -14,13 +14,14 @@ import { LanguageSwitch } from "./LanguageSwitch";
 /** `compact`: below 1280px only the globe and the chevron show, so the header search keeps its room. */
 export function PreferencesMenu({ className, compact = false }: { className?: string; compact?: boolean }) {
   const { lang, dict } = useT();
+  const languageCode = lang === "zh-CN" ? "CH" : lang.toUpperCase();
   const currency = useCurrency();
   const { isDark, toggleTheme } = useTheme();
 
   return (
     <Popover.Root>
       <Popover.Trigger
-        aria-label={`${lang.toUpperCase()} · ${currency === "USD" ? "$" : "៛"}, ${dict.shell.preferences}`}
+        aria-label={`${languageCode} · ${currency === "USD" ? "$" : "៛"}, ${dict.shell.preferences}`}
         className={cn(
           "group inline-flex h-11 items-center gap-1.5 rounded-full border border-border px-3 text-sm font-semibold text-foreground outline-none transition-colors duration-150 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-muted",
           className,
@@ -28,7 +29,7 @@ export function PreferencesMenu({ className, compact = false }: { className?: st
       >
         <Globe className="size-4 text-muted-foreground" aria-hidden="true" />
         <span aria-hidden="true" className={cn("whitespace-nowrap", compact && "hidden md:inline")}>
-          {lang.toUpperCase()} · {currency === "USD" ? "$" : "៛"}
+          {languageCode} · {currency === "USD" ? "$" : "៛"}
         </span>
         <ChevronDown className="size-3.5 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" aria-hidden="true" />
       </Popover.Trigger>

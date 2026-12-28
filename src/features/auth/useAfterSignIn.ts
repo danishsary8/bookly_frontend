@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import type { VerifyChannel } from "@/api/endpoints/auth";
 import type { Customer } from "@/api/types";
-import { setLanguage } from "@/i18n";
+import { getLanguage, setLanguage } from "@/i18n";
 import { safeNext } from "@/lib/forms";
 import { toast } from "@/stores/toast";
 import { needsVerifying, rememberChannel, rememberedChannel, verifyPath } from "./verification";
@@ -25,7 +25,7 @@ export function useAfterSignIn() {
     options: { justRegistered?: boolean; verifyBy?: VerifyChannel | null } = {},
   ) => {
     clearCustomerCache(queryClient);
-    if (customer?.locale && (customer.locale === "en" || customer.locale === "km")) {
+    if (getLanguage() !== "zh-CN" && customer?.locale && (customer.locale === "en" || customer.locale === "km")) {
       setLanguage(customer.locale);
     }
     if (options.verifyBy) rememberChannel(options.verifyBy);

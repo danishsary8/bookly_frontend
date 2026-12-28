@@ -6,12 +6,12 @@ import { getSession } from "@/api/session";
 import type { Customer } from "@/api/types";
 import { transitions } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-import { useT, type Language } from "@/i18n";
+import { chinesePreviewEnabled, useT, type Language } from "@/i18n";
 
 const options = [
   { value: "en", code: "EN", label: "English", flag: "gb", disabled: false },
   { value: "km", code: "KH", label: "ភាសាខ្មែរ", flag: "kh", disabled: false },
-  { value: "zh", code: "CH", label: "简体中文", flag: "cn", disabled: true },
+  { value: "zh-CN", code: "CH", label: "简体中文", flag: "cn", disabled: !chinesePreviewEnabled },
 ] as const;
 
 export function LanguageSwitch({ className }: { className?: string }) {
@@ -21,7 +21,7 @@ export function LanguageSwitch({ className }: { className?: string }) {
   const handleChange = (value: Language) => {
     setLanguage(value);
     const session = getSession<Customer>("customer");
-    if (session) {
+    if (session && value !== "zh-CN") {
       accountApi.updateProfile({ locale: value }).catch(() => {
         // Ignored: network issues do not block local language switch
       });

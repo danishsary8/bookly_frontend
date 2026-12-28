@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { setLanguage } from "@/i18n";
+import { getLanguage, setLanguage } from "@/i18n";
 
 /*
  * Login sessions for the two kinds of account. The API issues Bearer tokens (customers: 7 days,
@@ -74,7 +74,7 @@ export const setSession = <TUser>(kind: SessionKind, session: Session<TUser>) =>
   emit();
   if (kind === "customer" && session.user && typeof session.user === "object" && "locale" in session.user) {
     const loc = (session.user as { locale?: unknown }).locale;
-    if (loc === "en" || loc === "km") {
+    if (getLanguage() !== "zh-CN" && (loc === "en" || loc === "km")) {
       setLanguage(loc);
     }
   }
