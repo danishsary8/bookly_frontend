@@ -20,6 +20,7 @@ const day = (value?: string): Date | null => {
 };
 
 // Khmer first, British English where a browser has no Khmer calendar data (same fallback as the rest of the app).
+const chineseDay = new Intl.DateTimeFormat(LOCALES["zh-CN"], { day: "numeric", month: "short" });
 const khmerDay = new Intl.DateTimeFormat(LOCALES.km, { weekday: "short", day: "numeric", month: "short" });
 
 /*
@@ -29,6 +30,14 @@ const khmerDay = new Intl.DateTimeFormat(LOCALES.km, { weekday: "short", day: "n
 export const deliveryEstimateText = (estimate: DeliveryEstimate | null | undefined, lang: Language): string => {
   if (!estimate) return "";
   const english = estimate.formatted ?? estimate.delivery_time_en ?? "";
+  if (lang === "zh-CN") {
+    const earliest = day(estimate.earliest_date);
+    const latest = day(estimate.latest_date);
+    if (!earliest) return english;
+    return latest && latest.getTime() !== earliest.getTime()
+      ? `${chineseDay.format(earliest)}至${chineseDay.format(latest)}`
+      : chineseDay.format(earliest);
+  }
   if (lang !== "km" || !estimate.delivery_time_km) return english;
   const earliest = day(estimate.earliest_date);
   const latest = day(estimate.latest_date);

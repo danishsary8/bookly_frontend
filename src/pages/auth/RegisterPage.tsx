@@ -18,7 +18,7 @@ import { useAfterSignIn } from "@/features/auth/useAfterSignIn";
 import { applyApiErrors, withNext } from "@/lib/forms";
 import { useTurnstile } from "@/features/auth/turnstile";
 import { useTelegramBot } from "@/features/auth/verification";
-import { useT } from "@/i18n";
+import { apiLanguage, useT } from "@/i18n";
 import { toast } from "@/stores/toast";
 import { useQuery } from "@tanstack/react-query";
 import { shopFeaturesQuery } from "@/api/endpoints/credit";
@@ -63,7 +63,7 @@ export default function RegisterPage() {
         password_confirmation: values.password_confirmation,
         ...(values.phone && !byTelegram ? { phone: values.phone } : {}),
         verify_by: byTelegram ? "telegram" : "email",
-        locale: lang,
+        locale: apiLanguage(lang),
         turnstile_token: await turnstile.getToken(),
         ...(features.data?.referrals ? referralSignup() : {}),
       });

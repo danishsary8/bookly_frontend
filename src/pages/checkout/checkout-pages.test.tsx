@@ -11,6 +11,7 @@ import { clearSession, setSession } from "@/api/session";
 import type { Address, Cart, CheckoutPreview, Customer, Order } from "@/api/types";
 import { Toaster } from "@/components/ui/toaster";
 import { getCoupon, setCoupon } from "@/features/cart/couponStore";
+import { apiLanguage, getLanguage, setLanguage } from "@/i18n";
 import { renderWithProviders } from "@/test/render";
 import { dismissToast } from "@/stores/toast";
 import CartPage from "@/pages/cart/CartPage";
@@ -87,6 +88,7 @@ afterEach(() => {
   dismissToast();
   setCoupon(null);
   clearSession("customer");
+  setLanguage("en");
 });
 
 describe("CartPage", () => {
@@ -157,6 +159,26 @@ describe("CheckoutPage", () => {
     const dialog = await screen.findByRole("alertdialog");
     await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
     expect(place).toHaveBeenCalledWith(expect.objectContaining({ delivery_phone: "+855 87 123 456" }), expect.any(String));
+  });
+
+  it("places a COD order through the Simplified Chinese preview with the original API values", async () => {
+    setLanguage("zh-CN");
+    setSession("customer", { token: "t", expiresAt: null, user: { ...customer, locale: "en" } });
+    expect(getLanguage()).toBe("zh-CN");
+    expect(apiLanguage(getLanguage())).toBe("en");
+    const user = userEvent.setup();
+    const place = vi.spyOn(cartApi, "placeOrder").mockResolvedValue(order);
+    vi.spyOn(ordersApi, "order").mockResolvedValue(order);
+    app("/checkout");
+
+    expect(await screen.findByRole("heading", { name: "结算" })).toBeInTheDocument();
+    await user.click(screen.getAllByRole("button", { name: "选择付款方式" })[0]);
+    await user.click(screen.getAllByRole("button", { name: "核对订单" })[0]);
+    await user.click(screen.getAllByRole("button", { name: "确认并提交订单" })[0]);
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "确认" }));
+
+    expect(place).toHaveBeenCalledWith(expect.objectContaining({ payment_method: "cod", address_id: home.id }), expect.any(String));
   });
 
   it("preselects the default address, walks through delivery -> payment -> review receipt, and places a COD order", async () => {

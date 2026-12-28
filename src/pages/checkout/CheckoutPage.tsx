@@ -29,7 +29,7 @@ import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { cn } from "@/lib/utils";
 import { formatMoney, useCurrency } from "@/stores/currency";
 import { toast } from "@/stores/toast";
-import { formatName, getDict, useT } from "@/i18n";
+import { apiLanguage, formatName, getDict, useT } from "@/i18n";
 import { FreeGiftLine } from "@/features/offers/FreeGiftLine";
 import { CouponNotUsedNote } from "@/features/offers/offerText";
 import { offerLineText } from "@/features/offers/offerLineText";
@@ -405,7 +405,7 @@ export default function CheckoutPage() {
                       </span>
                       <div className="min-w-0">
                         <p className="font-semibold text-foreground">
-                          {data.province_name ? dict.shopping.deliveringTo(provinceLabel(data.province_code ?? data.province_name, data.province_name, lang)) : k.delivery}
+                          {data.province_name ? dict.shopping.deliveringTo(provinceLabel(data.province_code ?? data.province_name, data.province_name, apiLanguage(lang))) : k.delivery}
                         </p>
                         <p className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                           <CalendarClock className="size-3.5 shrink-0 text-success" aria-hidden="true" />

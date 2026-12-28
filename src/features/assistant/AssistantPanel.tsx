@@ -7,7 +7,7 @@ import { BookCard } from "@/components/catalog/BookCard";
 import { Button } from "@/components/ui/button";
 import { supportField } from "@/features/support/ConversationView";
 import { rewriteAdminPath, usePortal } from "@/features/admin/portal";
-import { useT } from "@/i18n";
+import { apiLanguage, useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 type AssistantReply = (AssistantAnswer | { intent: string; text: string; link: string | null }) & {
@@ -282,7 +282,7 @@ export function AssistantPanel({ staff = false, onHandoff }: { staff?: boolean; 
   const ask = useMutation({
     mutationFn: async ({ value, context }: { value: string; context: AssistantContext | null }) => {
       const raw = staff ? await assistantApi.staff(value) : await assistantApi.ask(value, context);
-      return enhanceWithLocalKnowledge(value, raw, lang, staff);
+      return enhanceWithLocalKnowledge(value, raw, apiLanguage(lang), staff);
     },
     onSuccess: (result, { value }) => {
       setTurns((prev) => [...prev, { id: Date.now(), asked: value, answer: result }]);
@@ -375,7 +375,7 @@ export function AssistantPanel({ staff = false, onHandoff }: { staff?: boolean; 
           const serverChips = "suggestions" in answer ? (answer.suggestions ?? []) : [];
           const chips = serverChips.length ? serverChips : (answer.followUps ?? []);
           const notice = "notice" in answer ? answer.notice : null;
-          const linkText = answer.link ? getLinkLabel(answer.link, lang, staff, t.title, t.staffTitle) : null;
+          const linkText = answer.link ? getLinkLabel(answer.link, apiLanguage(lang), staff, t.title, t.staffTitle) : null;
           return (
             <div key={turn.id} className="grid gap-2.5">
               {/* User question bubble */}
