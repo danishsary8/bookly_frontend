@@ -39,7 +39,7 @@ export default function ReaderPage() {
 }
 
 function ReaderView({ bookId, isPreview }: { bookId: number; isPreview: boolean }) {
-  const { dict, lang } = useT();
+  const { dict } = useT();
   const e = dict.ebook;
   const r = dict.readerUi;
   const queryClient = useQueryClient();
@@ -744,12 +744,10 @@ function ReaderView({ bookId, isPreview }: { bookId: number; isPreview: boolean 
                 ))}
               </div>
               <h2 className="font-display text-xl">
-                {lang === "km" ? "បានអានចប់សៀវភៅនេះហើយមែនទេ?" : "Finished reading this book?"}
+                {e.finishedTitle}
               </h2>
               <p className="mt-1.5 text-sm opacity-80">
-                {lang === "km"
-                  ? "ចែករំលែកការវាយតម្លៃរបស់អ្នក ដើម្បីជួយមិត្តអ្នកអានដទៃទៀតជ្រើសរើសសៀវភៅល្អៗ។"
-                  : "Share your thoughts and star rating to help fellow readers discover their next great read."}
+                {e.finishedLead}
               </p>
               <Link to={`/books/${bookId}#your-review`} className={cn(buttonVariants({ variant: "cta" }), "mt-4 gap-2")}>
                 <Star className="size-4 fill-current" aria-hidden="true" />

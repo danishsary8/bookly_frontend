@@ -119,7 +119,7 @@ function BookFavorite({ book }: { book: BookCard }) {
 }
 
 function AddToReadingListMenu({ bookId }: { bookId: number }) {
-  const { dict, lang } = useT();
+  const { dict } = useT();
   const session = useSession<Customer>("customer");
   const navigate = useNavigate();
   const location = useLocation();
@@ -146,7 +146,7 @@ function AddToReadingListMenu({ bookId }: { bookId: number }) {
     },
     onSuccess: (added) => {
       refresh();
-      toast.success(added ? (lang === "km" ? "បានបន្ថែមទៅបញ្ជីអាន" : "Added to reading list") : (lang === "km" ? "បានដកចេញពីបញ្ជីអាន" : "Removed from reading list"));
+      toast.success(added ? dict.readingLists.added : dict.readingLists.removed);
     },
     onError: (err) => toast.error(ApiError.from(err).message),
   });
@@ -160,7 +160,7 @@ function AddToReadingListMenu({ bookId }: { bookId: number }) {
     onSuccess: () => {
       setNewTitle("");
       refresh();
-      toast.success(lang === "km" ? "បានបង្កើតបញ្ជីអាន និងបន្ថែមសៀវភៅ" : "Created reading list and added book");
+      toast.success(dict.readingLists.createdAndAdded);
     },
     onError: (err) => toast.error(ApiError.from(err).message),
   });
@@ -198,7 +198,7 @@ function AddToReadingListMenu({ bookId }: { bookId: number }) {
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">{label}</p>
             <Link to="/account/lists" className="text-xs font-semibold text-primary underline-offset-4 hover:underline">
-              {lang === "km" ? "គ្រប់គ្រង" : "Manage"}
+              {dict.readingLists.manageShort}
             </Link>
           </div>
           {lists.isPending ? (

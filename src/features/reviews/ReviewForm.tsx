@@ -27,6 +27,14 @@ const QUICK_TAGS_KM = [
   "សូមណែនាំឱ្យអាន",
 ];
 
+const QUICK_TAGS_ZH = [
+  "非常值得一读！",
+  "印刷和包装很棒",
+  "配送很快",
+  "很有启发且实用",
+  "强烈推荐",
+];
+
 /** Write a review, or edit `review`. The API's messages (not bought yet, already reviewed, too many) show above the form. */
 export function ReviewForm({ bookId, review, onDone }: { bookId: number; review: OwnReview | null; onDone: () => void }) {
   const { save } = useReviewMutations();
@@ -36,7 +44,7 @@ export function ReviewForm({ bookId, review, onDone }: { bookId: number; review:
   const alertRef = useRef<HTMLDivElement>(null);
   const { dict, lang } = useT();
   const t = dict.reviews;
-  const quickTags = lang === "km" ? QUICK_TAGS_KM : QUICK_TAGS_EN;
+  const quickTags = lang === "zh-CN" ? QUICK_TAGS_ZH : lang === "km" ? QUICK_TAGS_KM : QUICK_TAGS_EN;
 
   const toggleQuickTag = (tag: string) => {
     setComment((prev) => {
@@ -84,7 +92,7 @@ export function ReviewForm({ bookId, review, onDone }: { bookId: number; review:
         }}
         error={errors.rating}
       />
-      <div className="flex flex-wrap items-center gap-1.5" aria-label={lang === "km" ? "ពាក្យគន្លឹះរហ័ស" : "Quick review tags"}>
+      <div className="flex flex-wrap items-center gap-1.5" aria-label={lang === "zh-CN" ? "快捷评价标签" : lang === "km" ? "ពាក្យគន្លឹះរហ័ស" : "Quick review tags"}>
         {quickTags.map((tag) => {
           const active = comment.includes(tag);
           return (

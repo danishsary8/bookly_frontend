@@ -28,13 +28,12 @@ const MIN_PER_LOOP = 8;
 const SECONDS_PER_TICKET = 6;
 
 export function ComingSoon() {
-  const { dict, lang } = useT();
+  const { dict, locale } = useT();
   const h = dict.homePage;
   const reduce = useReducedMotion() ?? false;
   const [paused, setPaused] = useState(false);
   const query = useQuery({ queryKey: ["catalog", "upcoming"], queryFn: catalogApi.upcoming, staleTime: 5 * 60_000 });
   const books: Upcoming[] = query.isError ? [] : (query.data ?? []).slice(0, 12);
-  const locale = lang === "km" ? "km-KH" : "en-GB";
   const when = (value?: string | null) => {
     if (!value) return null;
     const at = new Date(value);

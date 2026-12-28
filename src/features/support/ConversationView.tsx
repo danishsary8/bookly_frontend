@@ -12,7 +12,7 @@ import { useConversation } from "./useSupport";
 export const supportField = "min-h-11 w-full min-w-0 rounded-lg border border-input bg-card px-3 py-2 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 export function ConversationView({ id, staff = false, templates = [] }: { id: number; staff?: boolean; templates?: QuickReply[] }) {
-  const { dict, lang } = useT();
+  const { dict, lang, locale } = useT();
   const t = dict.support;
   const label = useId();
   const query = useConversation(id, staff);
@@ -163,7 +163,7 @@ export function ConversationView({ id, staff = false, templates = [] }: { id: nu
                 className={cn("mt-1 block text-[10.5px]", isMine ? "text-primary-foreground/70" : "text-muted-foreground")}
                 dateTime={item.created_at}
               >
-                {new Date(item.created_at).toLocaleString(lang === "km" ? "km-KH" : "en-GB")}
+                {new Date(item.created_at).toLocaleString(locale)}
               </time>
             </article>
           );
