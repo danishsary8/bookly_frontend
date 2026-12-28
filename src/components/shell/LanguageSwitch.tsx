@@ -8,10 +8,11 @@ import { transitions } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useT, type Language } from "@/i18n";
 
-const options: { value: Language; label: string; lang?: string }[] = [
-  { value: "en", label: "English" },
-  { value: "km", label: "ភាសាខ្មែរ", lang: "km" },
-];
+const options = [
+  { value: "en", code: "EN", label: "English", flag: "gb", disabled: false },
+  { value: "km", code: "KH", label: "ភាសាខ្មែរ", flag: "kh", disabled: false },
+  { value: "zh", code: "CH", label: "简体中文", flag: "cn", disabled: true },
+] as const;
 
 export function LanguageSwitch({ className }: { className?: string }) {
   const { lang, setLanguage, dict } = useT();
@@ -30,7 +31,10 @@ export function LanguageSwitch({ className }: { className?: string }) {
   return (
     <RadioGroup.Root
       value={lang}
-      onValueChange={(value) => handleChange(value as Language)}
+      onValueChange={(value) => {
+        const option = options.find((item) => item.value === value);
+        if (option && !option.disabled) handleChange(option.value);
+      }}
       aria-label={dict.language.label}
       orientation="horizontal"
       className={cn("inline-flex h-11 items-center rounded-lg border border-border bg-card p-1", className)}
@@ -41,17 +45,21 @@ export function LanguageSwitch({ className }: { className?: string }) {
           <RadioGroup.Item
             key={option.value}
             value={option.value}
+            aria-label={option.label}
+            disabled={option.disabled}
             className={cn(
               "relative grid h-9 min-w-16 place-items-center whitespace-nowrap rounded-md px-2.5 text-sm font-semibold transition-colors duration-150",
               "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-card",
-              active ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+              active ? "text-primary-foreground" : "text-muted-foreground",
+              option.disabled ? "cursor-not-allowed opacity-50" : !active && "hover:text-foreground",
             )}
           >
             {active ? (
               <m.span layoutId={layoutId} transition={transitions.toggle} className="absolute inset-0 rounded-md bg-primary" aria-hidden="true" />
             ) : null}
-            <span className={cn("relative", option.lang === "km" && "font-khmer")} lang={option.lang}>
-              {option.label}
+            <span className="relative inline-flex items-center gap-2">
+              <img src={`/icons/language/${option.flag}.svg`} alt="" width="20" height="15" className="h-auto w-5 rounded-sm" />
+              {option.code}
             </span>
           </RadioGroup.Item>
         );
