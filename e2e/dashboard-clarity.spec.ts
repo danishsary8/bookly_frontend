@@ -8,7 +8,7 @@ test("dashboard retains all information and controls with a clear responsive hie
   const { errors, writes } = await prepareDashboard(page, baseURL);
   await page.emulateMedia({ reducedMotion: "reduce" });
   const headings = ["Net revenue", "Orders placed", "Average order", "New customers", "Income report", "Orders placed by status", "Books sold", "Ebooks sold", "Order ratings", "Best sellers", "Top categories", "Low stock", "Payment methods", "Cart reminder recovery", "System health"];
-  for (const [width, height, theme] of [[1440, 900, "light"], [1366, 768, "light"], [1920, 1080, "light"], [768, 1024, "light"], [390, 844, "light"], [375, 812, "light"], [844, 390, "light"], [1440, 900, "dark"], [390, 844, "dark"]] as const) {
+  for (const [width, height, theme] of [[1440, 900, "light"], [1366, 768, "light"], [1280, 720, "light"], [320, 720, "light"], [1920, 1080, "light"], [768, 1024, "light"], [390, 844, "light"], [375, 812, "light"], [844, 390, "light"], [1440, 900, "dark"], [390, 844, "dark"]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/admin");
     await page.evaluate((theme) => localStorage.setItem("bookly-theme-choice", theme), theme);
@@ -18,8 +18,13 @@ test("dashboard retains all information and controls with a clear responsive hie
     await expect(page.getByRole("region", { name: "Net revenue", exact: true })).toHaveAccessibleDescription(/Changes vs/);
     for (const heading of headings) await expect(page.getByRole("heading", { name: heading, exact: true }), `${width}/${theme}: ${heading}`).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}/${theme}: overflow`).toBe(true);
+    const orderStatus = page.getByRole("list", { name: /^Orders placed by status/ });
+    await expect(orderStatus.getByRole("listitem")).toHaveCount(7);
+    expect(await orderStatus.evaluate((list) => Array.from(list.children).every((row) => row.scrollWidth <= row.clientWidth + 1)),
+      `${width}/${theme}: status legend rows fit`).toBe(true);
     expect(errors, `${width}/${theme}`).toEqual([]);
-    if (width >= 1280) {
+    const columns = await page.locator(".dash-kpi-grid").evaluate((grid) => getComputedStyle(grid).gridTemplateColumns.split(" ").length);
+    if (columns === 4) {
       const values = await page.locator(".dash-kpi-amount").evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().top));
       expect(Math.max(...values) - Math.min(...values)).toBeLessThan(2);
     }

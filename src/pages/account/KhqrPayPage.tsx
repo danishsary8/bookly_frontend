@@ -249,7 +249,7 @@ function KhqrPayView({ orderId }: { orderId: number }) {
         </p>
       </div>
 
-      <div className="khqr-payment-info grid min-w-0 gap-5">
+      <div className="khqr-payment-info @container grid min-w-0 gap-5">
         <div className="grid gap-2">
           <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">
             <span className="h-px w-12 bg-current" aria-hidden="true" />
@@ -269,10 +269,10 @@ function KhqrPayView({ orderId }: { orderId: number }) {
         ) : null}
 
         {/* Currency and the time left, side by side (the amount is on the KHQR card). */}
-        <div className="khqr-payment-status shop-card grid gap-5 rounded-2xl border border-border bg-card p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-          <div className="grid gap-2">
+        <div className="khqr-payment-status shop-card grid min-w-0 gap-5 rounded-2xl border border-border bg-card p-5 @min-[31rem]:grid-cols-[minmax(0,1fr)_auto] @min-[31rem]:items-center">
+          <div className="grid min-w-0 gap-2">
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">{t.currency}</p>
-            <div role="tablist" aria-label={t.currency} className="inline-flex justify-self-start rounded-full border border-border bg-surface-2/60 p-1">
+            <div role="tablist" aria-label={t.currency} className="inline-flex max-w-full flex-wrap justify-self-start rounded-full border border-border bg-surface-2/60 p-1">
               {(["USD", "KHR"] as const).map((c) => (
                 <button
                   key={c}
@@ -284,7 +284,7 @@ function KhqrPayView({ orderId }: { orderId: number }) {
                     if (!data.qrs?.some((q) => q.currency === c)) askQr.mutate(c);
                   }}
                   className={cn(
-                    "min-h-11 rounded-full px-5 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                    "min-h-11 max-w-full whitespace-normal wrap-anywhere rounded-full px-5 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
                     currency === c ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
@@ -343,11 +343,11 @@ function KhqrPayView({ orderId }: { orderId: number }) {
           </ol>
         </section>
 
-        <div className="khqr-payment-actions grid gap-3 sm:grid-cols-2">
-          <Button variant="default" className="h-12 rounded-xl text-sm" onClick={() => void download()} disabled={!qr?.qr}>
+        <div className="khqr-payment-actions grid min-w-0 gap-3 sm:grid-cols-2">
+          <Button variant="default" className="h-auto min-h-12 whitespace-normal rounded-xl py-2 text-center text-sm" onClick={() => void download()} disabled={!qr?.qr}>
             <Download aria-hidden="true" /> {t.download}
           </Button>
-          <Link to={`/account/orders/${orderId}`} className={buttonVariants({ variant: "outline", className: "h-12 rounded-xl text-sm" })}>
+          <Link to={`/account/orders/${orderId}`} className={buttonVariants({ variant: "outline", className: "h-auto min-h-12 whitespace-normal rounded-xl py-2 text-center text-sm" })}>
             {t.viewOrder}
           </Link>
         </div>

@@ -236,7 +236,7 @@ export function AdminShell() {
           <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMenuOpen(true)} aria-label="Open menu" aria-expanded={menuOpen}>
             <Menu aria-hidden="true" />
           </Button>
-          <div className="lg:hidden">
+          <div className="hidden min-[380px]:block lg:hidden">
             <Wordmark />
           </div>
           <Button variant="ghost" size="icon" className="hidden lg:inline-flex" onClick={toggleSidebar} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!collapsed}>
@@ -244,7 +244,7 @@ export function AdminShell() {
           </Button>
           <span aria-hidden="true" className="mx-2 hidden h-5 w-px bg-border lg:block" />
           <QuickJump />
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1">
             <StaffAssistantDialog />
             <ThemeToggle />
             <NotificationsBell />
