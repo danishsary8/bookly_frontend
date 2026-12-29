@@ -393,6 +393,189 @@ function filterGroups(list: Array<{ id: string; title: string; items: Faq[] }>, 
     .filter((group) => group.items.length > 0);
 }
 
+const groupsZh: Array<{ id: string; title: string; items: Faq[] }> = [
+  {
+    id: "orders",
+    title: "订单与付款",
+    items: [
+      {
+        id: "how-to-pay",
+        q: "怎么付款？",
+        a: (
+          <p>
+            支持<strong>货到付款</strong>（图书送达后以美元或柬埔寨瑞尔向配送员支付现金，下单时不扣款）以及 <strong>Bakong KHQR</strong>（结算时使用 ABA、ACLEDA、Wing 等柬埔寨银行 App 扫码即时付款）。
+          </p>
+        ),
+      },
+      {
+        id: "need-account",
+        q: "下单必须注册账户吗？",
+        a: (
+          <p>
+            是的。请先<Link to="/register">注册账户</Link>并完成邮箱或手机号验证，即可加入购物车、收藏图书并下单结算。浏览图书与查看评价无需登录。
+          </p>
+        ),
+      },
+      {
+        id: "coupons",
+        q: "优惠码怎么使用？",
+        a: (
+          <>
+            <p>在购物车页面输入优惠码并点击「使用」，结算前即可看到优惠金额。</p>
+            <ul>
+              <li>每笔订单限用一个优惠码。</li>
+              <li>每个优惠码每个账户限用一次；若取消该订单，优惠码可再次使用。</li>
+              <li>部分优惠码有最低订单金额要求。如果移除商品导致金额低于门槛，优惠码会自动取消并提示原因。</li>
+            </ul>
+          </>
+        ),
+      },
+      {
+        id: "cancel-order",
+        q: "可以取消订单吗？",
+        a: (
+          <p>
+            可以。订单处于“待处理”状态时，打开<Link to="/account/orders">我的订单</Link>并点击「取消订单」即可自行取消。店铺开始备货后无法在线取消，纸质图书可在送达后申请退货。
+          </p>
+        ),
+      },
+      {
+        id: "riel-prices",
+        q: "为什么柬埔寨瑞尔价格会浮动？",
+        a: <p>所有图书均以美元定价，瑞尔价格按书店当日汇率换算，因此不同日期可能会略有变化。</p>,
+      },
+    ],
+  },
+  {
+    id: "delivery",
+    title: "配送",
+    items: [
+      {
+        id: "delivery-cost",
+        q: "运费怎么收？",
+        a: (
+          <p>
+            金边每单 ${policy.shippingFeesUsd.phnomPenh}，其他省份每单 ${policy.shippingFeesUsd.provinces}，不限本数；纸质图书订单满 ${policy.freeShippingThresholdUsd} 全柬免运费。仅含电子书或有声书的订单免运费。
+          </p>
+        ),
+      },
+      {
+        id: "delivery-time",
+        q: "配送需要多久？",
+        a: (
+          <p>
+            视收货地区而定，详见<Link to="/shipping#where">配送范围与时效</Link>。
+          </p>
+        ),
+      },
+      {
+        id: "track-order",
+        q: "我的订单到哪了？",
+        a: (
+          <p>
+            前往<Link to="/account/orders">我的订单</Link>打开对应订单，即可查看配送进度（已下单、备货中、已发货、已送达）以及店铺备注。
+          </p>
+        ),
+      },
+    ],
+  },
+  {
+    id: "returns",
+    title: "退货",
+    items: [
+      {
+        id: "return-book",
+        q: "可以退书吗？",
+        a: (
+          <p>
+            纸质图书可在送达后 {policy.returnWindowDays} 天内通过账户中的订单页申请退货，详情请参阅<Link to="/returns-policy">退货政策</Link>。
+          </p>
+        ),
+      },
+      {
+        id: "return-ebook",
+        q: "电子书或有声书可以退货吗？",
+        a: <p>不可以，数字商品暂不支持退货。</p>,
+      },
+      {
+        id: "refund-amount",
+        q: "能退回多少钱？",
+        a: (
+          <p>
+            按退回图书的实付金额扣除对应优惠分摊计算，原运费不退。提交退货时会显示预计金额，详见<Link to="/returns-policy#refunds">退款计算示例</Link>。
+          </p>
+        ),
+      },
+    ],
+  },
+  {
+    id: "account",
+    title: "账户",
+    items: [
+      {
+        id: "no-code",
+        q: "没有收到验证码怎么办？",
+        a: (
+          <p>
+            请先检查垃圾邮件箱。验证码有效期为 15 分钟，可在验证页稍等片刻后点击重新发送（仅最新验证码有效）。如果注册时填错了邮箱，可点击「退出登录并重新开始」。
+          </p>
+        ),
+      },
+      {
+        id: "forgot-password",
+        q: "忘记密码怎么办？",
+        a: (
+          <p>
+            在登录页点击<Link to="/forgot-password">忘记密码</Link>，我们会向你的邮箱发送 6 位验证码用于重设密码。
+          </p>
+        ),
+      },
+      {
+        id: "change-email",
+        q: "可以更改邮箱或注销账户吗？",
+        a: (
+          <p>
+            可以。你可以在<Link to="/account/security">账户 → 登录与安全</Link>中更改邮箱或注销账户，也可以在<Link to="/account">我的账户</Link>中修改姓名、手机号、密码和收货地址。如需协助，请<Link to="/contact">联系我们</Link>。
+          </p>
+        ),
+      },
+    ],
+  },
+  {
+    id: "reviews",
+    title: "评价",
+    items: [
+      {
+        id: "who-reviews",
+        q: "谁可以写评价？",
+        a: (
+          <p>
+            仅购买并签收该图书的读者可发表评价：订单送达后，图书页会出现「写评价」按钮，因此每条评价都带有「已购读者」标记（每本书限评一次）。
+          </p>
+        ),
+      },
+      {
+        id: "edit-review",
+        q: "可以修改或删除我的评价吗？",
+        a: (
+          <p>
+            可以，随时可在图书页或<Link to="/account/reviews">我的评价</Link>中修改或删除。
+          </p>
+        ),
+      },
+      {
+        id: "hidden-review",
+        q: "为什么我的评价被隐藏了？",
+        a: (
+          <p>
+            违反<Link to="/terms#reviews">服务条款</Link>的评价可能会被店铺隐藏。被隐藏的评价仅你本人可见，修改后不会自动恢复显示；如有疑问请联系我们。
+          </p>
+        ),
+      },
+    ],
+  },
+];
+
 /*
  * /faq: common questions in groups (radix accordion, several open at once); each answer is linkable
  * (/faq#cancel-order opens it). A search field filters the questions as you type; nothing found points to Contact.
@@ -400,25 +583,28 @@ function filterGroups(list: Array<{ id: string; title: string; items: Faq[] }>, 
 export default function FaqPage() {
   const { dict, lang } = useT();
   const isKm = lang === "km";
+  const isZh = lang === "zh-CN";
   const t = dict.infoPages;
   const [query, setQuery] = useState("");
-  const shown = filterGroups(isKm ? groupsKm : groups, query);
+  const shown = filterGroups(isZh ? groupsZh : isKm ? groupsKm : groups, query);
   const count = shown.reduce((n, g) => n + g.items.length, 0);
 
   return (
     <ContentPage
-      title={isKm ? "សំណួរ និងចម្លើយ" : "Questions & answers"}
-      documentTitle={isKm ? "សំណួរញឹកញាប់" : "FAQ"}
-      crumb={isKm ? "សំណួរញឹកញាប់" : "FAQ"}
-      eyebrow={isKm ? "ជំនួយ" : "Help"}
+      title={isZh ? "常见问题" : isKm ? "សំណួរ និងចម្លើយ" : "Questions & answers"}
+      documentTitle={isZh ? "常见问题" : isKm ? "សំណួរញឹកញាប់" : "FAQ"}
+      crumb={isZh ? "常见问题" : isKm ? "សំណួរញឹកញាប់" : "FAQ"}
+      eyebrow={isZh ? "帮助" : isKm ? "ជំនួយ" : "Help"}
       lead={
-        isKm
-          ? "ការទូទាត់ប្រាក់ ការដឹកជញ្ជូន ការប្តូរត្រឡប់ គណនីរបស់អ្នក និងការវាយតម្លៃ៖ ចម្លើយខ្លីៗងាយយល់ ព្រមទាំងតំណភ្ជាប់ទៅព័ត៌មានលម្អិត។"
-          : "Paying, delivery, returns, your account and reviews: the short answers, with links to the full details."
+        isZh
+          ? "关于付款、配送、退货、账户与评价的简明解答，并附详细规则链接。"
+          : isKm
+            ? "ការទូទាត់ប្រាក់ ការដឹកជញ្ជូន ការប្តូរត្រឡប់ គណនីរបស់អ្នក និងការវាយតម្លៃ៖ ចម្លើយខ្លីៗងាយយល់ ព្រមទាំងតំណភ្ជាប់ទៅព័ត៌មានលម្អិត។"
+            : "Paying, delivery, returns, your account and reviews: the short answers, with links to the full details."
       }
       action={
         <Link to="/contact" className={buttonVariants({ variant: "outline" })}>
-          {isKm ? "រកមិនឃើញចម្លើយ? ទាក់ទងមកយើង" : "Can't find it? Contact us"}
+          {isZh ? "没找到答案？联系我们" : isKm ? "រកមិនឃើញចម្លើយ? ទាក់ទងមកយើង" : "Can't find it? Contact us"}
         </Link>
       }
       highlight={

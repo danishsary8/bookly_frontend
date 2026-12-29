@@ -36,10 +36,10 @@ export const contact = {
 
 export const delivery = {
   areas: [
-    { area: "Phnom Penh", areaKm: "រាជធានីភ្នំពេញ", time: "1 working day", timeKm: "១ ថ្ងៃធ្វើការ", feeUsd: policy.shippingFeesUsd.phnomPenh },
-    { area: "Kandal Province", areaKm: "ខេត្តកណ្តាល", time: "1 to 2 working days", timeKm: "១ ទៅ ២ ថ្ងៃធ្វើការ", feeUsd: policy.shippingFeesUsd.kandal },
-    { area: "Other Provinces (22 provinces)", areaKm: "ខេត្តដទៃទៀត (២២ ខេត្ត)", time: "2 to 3 working days", timeKm: "២ ទៅ ៣ ថ្ងៃធ្វើការ", feeUsd: policy.shippingFeesUsd.provinces },
-    { area: "Remote Provinces (Mondulkiri, Ratanakiri)", areaKm: "ខេត្តដាច់ស្រយាល (មណ្ឌលគិរី, រតនគិរី)", time: "3 to 4 working days", timeKm: "៣ ទៅ ៤ ថ្ងៃធ្វើការ", feeUsd: policy.shippingFeesUsd.remote },
+    { area: "Phnom Penh", areaKm: "រាជធានីភ្នំពេញ", areaZh: "金边", time: "1 working day", timeKm: "១ ថ្ងៃធ្វើការ", timeZh: "1 个工作日", feeUsd: policy.shippingFeesUsd.phnomPenh },
+    { area: "Kandal Province", areaKm: "ខេត្តកណ្តាល", areaZh: "干拉省", time: "1 to 2 working days", timeKm: "១ ទៅ ២ ថ្ងៃធ្វើការ", timeZh: "1 至 2 个工作日", feeUsd: policy.shippingFeesUsd.kandal },
+    { area: "Other Provinces (22 provinces)", areaKm: "ខេត្តដទៃទៀត (២២ ខេត្ត)", areaZh: "其他省份（22 个省）", time: "2 to 3 working days", timeKm: "២ ទៅ ៣ ថ្ងៃធ្វើការ", timeZh: "2 至 3 个工作日", feeUsd: policy.shippingFeesUsd.provinces },
+    { area: "Remote Provinces (Mondulkiri, Ratanakiri)", areaKm: "ខេត្តដាច់ស្រយាល (មណ្ឌលគិរី, រតនគិរី)", areaZh: "偏远省份（蒙多基里、拉达那基里）", time: "3 to 4 working days", timeKm: "៣ ទៅ ៤ ថ្ងៃធ្វើការ", timeZh: "3 至 4 个工作日", feeUsd: policy.shippingFeesUsd.remote },
   ],
 } as const;
 

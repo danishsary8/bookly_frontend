@@ -46,7 +46,7 @@ export const en = {
   assistant,
   ratings: { thanks: "Thanks for rating your order!", editRating: "Edit rating", savedToast: "Rating saved", ratedLabel: "You rated this order {n} out of 5", title: "Order ratings", rateOrder: "Rate your order", comment: "Comment (optional)", editWindow: "You can edit your rating for seven days.", save: "Save rating", saved: (stars: number) => `Your rating: ${stars} out of 5`, store: (average: string, count: number) => `★ ${average} · ${count} orders rated`, all: "All ratings", hide: "Hide comment", previous: "Previous", next: "Next" },
   readingLists: {
-    title: "Reading lists", listTitle: "List title", description: "Description", public: "Public list", save: "Save list", delete: "Delete list", create: "Create list", openPublic: "Open public list", note: "Note", up: "Move up", down: "Move down", remove: "Remove book", addToList: "Add to list", choose: "Choose a list", manage: "Manage reading lists", added: "Added to reading list", by: (name: string) => `By ${name}`, addAll: "Add all to cart", addResult: (added: number, skipped: number) => `${added} added to cart · ${skipped} skipped`, share: "Share list", copy: "Copy link", copied: "Link copied", copyFailed: "Could not copy the link. Use your browser’s address bar.", staffPick: "Staff pick", limits: "Up to 20 lists with 200 books each. Lists start private.",
+    title: "Reading lists", listTitle: "List title", description: "Description", public: "Public list", save: "Save list", delete: "Delete list", create: "Create list", openPublic: "Open public list", note: "Note", up: "Move up", down: "Move down", remove: "Remove book", addToList: "Add to list", choose: "Choose a list", manage: "Manage reading lists", manageShort: "Manage", added: "Added to reading list", removed: "Removed from reading list", createdAndAdded: "Created reading list and added book", by: (name: string) => `By ${name}`, addAll: "Add all to cart", addResult: (added: number, skipped: number) => `${added} added to cart · ${skipped} skipped`, share: "Share list", copy: "Copy link", copied: "Link copied", copyFailed: "Could not copy the link. Use your browser’s address bar.", staffPick: "Staff pick", limits: "Up to 20 lists with 200 books each. Lists start private.",
   },
   shopExtras: {
     deliveryEstimate: "Estimated delivery fee",
@@ -2049,6 +2049,7 @@ export const en = {
     cancelledLead: "There is nothing to pay for this order.",
     notFound: "No payment to show",
     notFoundLead: "This order is not paid by KHQR, or it is not yours.",
+    mobileTip: "Paying on this phone? Tap “Download QR”, then open ABA or Bakong → tap Scan → choose the saved QR image from your photo gallery.",
   },
   categorySubNav: {
     subcategories: "Sub-categories",
@@ -2082,6 +2083,8 @@ export const en = {
     previewBanner: (pages: number) => `You are reading a free preview (${pages} pages). Buy the ebook to read the full book.`,
     previewLimitReached: "End of free preview",
     previewLimitReachedLead: "You have reached the end of the free preview. Buy the full ebook to continue reading.",
+    finishedTitle: "Finished reading this book?",
+    finishedLead: "Share your thoughts and star rating to help fellow readers discover their next great read.",
     buyEbook: "Buy ebook",
     buyNow: "Buy now",
     notOwnedTitle: "You don't own this ebook yet",

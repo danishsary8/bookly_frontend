@@ -10,26 +10,122 @@ export default function ReturnsPolicyPage() {
   const { lang, dict } = useT();
   const t = dict.infoPages;
   const isKm = lang === "km";
+  const isZh = lang === "zh-CN";
 
-  const title = isKm ? "គោលការណ៍ប្តូរ និងសងត្រឡប់" : "Returns policy";
-  const eyebrow = isKm ? "ជំនួយ" : "Help";
-  const lead = isKm
-    ? `សៀវភៅបោះពុម្ពអាចស្នើសុំប្តូរ ឬសងត្រឡប់បានក្នុងរយៈពេល ${days} ថ្ងៃបន្ទាប់ពីបានប្រគល់ជូន។ អ្នកអាចចាប់ផ្តើមការស្នើសុំដោយផ្ទាល់តាមរយៈគណនីរបស់អ្នក។`
-    : `Changed your mind or a book arrived damaged? Printed books can be sent back within ${days} days of delivery. You start the return from your account.`;
+  const title = isZh ? "退货政策" : isKm ? "គោលការណ៍ប្តូរ និងសងត្រឡប់" : "Returns policy";
+  const eyebrow = isZh ? "帮助" : isKm ? "ជំនួយ" : "Help";
+  const lead = isZh
+    ? `改变主意或图书在配送中受损？纸质图书可在送达后 ${days} 天内通过账户直接申请退货。`
+    : isKm
+      ? `សៀវភៅបោះពុម្ពអាចស្នើសុំប្តូរ ឬសងត្រឡប់បានក្នុងរយៈពេល ${days} ថ្ងៃបន្ទាប់ពីបានប្រគល់ជូន។ អ្នកអាចចាប់ផ្តើមការស្នើសុំដោយផ្ទាល់តាមរយៈគណនីរបស់អ្នក។`
+      : `Changed your mind or a book arrived damaged? Printed books can be sent back within ${days} days of delivery. You start the return from your account.`;
 
-  const facts = isKm
+  const facts = isZh
     ? [
-        { value: `${days} ថ្ងៃ`, label: "គិតចាប់ពីថ្ងៃដែលការបញ្ជាទិញត្រូវបានប្រគល់ជូន" },
-        { value: "សៀវភៅបោះពុម្ព", label: "ក្របក្រាស់ និងក្របស្តើង (មិនរាប់បញ្ចូល Ebook ឬ Audiobook)" },
-        { value: "តាមអនឡាញ", label: "ស្នើសុំយ៉ាងងាយស្រួលពីទំព័រការបញ្ជាទិញក្នុងគណនីរបស់អ្នក" },
+        { value: `${days} 天`, label: "自订单送达之日起计算" },
+        { value: "纸质图书", label: "适用于精装与平装；电子书和有声书不支持退货" },
+        { value: "在线申请", label: "在账户中的已送达订单页直接提交" },
       ]
-    : [
-        { value: `${days} days`, label: "from the day your order is delivered" },
-        { value: "Printed", label: "hardcovers and paperbacks; not ebooks or audiobooks" },
-        { value: "Online", label: "request it from the order in your account" },
-      ];
+    : isKm
+      ? [
+          { value: `${days} ថ្ងៃ`, label: "គិតចាប់ពីថ្ងៃដែលការបញ្ជាទិញត្រូវបានប្រគល់ជូន" },
+          { value: "សៀវភៅបោះពុម្ព", label: "ក្របក្រាស់ និងក្របស្តើង (មិនរាប់បញ្ចូល Ebook ឬ Audiobook)" },
+          { value: "តាមអនឡាញ", label: "ស្នើសុំយ៉ាងងាយស្រួលពីទំព័រការបញ្ជាទិញក្នុងគណនីរបស់អ្នក" },
+        ]
+      : [
+          { value: `${days} days`, label: "from the day your order is delivered" },
+          { value: "Printed", label: "hardcovers and paperbacks; not ebooks or audiobooks" },
+          { value: "Online", label: "request it from the order in your account" },
+        ];
 
-  const sections = isKm
+  const sections = isZh
+    ? [
+        {
+          id: "window",
+          title: "退货期限",
+          body: (
+            <>
+              <p>
+                你可以在订单送达后的 <strong>{days} 天内</strong>申请退货。账户中的订单详情页会在「申请退货」旁显示具体截止日期，逾期后该按钮将自动关闭。
+              </p>
+              <p>尚未送达的订单无法申请退货；如订单仍处于“待处理”状态，可直接取消订单。</p>
+            </>
+          ),
+        },
+        {
+          id: "what",
+          title: "可退商品范围",
+          body: (
+            <ul>
+              <li>已送达订单中的精装及平装纸质图书，可退数量不超过购买数量。</li>
+              <li>电子书和有声书不支持退货。</li>
+              <li>每笔订单同时只能有一条进行中的退货申请。如需退回同笔订单中的其他图书，请等待审核结果或先撤回原申请后再提交。</li>
+              <li>在退货申请审核完成前，请将图书妥善保存在原包装中。</li>
+            </ul>
+          ),
+        },
+        {
+          id: "how",
+          title: "如何申请退货",
+          body: (
+            <>
+              <ol className="mt-4 grid list-decimal gap-2 pl-5 marker:font-semibold marker:text-primary">
+                <li className="pl-1">
+                  在账户中打开<Link to="/account/orders?status=delivered">已送达订单</Link>。
+                </li>
+                <li className="pl-1">点击「申请退货」。</li>
+                <li className="pl-1">勾选要退回的图书及数量；如图书破损，请填写具体说明。</li>
+                <li className="pl-1">说明退货原因并提交申请。</li>
+              </ol>
+              <p>
+                提交后可在<Link to="/account/returns">我的退货</Link>中实时查看进度及预计退款金额。
+              </p>
+            </>
+          ),
+        },
+        {
+          id: "next",
+          title: "提交后的流程",
+          body: (
+            <ul>
+              <li>
+                <strong>已申请（Requested）：</strong> 店铺正在审核你的申请，审核期间可以随时撤回。
+              </li>
+              <li>
+                <strong>已同意（Approved）：</strong> 申请已通过，店铺收到并检查退回的图书后将办理退款。
+              </li>
+              <li>
+                <strong>未通过（Rejected）：</strong> 店铺会在退货单留言中说明原因。
+              </li>
+              <li>
+                <strong>已退款（Refunded）：</strong> 退款已完成，退货单上显示的金额为最终退款金额。
+              </li>
+            </ul>
+          ),
+        },
+        {
+          id: "refunds",
+          title: "退款金额如何计算",
+          body: (
+            <>
+              <p>
+                退款金额按你为退回图书实际支付的金额计算。如订单使用了优惠码，将按比例扣除对应图书分摊的优惠金额，确保退款不超过实付金额。原订单运费不予退还。
+              </p>
+              <p>例如：两本书分别售价 $20.00 和 $10.00，使用 10% 优惠码（共减 $3.00）。退回 $20.00 的图书时，其分摊优惠为 $2.00，因此实退金额为 $18.00。</p>
+            </>
+          ),
+        },
+        {
+          id: "help",
+          title: "错发或破损图书",
+          body: (
+            <p>
+              如果收到的图书有破损或与订单不符，请在提交退货申请时于备注中说明，或通过<Link to="/contact">联系我们</Link>与客服联系，我们会为你更换或全额退款。
+            </p>
+          ),
+        },
+      ]
+    : isKm
     ? [
         {
           id: "window",

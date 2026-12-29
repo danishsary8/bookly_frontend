@@ -25,8 +25,9 @@ export function useAfterSignIn() {
     options: { justRegistered?: boolean; verifyBy?: VerifyChannel | null } = {},
   ) => {
     clearCustomerCache(queryClient);
-    if (getLanguage() !== "zh-CN" && customer?.locale && (customer.locale === "en" || customer.locale === "km")) {
-      setLanguage(customer.locale);
+    const loc = customer?.locale as string | undefined;
+    if (loc === "zh-CN" || (getLanguage() !== "zh-CN" && (loc === "en" || loc === "km"))) {
+      setLanguage(loc);
     }
     if (options.verifyBy) rememberChannel(options.verifyBy);
     const state = { justRegistered: options.justRegistered ?? Boolean(options.verifyBy) };

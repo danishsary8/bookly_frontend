@@ -1,6 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { apiLanguage, chinesePreviewEnabled, getLanguage, LOCALES, setLanguage, translate } from "./index";
 import { en } from "./en";
 import { zhCN } from "./zh-CN";
+
+afterEach(() => {
+  setLanguage("en");
+});
 
 describe("Simplified Chinese storefront copy", () => {
   it("keeps search terms, publisher names, and quantities in catalogue copy", () => {
@@ -9,13 +14,58 @@ describe("Simplified Chinese storefront copy", () => {
     expect(zhCN.browse.showN(3, zhCN.nouns.book(3))).toBe("查看 3 本图书");
   });
 
-  it("preserves dates, order references, and return rules", () => {
-    expect(zhCN.returns.rowLine("BK-42", "1月2日", 2)).toBe("订单 BK-42 · 1月2日 申请 · 2 本图书");
+  it("preserves dates, long order numbers, currency amounts, and payment deadlines", () => {
+    expect(zhCN.returns.rowLine("BK-20261228-0009482", "1月2日", 2)).toBe("订单 BK-20261228-0009482 · 1月2日 申请 · 2 本图书");
     expect(zhCN.returns.windowUntil("1月5日")).toBe("请在 1月5日 前提交申请。仅符合条件的纸质图书可以退货。");
     expect(zhCN.preorder.shipsFrom("1月8日")).toBe("预计 1月8日 起发货");
+    expect(zhCN.checkoutPage.khqrReady(15)).toContain("15 分钟内");
+    expect(zhCN.pay.qrAlt("$42.50", "BK-20261228-0009482")).toBe("支付订单 BK-20261228-0009482 的 KHQR 码，金额 $42.50");
+    expect(zhCN.pay.paidLead("174,250 ៛")).toContain("174,250 ៛");
+    expect(zhCN.pay.mobileTip).toContain("下载二维码");
   });
 
-  it("keeps English available for surfaces outside this storefront pass", () => {
+  it("reflects at-or-above free shipping threshold and standardized storefront terms", () => {
+    expect(zhCN.shell.announcementShort).toBe("满 50 美元免运费");
+    expect(zhCN.freeShipping.addMore("$12.50", "$50.00")).toBe("再选购 $12.50 即可免运费（满 $50.00 起享）。");
+    expect(zhCN.nav.cart).toBe("购物车");
+    expect(zhCN.bookDetail.addToCart).toBe("加入购物车");
+    expect(zhCN.cart.checkout).toBe("去结算");
+    expect(zhCN.checkout.deliveryAddress).toBe("收货地址");
+    expect(zhCN.checkout.cashOnDelivery).toBe("货到付款");
+    expect(zhCN.cartPage.couponCode).toBe("优惠码");
+    expect(zhCN.rewards.copy).toBe("复制优惠码");
+    expect(zhCN.orders.view).toBe("查看订单");
+    expect(zhCN.storefrontNotifications.trackOrder).toBe("查看配送进度");
+    expect(zhCN.orderParts.stepPlaced).toBe("已下单");
+    expect(zhCN.orderParts.stepPaid).toBe("已付款");
+    expect(zhCN.orderParts.stepShipped).toBe("已发货");
+    expect(zhCN.orderParts.stepDelivered).toBe("已送达");
+  });
+
+  it("preserves interpolated placeholders, markdown emphasis, and exact confirmation tokens", () => {
+    expect(zhCN.signin.agree).toContain("{terms}");
+    expect(zhCN.signin.agree).toContain("{privacy}");
+    expect(zhCN.ratings.ratedLabel).toContain("{n}");
+    expect(zhCN.closeAccount.typeDelete).toContain("DELETE");
+    expect(zhCN.checkoutPage.placedLead("BK-20261228-0009482")).toContain("**BK-20261228-0009482**");
+    expect(zhCN.signin.sentCodeTo("reader@example.com")).toContain("**reader@example.com**");
+  });
+
+  it("persists browser-local zh-CN in preview mode while falling back to en for API requests", () => {
+    expect(chinesePreviewEnabled).toBe(true);
+    setLanguage("zh-CN");
+    expect(getLanguage()).toBe("zh-CN");
+    expect(localStorage.getItem("bookly-language")).toBe("zh-CN");
+    expect(document.documentElement.lang).toBe("zh-CN");
+    expect(apiLanguage("zh-CN")).toBe("en");
+    expect(apiLanguage("km")).toBe("km");
+    expect(LOCALES["zh-CN"]).toEqual(["zh-CN", "en-GB"]);
+    expect(translate("cart.checkout", "zh-CN")).toBe("去结算");
+  });
+
+  it("keeps English fallback for staff and admin portals", () => {
     expect(zhCN.dashboardAudit).toBe(en.dashboardAudit);
+    expect(zhCN.adminHome).toBe(en.adminHome);
+    expect(zhCN.staffHome).toBe(en.staffHome);
   });
 });

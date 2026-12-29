@@ -7,7 +7,7 @@ import { BookCard } from "@/components/catalog/BookCard";
 import { Button } from "@/components/ui/button";
 import { supportField } from "@/features/support/ConversationView";
 import { rewriteAdminPath, usePortal } from "@/features/admin/portal";
-import { apiLanguage, useT } from "@/i18n";
+import { useT, type Language } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 type AssistantReply = (AssistantAnswer | { intent: string; text: string; link: string | null }) & {
@@ -163,52 +163,59 @@ const LOCAL_TRAINING_RULES: LocalRule[] = [
   },
 ];
 
-const FOLLOW_UPS_BY_INTENT: Record<string, { en: string[]; km: string[] }> = {
+const FOLLOW_UPS_BY_INTENT: Record<string, { en: string[]; km: string[]; zh: string[] }> = {
   delivery: {
     en: ["Where is my order?", "Pay with Bakong KHQR", "Offers & discounts"],
     km: ["ការបញ្ជាទិញរបស់ខ្ញុំនៅឯណា?", "បង់ប្រាក់តាម Bakong KHQR", "ប្រូម៉ូសិន និងការបញ្ចុះតម្លៃ"],
+    zh: ["我的订单到哪了？", "使用 Bakong KHQR 付款", "优惠与折扣"],
   },
   payment: {
     en: ["Pay with Bakong KHQR", "Cash on delivery", "How do coupons work?"],
     km: ["បង់ប្រាក់តាម Bakong KHQR", "បង់ប្រាក់ពេលទទួលទំនិញ", "តើគូប៉ុងប្រើដោយរបៀបណា?"],
+    zh: ["使用 Bakong KHQR 付款", "货到付款", "优惠码怎么用？"],
   },
   order: {
     en: ["Can I cancel an order?", "Delivery fees", "Return policy"],
     km: ["តើខ្ញុំអាចបោះបង់ការបញ្ជាទិញបានទេ?", "ថ្លៃដឹកជញ្ជូន", "គោលការណ៍ប្តូរត្រឡប់"],
+    zh: ["可以取消订单吗？", "运费说明", "退货政策"],
   },
   ebook: {
     en: ["Free preview sample", "Ebooks under $5", "Best sellers"],
     km: ["អានសាកល្បងឥតគិតថ្លៃ", "សៀវភៅអេឡិចត្រូនិកក្រោម $5", "សៀវភៅលក់ដាច់បំផុត"],
+    zh: ["免费试读", "5 美元以下电子书", "畅销书"],
   },
   returns: {
     en: ["Store credit", "Where is my order?", "Contact & hours"],
     km: ["ឥណទានហាង", "ការបញ្ជាទិញរបស់ខ្ញុំនៅឯណា?", "ទំនាក់ទំនង និងម៉ោងធ្វើការ"],
+    zh: ["店铺余额", "我的订单到哪了？", "联系我们与营业时间"],
   },
   books: {
     en: ["Best sellers", "New arrivals", "Offers & discounts"],
     km: ["សៀវភៅលក់ដាច់បំផុត", "សៀវភៅមកដល់ថ្មី", "ប្រូម៉ូសិន និងការបញ្ចុះតម្លៃ"],
+    zh: ["畅销书", "新书上架", "优惠与折扣"],
   },
 };
 
-function getLinkLabel(link: string, lang: "en" | "km", staff: boolean, defaultLabel: string, staffLabel: string): string {
+function getLinkLabel(link: string, lang: Language, staff: boolean, defaultLabel: string, staffLabel: string): string {
   if (staff || link.startsWith("/admin") || link.startsWith("/staff")) return staffLabel;
+  const isZh = lang === "zh-CN";
   const isKm = lang === "km";
-  if (link === "/shipping") return isKm ? "មើលព័ត៌មានដឹកជញ្ជូន" : "View delivery & shipping guide";
-  if (link === "/checkout") return isKm ? "ទៅកាន់ទំព័រទូទាត់" : "Go to checkout";
-  if (link === "/offers") return isKm ? "មើលប្រូម៉ូសិនទាំងអស់" : "Explore current offers";
-  if (link === "/cart") return isKm ? "បើកកន្ត្រករបស់អ្នក" : "Open your cart";
-  if (link === "/returns-policy") return isKm ? "អានគោលការណ៍ប្តូរត្រឡប់" : "Read return policy";
-  if (link === "/account/ebooks") return isKm ? "បើកបណ្ណាល័យសៀវភៅអេឡិចត្រូនិក" : "Open my ebooks library";
-  if (link.startsWith("/account/orders")) return isKm ? "ពិនិត្យការបញ្ជាទិញរបស់អ្នក" : "Track your order";
-  if (link === "/account/wishlist") return isKm ? "បើកបញ្ជីប្រាថ្នា" : "Open your wishlist";
-  if (link === "/account/coupons") return isKm ? "មើលប័ណ្ណបញ្ចុះតម្លៃរបស់ខ្ញុំ" : "View my coupons";
-  if (link === "/series") return isKm ? "រុករកឈុតសៀវភៅ" : "Browse book series";
-  if (link === "/contact") return isKm ? "មើលទំព័រទំនាក់ទំនង" : "Open contact page";
-  if (link === "/login") return isKm ? "ចូលគណនី" : "Sign in to your account";
-  if (link === "/register") return isKm ? "បង្កើតគណនីឥតគិតថ្លៃ" : "Create a free account";
-  if (link.startsWith("/authors/")) return isKm ? "មើលសៀវភៅទាំងអស់របស់អ្នកនិពន្ធនេះ" : "See all books by this author";
-  if (/^\/books\/\d+$/.test(link)) return isKm ? "បើកសៀវភៅនេះ" : "Open this book";
-  if (link.startsWith("/books")) return isKm ? "មើលសៀវភៅក្នុងបញ្ជី" : "Browse matching books";
+  if (link === "/shipping") return isZh ? "查看配送说明" : isKm ? "មើលព័ត៌មានដឹកជញ្ជូន" : "View delivery & shipping guide";
+  if (link === "/checkout") return isZh ? "去结算" : isKm ? "ទៅកាន់ទំព័រទូទាត់" : "Go to checkout";
+  if (link === "/offers") return isZh ? "查看当前优惠" : isKm ? "មើលប្រូម៉ូសិនទាំងអស់" : "Explore current offers";
+  if (link === "/cart") return isZh ? "查看购物车" : isKm ? "បើកកន្ត្រករបស់អ្នក" : "Open your cart";
+  if (link === "/returns-policy") return isZh ? "查看退货政策" : isKm ? "អានគោលការណ៍ប្តូរត្រឡប់" : "Read return policy";
+  if (link === "/account/ebooks") return isZh ? "打开我的电子书" : isKm ? "បើកបណ្ណាល័យសៀវភៅអេឡិចត្រូនិក" : "Open my ebooks library";
+  if (link.startsWith("/account/orders")) return isZh ? "查看配送进度" : isKm ? "ពិនិត្យការបញ្ជាទិញរបស់អ្នក" : "Track your order";
+  if (link === "/account/wishlist") return isZh ? "打开收藏夹" : isKm ? "បើកបញ្ជីប្រាថ្នា" : "Open your wishlist";
+  if (link === "/account/coupons") return isZh ? "查看我的优惠券" : isKm ? "មើលប័ណ្ណបញ្ចុះតម្លៃរបស់ខ្ញុំ" : "View my coupons";
+  if (link === "/series") return isZh ? "浏览系列图书" : isKm ? "រុករកឈុតសៀវភៅ" : "Browse book series";
+  if (link === "/contact") return isZh ? "打开联系页面" : isKm ? "មើលទំព័រទំនាក់ទំនង" : "Open contact page";
+  if (link === "/login") return isZh ? "登录账户" : isKm ? "ចូលគណនី" : "Sign in to your account";
+  if (link === "/register") return isZh ? "免费注册账户" : isKm ? "បង្កើតគណនីឥតគិតថ្លៃ" : "Create a free account";
+  if (link.startsWith("/authors/")) return isZh ? "查看该作者的全部图书" : isKm ? "មើលសៀវភៅទាំងអស់របស់អ្នកនិពន្ធនេះ" : "See all books by this author";
+  if (/^\/books\/\d+$/.test(link)) return isZh ? "查看这本图书" : isKm ? "បើកសៀវភៅនេះ" : "Open this book";
+  if (link.startsWith("/books")) return isZh ? "浏览相关图书" : isKm ? "មើលសៀវភៅក្នុងបញ្ជី" : "Browse matching books";
   return defaultLabel;
 }
 
@@ -216,9 +223,10 @@ function getLinkLabel(link: string, lang: "en" | "km", staff: boolean, defaultLa
  * Enriches backend answers with trained local knowledge when the live server returns "unknown"
  * and attaches contextual follow-up chips to keep the conversation flowing naturally.
  */
-function enhanceWithLocalKnowledge(question: string, result: AssistantReply, lang: "en" | "km", staff: boolean): AssistantReply {
+function enhanceWithLocalKnowledge(question: string, result: AssistantReply, lang: Language, staff: boolean): AssistantReply {
   if (staff) return result;
   const isKm = lang === "km";
+  const isZh = lang === "zh-CN";
 
   if (result.intent === "unknown") {
     for (const rule of LOCAL_TRAINING_RULES) {
@@ -239,7 +247,7 @@ function enhanceWithLocalKnowledge(question: string, result: AssistantReply, lan
   if (followUpSet && !result.followUps) {
     return {
       ...result,
-      followUps: isKm ? followUpSet.km : followUpSet.en,
+      followUps: isZh ? followUpSet.zh : isKm ? followUpSet.km : followUpSet.en,
     };
   }
   return result;
@@ -282,7 +290,7 @@ export function AssistantPanel({ staff = false, onHandoff }: { staff?: boolean; 
   const ask = useMutation({
     mutationFn: async ({ value, context }: { value: string; context: AssistantContext | null }) => {
       const raw = staff ? await assistantApi.staff(value) : await assistantApi.ask(value, context);
-      return enhanceWithLocalKnowledge(value, raw, apiLanguage(lang), staff);
+      return enhanceWithLocalKnowledge(value, raw, lang, staff);
     },
     onSuccess: (result, { value }) => {
       setTurns((prev) => [...prev, { id: Date.now(), asked: value, answer: result }]);
@@ -375,7 +383,7 @@ export function AssistantPanel({ staff = false, onHandoff }: { staff?: boolean; 
           const serverChips = "suggestions" in answer ? (answer.suggestions ?? []) : [];
           const chips = serverChips.length ? serverChips : (answer.followUps ?? []);
           const notice = "notice" in answer ? answer.notice : null;
-          const linkText = answer.link ? getLinkLabel(answer.link, apiLanguage(lang), staff, t.title, t.staffTitle) : null;
+          const linkText = answer.link ? getLinkLabel(answer.link, lang, staff, t.title, t.staffTitle) : null;
           return (
             <div key={turn.id} className="grid gap-2.5">
               {/* User question bubble */}

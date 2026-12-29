@@ -14,7 +14,7 @@ export function NewsletterToggle({ customer }: { customer: Customer }) {
 
   const mutation = useMutation({
     mutationFn: (newSubscribed: boolean) =>
-      newsletterApi.updateCustomerStatus(newSubscribed, lang === "km" ? "km" : "en"),
+      newsletterApi.updateCustomerStatus(newSubscribed, lang),
     onSuccess: (res) => {
       queryClient.setQueryData(newsletterKeys.customer(), {
         subscribed: res.subscribed,
