@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { apiLanguage, chinesePreviewEnabled, getLanguage, LOCALES, setLanguage, translate } from "./index";
+import { CAMBODIA_PROVINCES, findProvince, provinceLabel } from "@/lib/provinces";
+import { apiLanguage, chinesePreviewEnabled, ensureLanguageLoaded, getLanguage, LOCALES, setLanguage, translate } from "./index";
 import { en } from "./en";
 import { zhCN } from "./zh-CN";
 
@@ -51,13 +52,15 @@ describe("Simplified Chinese storefront copy", () => {
     expect(zhCN.signin.sentCodeTo("reader@example.com")).toContain("**reader@example.com**");
   });
 
-  it("persists browser-local zh-CN in preview mode while falling back to en for API requests", () => {
+  it("persists zh-CN, loads its dictionary on demand, and sends zh-CN to trilingual API endpoints", async () => {
     expect(chinesePreviewEnabled).toBe(true);
     setLanguage("zh-CN");
+    const loaded = await ensureLanguageLoaded("zh-CN");
+    expect(loaded.cart.checkout).toBe("去结算");
     expect(getLanguage()).toBe("zh-CN");
     expect(localStorage.getItem("bookly-language")).toBe("zh-CN");
     expect(document.documentElement.lang).toBe("zh-CN");
-    expect(apiLanguage("zh-CN")).toBe("en");
+    expect(apiLanguage("zh-CN")).toBe("zh-CN");
     expect(apiLanguage("km")).toBe("km");
     expect(LOCALES["zh-CN"]).toEqual(["zh-CN", "en-GB"]);
     expect(translate("cart.checkout", "zh-CN")).toBe("去结算");
@@ -65,6 +68,18 @@ describe("Simplified Chinese storefront copy", () => {
     expect(fontLink).not.toBeNull();
     expect(fontLink?.href).toContain("Noto+Sans+SC");
     expect(fontLink?.href).toContain("Noto+Serif+SC");
+  });
+
+  it("provides Simplified Chinese names and lookup for all 25 Cambodian provinces", () => {
+    expect(CAMBODIA_PROVINCES).toHaveLength(25);
+    for (const p of CAMBODIA_PROVINCES) {
+      expect(p.nameZh.length).toBeGreaterThan(0);
+    }
+    expect(provinceLabel("phnom_penh", "Phnom Penh", "zh-CN")).toBe("金边");
+    expect(provinceLabel("siem_reap", "Siem Reap", "zh-CN")).toBe("暹粒省");
+    expect(provinceLabel("mondulkiri", "Mondulkiri", "zh-CN")).toBe("蒙多基里省");
+    expect(findProvince("金边")?.code).toBe("phnom_penh");
+    expect(findProvince("暹粒省")?.code).toBe("siem_reap");
   });
 
   it("keeps English fallback for staff and admin portals", () => {

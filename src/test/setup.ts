@@ -3,6 +3,9 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { MotionGlobalConfig } from "motion/react";
 import { afterEach, beforeEach } from "vitest";
+import { ensureLanguageLoaded } from "@/i18n";
+
+await Promise.all([ensureLanguageLoaded("km"), ensureLanguageLoaded("zh-CN")]);
 
 beforeEach(async () => {
   // Import after test mocks are registered; keep api.get/post available for spies.

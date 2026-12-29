@@ -33,4 +33,12 @@ describe("deliveryEstimateText", () => {
     expect(deliveryEstimateText({ ...range, delivery_time_km: undefined }, "km")).toBe(range.formatted);
     expect(deliveryEstimateText(null, "km")).toBe("");
   });
+
+  it("formats Simplified Chinese delivery estimates with delivery_time_zh and localized dates", () => {
+    const withZh = { ...range, delivery_time_zh: "当日或次日送达" };
+    const text = deliveryEstimateText(withZh, "zh-CN");
+    expect(text).toContain("当日或次日送达（");
+    expect(text).not.toMatch(/Same day|Sun|Mon|Dec/);
+    expect(deliveryEstimateText({ delivery_time_zh: "2 至 3 个工作日", formatted: "2 to 3 working days" }, "zh-CN")).toBe("2 至 3 个工作日");
+  });
 });

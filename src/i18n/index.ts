@@ -1,15 +1,13 @@
 import { createContext, createElement, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { en, type Translations } from "./en";
-import { km } from "./km";
-import { zhCN } from "./zh-CN";
 
 export type Language = "en" | "km" | "zh-CN";
 
 // Simplified Chinese (CH) is enabled for storefront shoppers.
 export const chinesePreviewEnabled = true;
 
-export function apiLanguage(lang: Language): "en" | "km" {
-  return lang === "km" ? "km" : "en";
+export function apiLanguage(lang: Language): Language {
+  return lang;
 }
 
 const STORAGE_KEY = "bookly-language";
@@ -17,9 +15,13 @@ const DEFAULT_LANGUAGE: Language = "en";
 
 export const translations: Record<Language, Translations> = {
   en,
-  km,
-  "zh-CN": zhCN,
+  km: en,
+  "zh-CN": en,
 };
+
+const loadedLanguages = new Set<Language>(["en"]);
+const loadingPromises: Partial<Record<Language, Promise<Translations>>> = {};
+let dictRevision = 0;
 
 const ZH_FONT_LINK_ID = "bookly-zh-fonts";
 const ZH_FONT_STYLESHEET = "https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&display=swap";
@@ -34,6 +36,39 @@ export function ensureChineseFonts(): void {
   document.head.appendChild(link);
 }
 
+const listeners = new Set<() => void>();
+
+/**
+ * Dynamically loads Khmer or Simplified Chinese dictionaries only when requested,
+ * keeping ~340 kB of non-English translations out of the initial English JS bundle.
+ */
+export function ensureLanguageLoaded(lang: Language): Promise<Translations> {
+  if (loadedLanguages.has(lang)) return Promise.resolve(translations[lang]);
+  const existing = loadingPromises[lang];
+  if (existing) return existing;
+
+  const loader = lang === "km"
+    ? import("./km").then((m) => m.km)
+    : import("./zh-CN").then((m) => m.zhCN);
+
+  const promise = loader
+    .then((dict) => {
+      translations[lang] = dict;
+      loadedLanguages.add(lang);
+      dictRevision += 1;
+      delete loadingPromises[lang];
+      listeners.forEach((listener) => listener());
+      return dict;
+    })
+    .catch(() => {
+      delete loadingPromises[lang];
+      return translations.en;
+    });
+
+  loadingPromises[lang] = promise;
+  return promise;
+}
+
 let currentLanguage: Language = (() => {
   if (typeof window === "undefined") return DEFAULT_LANGUAGE;
   try {
@@ -41,6 +76,7 @@ let currentLanguage: Language = (() => {
     if (saved === "en" || saved === "km" || (saved === "zh-CN" && chinesePreviewEnabled)) {
       document.documentElement.lang = saved;
       if (saved === "zh-CN") ensureChineseFonts();
+      if (saved !== "en") void ensureLanguageLoaded(saved);
       return saved;
     }
   } catch {
@@ -52,16 +88,22 @@ let currentLanguage: Language = (() => {
   return DEFAULT_LANGUAGE;
 })();
 
-const listeners = new Set<() => void>();
-
 export function getLanguage(): Language {
   return currentLanguage;
+}
+
+function getStoreSnapshot(): string {
+  return `${currentLanguage}:${dictRevision}`;
 }
 
 export const LANGUAGE_CHANGED_EVENT = "bookly:language-changed";
 
 export function setLanguage(lang: Language): void {
-  if (currentLanguage === lang || (lang === "zh-CN" && !chinesePreviewEnabled)) return;
+  if (lang === "zh-CN" && !chinesePreviewEnabled) return;
+  if (currentLanguage === lang) {
+    if (!loadedLanguages.has(lang)) void ensureLanguageLoaded(lang);
+    return;
+  }
   currentLanguage = lang;
   try {
     localStorage.setItem(STORAGE_KEY, lang);
@@ -71,6 +113,9 @@ export function setLanguage(lang: Language): void {
   if (typeof document !== "undefined") {
     document.documentElement.lang = lang;
     if (lang === "zh-CN") ensureChineseFonts();
+  }
+  if (!loadedLanguages.has(lang)) {
+    void ensureLanguageLoaded(lang);
   }
   listeners.forEach((listener) => listener());
   if (typeof window !== "undefined") {
@@ -143,7 +188,8 @@ export function EnglishOnly({ children }: { children: ReactNode }) {
  * Hook to access current language, setter, translations dictionary, and translate helper.
  */
 export function useT() {
-  const picked = useSyncExternalStore(subscribe, getLanguage, () => DEFAULT_LANGUAGE);
+  useSyncExternalStore(subscribe, getStoreSnapshot, () => `${DEFAULT_LANGUAGE}:0`);
+  const picked = currentLanguage;
   const lang = useContext(FixedLanguage) ?? picked;
   const dict = translations[lang];
 
@@ -162,7 +208,7 @@ export function useT() {
   };
 }
 
-export { en, km, type Translations };
+export { en, type Translations };
 
 /** "Showing 25–48 of 286 books" in the given language (see lib/pagination rangeSummary). */
 export function rangeText(dict: Translations, from: number | null | undefined, to: number | null | undefined, total: number, noun: string): string {
