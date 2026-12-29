@@ -1407,8 +1407,51 @@ html { scroll-padding-bottom: var(--bottom-bar, 0px); }
 }
 
 
-/* Prefer Simplified Chinese glyphs while keeping Bookly's existing Latin typefaces. */
+/* Simplified Chinese typography: Noto Sans SC for crisp UI/body and Noto Serif SC for warm editorial display headings.
+   Avoids SimSun fallback on Windows and tunes line-height, tracking, and visual balance for CJK ideographs. */
 html:lang(zh-CN) {
-  --font-sans: "Hanken Grotesk", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
-  --font-display: "Fraunces Variable", "Songti SC", "Noto Serif CJK SC", "SimSun", Georgia, serif;
+  --font-sans: "Hanken Grotesk", "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  --font-display: "Fraunces Variable", "Noto Serif SC", "Songti SC", "Source Han Serif SC", "PingFang SC", "Microsoft YaHei", Georgia, serif;
+}
+
+html:lang(zh-CN) body {
+  line-height: 1.65;
+  letter-spacing: 0.01em;
+  text-rendering: optimizeLegibility;
+}
+
+/* Chinese display headings need open line-height and slight positive tracking rather than tight negative Latin tracking. */
+html:lang(zh-CN) h1,
+html:lang(zh-CN) h2,
+html:lang(zh-CN) h3,
+html:lang(zh-CN) h4,
+html:lang(zh-CN) .font-display {
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  font-weight: 600;
+}
+
+/* Keep the hero headline optically balanced with Fraunces while preventing oversized CJK glyphs on desktop. */
+html:lang(zh-CN) #home-hero-title {
+  font-size: clamp(1.85rem, 7.2vw, 2.25rem);
+  line-height: 1.28;
+  letter-spacing: 0.025em;
+}
+
+@media (min-width: 640px) {
+  html:lang(zh-CN) #home-hero-title {
+    font-size: clamp(2.2rem, 3.3vw, 2.95rem);
+  }
+}
+
+/* Relax wide uppercase Latin tracking on Chinese eyebrows and small labels so characters stay cohesive. */
+html:lang(zh-CN) [class*="tracking-"],
+html:lang(zh-CN) .eyebrow {
+  letter-spacing: 0.06em;
+}
+
+/* Slightly lift tiny 12px UI labels for clearer Chinese stroke legibility. */
+html:lang(zh-CN) .text-xs {
+  font-size: 0.8125rem;
+  line-height: 1.45;
 }
