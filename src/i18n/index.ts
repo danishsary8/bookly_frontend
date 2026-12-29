@@ -21,12 +21,26 @@ export const translations: Record<Language, Translations> = {
   "zh-CN": zhCN,
 };
 
+const ZH_FONT_LINK_ID = "bookly-zh-fonts";
+const ZH_FONT_STYLESHEET = "https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&display=swap";
+
+/** Loads subsetted Simplified Chinese web fonts only when zh-CN is active, keeping en/km at zero extra bytes. */
+export function ensureChineseFonts(): void {
+  if (typeof document === "undefined" || document.getElementById(ZH_FONT_LINK_ID)) return;
+  const link = document.createElement("link");
+  link.id = ZH_FONT_LINK_ID;
+  link.rel = "stylesheet";
+  link.href = ZH_FONT_STYLESHEET;
+  document.head.appendChild(link);
+}
+
 let currentLanguage: Language = (() => {
   if (typeof window === "undefined") return DEFAULT_LANGUAGE;
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved === "en" || saved === "km" || (saved === "zh-CN" && chinesePreviewEnabled)) {
       document.documentElement.lang = saved;
+      if (saved === "zh-CN") ensureChineseFonts();
       return saved;
     }
   } catch {
@@ -56,6 +70,7 @@ export function setLanguage(lang: Language): void {
   }
   if (typeof document !== "undefined") {
     document.documentElement.lang = lang;
+    if (lang === "zh-CN") ensureChineseFonts();
   }
   listeners.forEach((listener) => listener());
   if (typeof window !== "undefined") {

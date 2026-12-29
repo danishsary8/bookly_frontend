@@ -63,11 +63,11 @@ export default function ShippingPage() {
               <ul>
                 {delivery.areas.map((a) => (
                   <li key={a.area}>
-                    <strong>{a.areaZh}：</strong> {a.timeZh}，${a.feeUsd}
+                    <strong>{a.areaZh}：</strong>{a.timeZh}，${a.feeUsd}
                   </li>
                 ))}
               </ul>
-              <p>请确保收货地址中的联系电话畅通，方便配送员送达前与你联系。</p>
+              <p>请确保收货地址里的联系电话保持畅通，方便配送员送达前联系你。</p>
             </>
           ),
         },
@@ -77,7 +77,7 @@ export default function ShippingPage() {
           body: (
             <>
               <p>
-                Bookly 支持<strong>货到付款</strong>（图书送达后，用美元或订单上显示的柬埔寨瑞尔金额向配送员支付现金）以及 <strong>Bakong KHQR</strong>（使用 ABA、ACLEDA、Wing 等柬埔寨银行 App 扫码即时付款）。
+                Bookly 支持<strong>货到付款</strong>（图书送到后，按订单金额用美元或柬埔寨瑞尔现金付给配送员）以及 <strong>Bakong KHQR</strong>（用 ABA、ACLEDA、Wing 等柬埔寨银行 App 扫码即时付款）。
               </p>
               <p>瑞尔金额按书店当日汇率由美元换算，因此不同日期的瑞尔总价可能会略有浮动。</p>
             </>
@@ -89,23 +89,23 @@ export default function ShippingPage() {
           body: (
             <>
               <p>
-                每笔订单都可在<Link to="/account/orders">我的订单</Link>中查看配送进度，状态将依次更新：
+                每笔订单都可在<Link to="/account/orders">我的订单</Link>里查看配送进度，状态会依次更新：
               </p>
               <ul>
                 <li>
-                  <strong>待处理（Pending）：</strong> 我们已收到订单，将尽快确认。
+                  <strong>待处理（Pending）：</strong>我们已收到订单，会尽快确认。
                 </li>
                 <li>
-                  <strong>备货中（Processing）：</strong> 正在为你打包图书。
+                  <strong>备货中（Processing）：</strong>正在为你打包图书。
                 </li>
                 <li>
-                  <strong>已发货（Shipped）：</strong> 包裹已交给配送员。
+                  <strong>已发货（Shipped）：</strong>包裹已交给配送员。
                 </li>
                 <li>
-                  <strong>已送达（Delivered）：</strong> 图书已送达。送达后即可评价图书，纸质图书可在 {policy.returnWindowDays} 天内申请退货。
+                  <strong>已送达（Delivered）：</strong>图书已送达。收到后即可评价图书，纸质图书可在 {policy.returnWindowDays} 天内申请退货。
                 </li>
               </ul>
-              <p>你也可以在账户设置中绑定 Bookly Telegram 机器人，在订单打包、发货和送达时即时收到通知。</p>
+              <p>你也可以在账户设置里绑定 Bookly Telegram 机器人，在订单打包、发货和送达时即时收到通知。</p>
             </>
           ),
         },
@@ -114,7 +114,7 @@ export default function ShippingPage() {
           title: "修改或取消订单",
           body: (
             <p>
-              订单处于“待处理”状态时，你可以在<Link to="/account/orders">我的订单</Link>中打开该订单并点击「取消订单」自行取消。
+              订单处于“待处理”状态时，可以在<Link to="/account/orders">我的订单</Link>里打开订单，点击「取消订单」直接取消。
             </p>
           ),
         },

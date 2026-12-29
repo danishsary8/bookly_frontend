@@ -61,6 +61,10 @@ describe("Simplified Chinese storefront copy", () => {
     expect(apiLanguage("km")).toBe("km");
     expect(LOCALES["zh-CN"]).toEqual(["zh-CN", "en-GB"]);
     expect(translate("cart.checkout", "zh-CN")).toBe("去结算");
+    const fontLink = document.getElementById("bookly-zh-fonts") as HTMLLinkElement | null;
+    expect(fontLink).not.toBeNull();
+    expect(fontLink?.href).toContain("Noto+Sans+SC");
+    expect(fontLink?.href).toContain("Noto+Serif+SC");
   });
 
   it("keeps English fallback for staff and admin portals", () => {

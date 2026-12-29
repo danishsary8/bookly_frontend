@@ -89,16 +89,16 @@ export default function ReturnsPolicyPage() {
           body: (
             <ul>
               <li>
-                <strong>已申请（Requested）：</strong> 店铺正在审核你的申请，审核期间可以随时撤回。
+                <strong>已申请（Requested）：</strong>店铺正在审核你的申请，审核期间随时可以撤回。
               </li>
               <li>
-                <strong>已同意（Approved）：</strong> 申请已通过，店铺收到并检查退回的图书后将办理退款。
+                <strong>已同意（Approved）：</strong>申请已通过，店铺收到并检查退回的图书后会为你办理退款。
               </li>
               <li>
-                <strong>未通过（Rejected）：</strong> 店铺会在退货单留言中说明原因。
+                <strong>未通过（Rejected）：</strong>店铺会在退货单留言里说明原因。
               </li>
               <li>
-                <strong>已退款（Refunded）：</strong> 退款已完成，退货单上显示的金额为最终退款金额。
+                <strong>已退款（Refunded）：</strong>退款已完成，退货单上显示的金额为最终退款金额。
               </li>
             </ul>
           ),
