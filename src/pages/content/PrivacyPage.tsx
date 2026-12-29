@@ -30,16 +30,16 @@ export default function PrivacyPage() {
           body: (
             <ul>
               <li>
-                <strong>你的账户信息：</strong> 姓名、邮箱地址、手机号（如已添加）以及密码（仅以不可逆哈希存储，绝不明文保存）。
+                <strong>你的账户信息：</strong>姓名、邮箱地址、手机号（如已添加）以及密码（仅以不可逆哈希存储，绝不明文保存）。
               </li>
               <li>
-                <strong>通过 Google、Facebook 或 Telegram 登录：</strong> 仅保存其授权提供的姓名、邮箱或关联编号（及 Telegram Chat ID 用于订单通知）；我们绝不会获取你的第三方密码、通讯录或动态。
+                <strong>通过 Google、Facebook 或 Telegram 登录：</strong>仅保存其授权提供的姓名、邮箱或关联编号（及 Telegram Chat ID 用于订单通知）；我们绝不会获取你的第三方密码、通讯录或动态。
               </li>
               <li>
-                <strong>收货地址：</strong> 你保存的每个收货地址的收件人姓名、联系电话与详细地址。
+                <strong>收货地址：</strong>你保存的每个收货地址的收件人姓名、联系电话与详细地址。
               </li>
               <li>
-                <strong>订单与退货记录：</strong> 所购图书、金额、收货地址、状态变更记录，以及你提交的取消或退货原因。
+                <strong>订单与退货记录：</strong>所购图书、金额、收货地址、状态变更记录，以及你提交的取消或退货原因。
               </li>
               <li>
                 <strong>你的购物车、收藏夹与评价记录。</strong>
@@ -67,19 +67,19 @@ export default function PrivacyPage() {
             <>
               <ul>
                 <li>
-                  <strong>我们的工作人员：</strong> 用于备货、审核退货和管理评价，所有后台操作均记录在审计日志中。
+                  <strong>我们的工作人员：</strong>用于备货、审核退货和管理评价，所有后台操作均记录在审计日志中。
                 </li>
                 <li>
-                  <strong>配送员：</strong> 仅查看送货所需的收件人姓名、联系电话和收货地址。
+                  <strong>配送员：</strong>仅查看送货所需的收件人姓名、联系电话和收货地址。
                 </li>
                 <li>
-                  <strong>其他访客：</strong> 仅在图书评价中看到你的简称（例如“Dara K.”），不会显示你的邮箱或完整姓名。
+                  <strong>其他访客：</strong>仅在图书评价中看到你的简称（例如“Dara K.”），不会显示你的邮箱或完整姓名。
                 </li>
                 <li>
-                  <strong>托管服务商：</strong> 仅为 Bookly 安全存储数据，不得用于其他任何用途。
+                  <strong>托管服务商：</strong>仅为 Bookly 安全存储数据，不得用于其他任何用途。
                 </li>
                 <li>
-                  <strong>Cloudflare：</strong> 在登录、注册和重置密码表单中提供人机安全验证，仅检查 IP 和浏览器信息，不读取表单内容。
+                  <strong>Cloudflare：</strong>在登录、注册和重置密码表单中提供人机安全验证，仅检查 IP 和浏览器信息，不读取表单内容。
                 </li>
               </ul>
               <p>我们绝不出售你的个人数据，也不会将其共享给广告商。</p>
