@@ -5,6 +5,7 @@ export type DeliveryEstimate = {
   days_max?: number;
   delivery_time_en?: string;
   delivery_time_km?: string;
+  delivery_time_zh?: string;
   earliest_date?: string;
   latest_date?: string;
   formatted?: string;
@@ -25,7 +26,7 @@ const khmerDay = new Intl.DateTimeFormat(LOCALES.km, { weekday: "short", day: "n
 
 /*
  * The API's `formatted` sentence is English only ("Same day or next day (Sun, 13 Dec – Mon, 14 Dec)").
- * In Khmer, build the same sentence from the Khmer delivery time and the two dates.
+ * In Khmer and Simplified Chinese, build the same sentence from the localized delivery time and dates.
  */
 export const deliveryEstimateText = (estimate: DeliveryEstimate | null | undefined, lang: Language): string => {
   if (!estimate) return "";
@@ -33,10 +34,12 @@ export const deliveryEstimateText = (estimate: DeliveryEstimate | null | undefin
   if (lang === "zh-CN") {
     const earliest = day(estimate.earliest_date);
     const latest = day(estimate.latest_date);
-    if (!earliest) return english;
-    return latest && latest.getTime() !== earliest.getTime()
-      ? `${chineseDay.format(earliest)}至${chineseDay.format(latest)}`
-      : chineseDay.format(earliest);
+    if (!earliest) return estimate.delivery_time_zh ?? english;
+    const dates =
+      latest && latest.getTime() !== earliest.getTime()
+        ? `${chineseDay.format(earliest)}至${chineseDay.format(latest)}`
+        : chineseDay.format(earliest);
+    return estimate.delivery_time_zh ? `${estimate.delivery_time_zh}（${dates}）` : dates;
   }
   if (lang !== "km" || !estimate.delivery_time_km) return english;
   const earliest = day(estimate.earliest_date);

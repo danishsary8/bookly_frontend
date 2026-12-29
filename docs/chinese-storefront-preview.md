@@ -30,15 +30,12 @@ Customer-facing UI and help/policy copy across the storefront now have Simplifie
 | Placed / Paid / Shipped / Delivered | 已下单 / 已付款 / 已发货 / 已送达 | Order timeline and status badges |
 | Free delivery on $50+ | 满 50 美元免运费 | Matches backend `>=` threshold rule |
 
-## Remaining English fallbacks & backend dependencies
+## Backend integration & remaining English fallbacks
 
-The backend currently supports only `en` and `km`. In Chinese preview, the frontend keeps `zh-CN` in `localStorage` and sends `Accept-Language: en` via `apiLanguage()` so API requests and account language settings remain compatible.
+The backend now supports `zh-CN` (`Accept-Language: zh-CN`, account/registration/newsletter `locale: "zh-CN"`, localized API errors, emails, assistant replies, Telegram bot messages, and Chinese Cambodian province detection/delivery estimates). On the frontend, `km` and `zh-CN` dictionaries load lazily on demand so initial English page loads pay zero extra dictionary bytes.
 
-1. **Long-form policy & help prose** (`src/i18n/en.ts` `content.*` and `/shipping`, `/returns-policy`, `/faq`, `/about`, `/contact`, `/privacy`, `/terms` body copy): Navigation chrome (`infoPages.*`) is localized, while policy body prose intentionally preserves the existing English fallback until legally reviewed Chinese policy text is authored.
-2. **Account language persistence across devices**: `PATCH /api/v1/customer/profile` (or account preferences `locale` field) and `POST /api/v1/newsletter/subscribe` (`locale`) currently accept only `"en" | "km"`. Supporting `"zh-CN"` requires backend validation and email template support.
-3. **Dynamic catalogue, campaign & offer records**: Book titles/descriptions, category/collection titles (`title_en`/`title_km`, `description_en`/`description_km` on `GET /api/v1/catalog/*`, `GET /api/v1/collections/*`), promotions (`title_en`/`title_km`, `body_en`/`body_km`, `cta_label_en`/`cta_label_km` on `GET /api/v1/promotions/*`), free gift names (`name_en`/`name_km`), and delivery estimates (`delivery_time_en`/`delivery_time_km`) currently have English and Khmer fields only. Shoppers in Chinese preview see the English record values as fallback.
-4. **Server-generated messages & assistant replies**: Validation/business errors from `POST /api/v1/orders`, `POST /api/v1/cart/coupon`, `POST /api/v1/returns`, auth endpoints, and `POST /api/v1/assistant/ask` return English messages when `Accept-Language: en` is sent.
-5. **Staff/admin portals & printable invoices**: `/admin/*`, `/staff/*`, and `/account/orders/:id/invoice` remain wrapped in `<EnglishOnly>` and intentionally stay in English.
+1. **Dynamic catalogue, campaign & offer records**: Book titles/descriptions, category/collection titles (`title_en`/`title_km`, `description_en`/`description_km`), admin-authored promotions (`title_en`/`title_km`, `body_en`/`body_km`, `cta_label_en`/`cta_label_km`), and free gift names (`name_en`/`name_km`) currently store English and Khmer columns in the database. Shoppers in Chinese see the English record values as fallback until optional Chinese database columns are added.
+2. **Staff/admin portals & printable invoices**: `/admin/*`, `/staff/*`, and `/account/orders/:id/invoice` remain wrapped in `<EnglishOnly>` and intentionally stay in English.
 
 ## Wording flagged for native-speaker review
 

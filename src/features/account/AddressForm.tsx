@@ -108,14 +108,14 @@ export function AddressForm({ address, defaults, hideDefaultToggle, onSaved, onC
             optional
             autoComplete="shipping address-level1"
             list="cambodia-provinces"
-            placeholder="Phnom Penh, Siem Reap..."
+            placeholder={lang === "zh-CN" ? "金边、暹粒省…" : "Phnom Penh, Siem Reap..."}
             error={errors.state?.message}
             {...register("state")}
           />
           <datalist id="cambodia-provinces">
             {CAMBODIA_PROVINCES.map((p) => (
-              <option key={p.code} value={lang === "km" ? p.nameKm : p.nameEn}>
-                {p.nameEn} ({p.nameKm})
+              <option key={p.code} value={lang === "km" ? p.nameKm : lang === "zh-CN" ? p.nameZh : p.nameEn}>
+                {lang === "zh-CN" ? `${p.nameZh} (${p.nameEn})` : `${p.nameEn} (${p.nameKm})`}
               </option>
             ))}
           </datalist>

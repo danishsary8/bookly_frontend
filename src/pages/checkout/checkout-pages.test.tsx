@@ -165,7 +165,7 @@ describe("CheckoutPage", () => {
     setLanguage("zh-CN");
     setSession("customer", { token: "t", expiresAt: null, user: { ...customer, locale: "en" } });
     expect(getLanguage()).toBe("zh-CN");
-    expect(apiLanguage(getLanguage())).toBe("en");
+    expect(apiLanguage(getLanguage())).toBe("zh-CN");
     const user = userEvent.setup();
     const place = vi.spyOn(cartApi, "placeOrder").mockResolvedValue(order);
     vi.spyOn(ordersApi, "order").mockResolvedValue(order);

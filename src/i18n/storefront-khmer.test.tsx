@@ -6,7 +6,8 @@ import { OrderStatusBadge } from "@/components/orders/OrderStatusBadge";
 import { CartGate } from "@/features/cart/CartGate";
 import { loginSchema } from "@/features/auth/schemas";
 import { orderDate } from "@/features/orders/format";
-import { EnglishOnly, LOCALES, en, formatName, km, rangeText, setLanguage, useT } from "./index";
+import { EnglishOnly, LOCALES, en, formatName, rangeText, setLanguage, useT } from "./index";
+import { km } from "./km";
 import { Rich } from "./Rich";
 import kmSource from "./km.ts?raw";
 
