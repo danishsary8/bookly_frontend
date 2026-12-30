@@ -79,12 +79,19 @@ export function SiteShell({ children }: { children: ReactNode }) {
   const panel = useShellPanel();
   const cartOpened = useOpenedOnce(panel, "cart");
   const menuOpened = useOpenedOnce(panel, "menu");
+  const [idleReady, setIdleReady] = useState(false);
   useEffect(() => {
-    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 2000));
-    idle(() => {
+    const activate = () => {
+      setIdleReady(true);
       void loadCartDrawer();
       void loadMobileMenu();
-    });
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(activate, { timeout: 2000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = window.setTimeout(activate, 1200);
+    return () => window.clearTimeout(timer);
   }, []);
 
   // Every storefront page shares the home page's warm paper (pages/shopping.md; home paints its own).
@@ -117,9 +124,9 @@ export function SiteShell({ children }: { children: ReactNode }) {
       <Suspense fallback={null}>
         {cartOpened ? <CartDrawer /> : null}
         {menuOpened ? <MobileMenu /> : null}
-        <SupportBubble />
-        {/* Promotion pop-up (owner 2026-11-12): loads on its own, shows only when a promotion is live. */}
-        <PromoPopup />
+        {idleReady ? <SupportBubble /> : null}
+        {/* Promotion pop-up (owner 2026-11-12): loads after initial paint, shows only when a promotion is live. */}
+        {idleReady ? <PromoPopup /> : null}
       </Suspense>
     </div>
   );

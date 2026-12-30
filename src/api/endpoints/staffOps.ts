@@ -145,8 +145,10 @@ export interface StaffBookCollection {
   slug: string;
   title_en: string;
   title_km: string | null;
+  title_zh?: string | null;
   description_en: string | null;
   description_km: string | null;
+  description_zh?: string | null;
   starts_at: string | null;
   ends_at: string | null;
   is_active: boolean;
@@ -158,8 +160,10 @@ export type BookCollectionInput = Partial<{
   slug: string;
   title_en: string;
   title_km: string | null;
+  title_zh: string | null;
   description_en: string | null;
   description_km: string | null;
+  description_zh: string | null;
   starts_at: string | null;
   ends_at: string | null;
   is_active: boolean;

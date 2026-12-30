@@ -4553,7 +4553,7 @@ export interface paths {
                         name?: string;
                         phone?: string | null;
                         /** @enum {string} */
-                        locale?: "en" | "km";
+                        locale?: "en" | "km" | "zh-CN";
                         telegram_order_updates?: boolean;
                         price_drop_alerts?: boolean;
                         cart_reminders?: boolean;
@@ -12012,7 +12012,7 @@ export interface paths {
                         /** Format: email */
                         email: string;
                         /** @enum {string} */
-                        locale?: "en" | "km";
+                        locale?: "en" | "km" | "zh-CN";
                         turnstile_token?: string;
                     };
                 };
@@ -12757,7 +12757,7 @@ export interface paths {
                     "application/json": {
                         subscribed: boolean;
                         /** @enum {string} */
-                        locale?: "en" | "km";
+                        locale?: "en" | "km" | "zh-CN";
                     };
                 };
             };
@@ -13295,6 +13295,7 @@ export interface components {
             offer_id?: number;
             name_en?: string;
             name_km?: string;
+            name_zh?: string | null;
             quantity?: number;
             limited?: boolean;
         } | null;
@@ -13302,6 +13303,7 @@ export interface components {
             id?: number;
             name_en?: string;
             name_km?: string;
+            name_zh?: string | null;
             image_url?: string | null;
             stock?: number;
             is_active?: boolean;
@@ -13365,6 +13367,8 @@ export interface components {
         Category: {
             id?: number;
             name?: string;
+            name_km?: string | null;
+            name_zh?: string | null;
             slug?: string;
             /** @description Two levels: null = top-level */
             parent_id?: number | null;
@@ -13377,6 +13381,8 @@ export interface components {
         CategoryNode: {
             id?: number;
             name?: string;
+            name_km?: string | null;
+            name_zh?: string | null;
             slug?: string;
             parent_id?: number | null;
             sort_order?: number;
@@ -13415,12 +13421,16 @@ export interface components {
             title_en?: string;
             /** @description Null: the shop shows title_en in Khmer too */
             title_km?: string | null;
+            /** @description Null: the shop shows title_en in Chinese too */
+            title_zh?: string | null;
             body_en?: string | null;
             body_km?: string | null;
+            body_zh?: string | null;
             image_url?: string | null;
             /** @description Null: the shop's own "Shop now" */
             cta_label_en?: string | null;
             cta_label_km?: string | null;
+            cta_label_zh?: string | null;
             /**
              * @description A path inside the shop
              * @example /series/3
@@ -13483,6 +13493,8 @@ export interface components {
             delivery_time_en?: string;
             /** @example ១ ថ្ងៃធ្វើការ */
             delivery_time_km?: string;
+            /** @example 当日或次日送达 */
+            delivery_time_zh?: string;
             /**
              * Format: date
              * @example 2026-10-17
@@ -13503,6 +13515,8 @@ export interface components {
             name_en?: string;
             /** @example ភ្នំពេញ */
             name_km?: string;
+            /** @example 金边 */
+            name_zh?: string;
             /** @enum {string} */
             area?: "phnom_penh" | "provinces";
             fee_usd?: components["schemas"]["Money"];
@@ -13515,6 +13529,8 @@ export interface components {
             delivery_time_en?: string;
             /** @example ១ ថ្ងៃធ្វើការ */
             delivery_time_km?: string;
+            /** @example 当日或次日送达 */
+            delivery_time_zh?: string;
         };
         DeliveryOptionsData: {
             free_shipping?: {
@@ -13716,7 +13732,7 @@ export interface components {
              * @example en
              * @enum {string}
              */
-            locale?: "en" | "km";
+            locale?: "en" | "km" | "zh-CN";
             /** @description Telegram chat ID linked to this customer account */
             telegram_chat_id?: number | null;
             /** @description True if a Telegram chat ID has been linked */
@@ -13808,8 +13824,11 @@ export interface components {
             title_en?: string;
             /** @description Null: the shop shows title_en in Khmer too */
             title_km?: string | null;
+            /** @description Null: the shop shows title_en in Chinese too */
+            title_zh?: string | null;
             description_en?: string | null;
             description_km?: string | null;
+            description_zh?: string | null;
             /** Format: date-time */
             ends_at?: string | null;
             /** @description Visible books in the collection */

@@ -12,8 +12,10 @@ export interface SeasonalCollection {
   slug: string;
   title_en: string;
   title_km: string | null;
+  title_zh?: string | null;
   description_en: string | null;
   description_km: string | null;
+  description_zh?: string | null;
   ends_at: string | null;
   books_count: number;
   books: BookCard[];
@@ -29,8 +31,8 @@ export const collectionQueries = {
   bySlug: (slug: string) => queryOptions({ queryKey: ["catalog", "collections", slug], queryFn: () => collectionsApi.bySlug(slug), retry: false }),
 };
 
-/** Title and description in the shop's language; Khmer falls back to English when left empty. */
+/** Title and description in the shop's language; Chinese and Khmer fall back to English when left empty. */
 export const collectionText = (c: SeasonalCollection, lang: string) => ({
-  title: (lang === "km" && c.title_km) || c.title_en,
-  description: (lang === "km" && c.description_km) || c.description_en,
+  title: (lang === "zh-CN" && c.title_zh) || (lang === "km" && c.title_km) || c.title_en,
+  description: (lang === "zh-CN" && c.description_zh) || (lang === "km" && c.description_km) || c.description_en,
 });

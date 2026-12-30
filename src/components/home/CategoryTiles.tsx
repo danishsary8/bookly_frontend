@@ -10,6 +10,7 @@ import { useScrollProgress } from "@/hooks/useScrollProgress";
 import { Stagger, StaggerItem } from "@/components/motion/Stagger";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { categoryLabel } from "@/lib/categoryLabel";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n";
 
@@ -79,7 +80,7 @@ function Header({ id, eyebrow, title, allHref, allLabel, arrows }: { id: string;
 }
 
 export function CategoryTiles({ categories, loading, headingId, eyebrow, title, allHref, allLabel }: { categories: Category[] | undefined; loading: boolean; headingId: string; eyebrow: string; title: string; allHref: string; allLabel: string }) {
-  const { dict } = useT();
+  const { dict, lang } = useT();
   const h = dict.homePage;
   const tree = useQuery(catalogQueries.categoryTree());
   const track = useRef<HTMLUListElement>(null);
@@ -112,8 +113,8 @@ export function CategoryTiles({ categories, loading, headingId, eyebrow, title, 
   }
 
   const tops: Top[] = tree.data?.length
-    ? tree.data.map((c) => ({ id: c.id, slug: c.slug, name: c.name, count: c.total_books ?? 0, children: (c.children ?? []).map((k) => k.name ?? "").filter(Boolean) }))
-    : (categories ?? []).filter((c) => !c.parent_id).map((c) => ({ id: c.id, slug: c.slug, name: c.name, count: c.books_count ?? 0, children: [] }));
+    ? tree.data.map((c) => ({ id: c.id, slug: c.slug, name: categoryLabel(c, lang), count: c.total_books ?? 0, children: (c.children ?? []).map((k) => categoryLabel(k, lang)).filter(Boolean) }))
+    : (categories ?? []).filter((c) => !c.parent_id).map((c) => ({ id: c.id, slug: c.slug, name: categoryLabel(c, lang), count: c.books_count ?? 0, children: [] }));
   const sorted = tops.filter((c) => c.slug && c.count > 0).sort((a, b) => b.count - a.count);
   // Tiles look the same as before; with more than six categories they scroll sideways in a row of 3-column pages
   // (two rows when there are many), so every category is on the home page.

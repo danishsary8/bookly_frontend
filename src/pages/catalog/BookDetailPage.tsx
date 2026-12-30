@@ -33,6 +33,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import useSkeletonVisible from "@/hooks/useSkeletonVisible";
+import { categoryLabel } from "@/lib/categoryLabel";
 import { withNext } from "@/lib/forms";
 import { cn } from "@/lib/utils";
 import { formatMoney, useCurrency } from "@/stores/currency";
@@ -621,7 +622,7 @@ export default function BookDetailPage() {
   const bookId = Number(id);
   const valid = Number.isInteger(bookId) && bookId > 0;
   const location = useLocation();
-  const { dict, locale } = useT();
+  const { dict, lang, locale } = useT();
   const b = dict.book;
   const preview = (location.state as BookPreviewState | null)?.preview;
   const { hash } = location;
@@ -683,10 +684,10 @@ export default function BookDetailPage() {
   const categoriesQuery = useQuery(catalogQueries.categories());
   const allCategories = categoriesQuery.data;
 
-  const getCategoryHierarchy = (c: { id?: number; name?: string; slug?: string }) => {
+  const getCategoryHierarchy = (c: { id?: number; name?: string; name_km?: string | null; name_zh?: string | null; slug?: string }) => {
     const full = allCategories?.find((cat) => (c.id && cat.id === c.id) || (c.slug && cat.slug === c.slug));
     const parent = full?.parent_id ? allCategories?.find((cat) => cat.id === full.parent_id) : null;
-    return { parent, current: c };
+    return { parent, current: full ?? c };
   };
 
   const firstAuthor = book?.authors?.[0];
@@ -724,6 +725,7 @@ export default function BookDetailPage() {
   }
 
   const category = book?.categories?.[0];
+  const categoryFull = category ? getCategoryHierarchy(category).current : undefined;
   const authors = shown?.authors ?? [];
   const otherByAuthor = (byAuthor.data?.data ?? []).filter((b) => b.id !== bookId).slice(0, 8);
   const otherInSeries = (series.data?.books ?? []).filter((b) => b.id !== bookId);
@@ -739,7 +741,7 @@ export default function BookDetailPage() {
         items={[
           { label: b.home, to: "/" },
           { label: dict.catalog.title, to: "/books" },
-          ...(category ? [{ label: category.name ?? "", to: `/categories/${category.slug}` }] : []),
+          ...(category ? [{ label: categoryLabel(categoryFull, lang), to: `/categories/${category.slug}` }] : []),
           { label: shown?.title ?? b.book },
         ]}
       />
@@ -773,19 +775,19 @@ export default function BookDetailPage() {
                 <div className="rise" style={{ "--i": 0 } as React.CSSProperties}>
                 <p className="detail-category-tags flex flex-wrap gap-2 text-xs font-semibold text-primary">
                   {book.categories.filter((c) => !c.id || !book.categories!.some((child) => child.id !== c.id && getCategoryHierarchy(child).parent?.id === c.id)).map((c) => {
-                    const { parent } = getCategoryHierarchy(c);
+                    const { parent, current } = getCategoryHierarchy(c);
                     return (
                       <span key={c.id ?? c.slug} className="inline-flex items-center rounded-full border border-border bg-card/70 px-3">
                         {parent ? (
                           <>
                             <Link to={`/categories/${parent.slug}`} className="inline-flex min-h-9 items-center underline-offset-4 hover:underline">
-                              {parent.name}
+                              {categoryLabel(parent, lang)}
                             </Link>
                             <span className="mx-1.5 opacity-60" aria-hidden="true">›</span>
                           </>
                         ) : null}
                         <Link to={`/categories/${c.slug}`} className="inline-flex min-h-9 items-center underline-offset-4 hover:underline">
-                          {c.name}
+                          {categoryLabel(current, lang)}
                         </Link>
                       </span>
                     );
@@ -874,19 +876,19 @@ export default function BookDetailPage() {
                 {book.categories?.length ? (
                   <ul className="flex flex-wrap gap-x-3 gap-y-1">
                     {book.categories.map((c) => {
-                      const { parent } = getCategoryHierarchy(c);
+                      const { parent, current } = getCategoryHierarchy(c);
                       return (
                         <li key={c.id ?? c.slug}>
                           {parent ? (
                             <>
                               <Link to={`/categories/${parent.slug}`} className="underline-offset-4 hover:underline">
-                                {parent.name}
+                                {categoryLabel(parent, lang)}
                               </Link>
                               <span className="mx-1 text-muted-foreground" aria-hidden="true">›</span>
                             </>
                           ) : null}
                           <Link to={`/categories/${c.slug}`} className="underline-offset-4 hover:underline">
-                            {c.name}
+                            {categoryLabel(current, lang)}
                           </Link>
                         </li>
                       );

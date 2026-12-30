@@ -68,6 +68,7 @@ export const km: Translations = {
     minSubtotal: "តម្លៃសរុបអប្បបរមានៃសៀវភៅដែលត្រូវលក្ខខណ្ឌ (USD)",
     giftNameEn: "ឈ្មោះកាដូ (អង់គ្លេស)",
     giftNameKm: "ឈ្មោះកាដូ (ខ្មែរ)",
+    giftNameZh: "ឈ្មោះកាដូ (ចិន)",
     stock: "ស្តុក",
     active: "សកម្ម",
     image: "តំណរូបភាព",

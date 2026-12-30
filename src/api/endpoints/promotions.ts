@@ -12,11 +12,14 @@ export interface Promotion {
   coupon_code?: string | null;
   title_en: string;
   title_km: string | null;
+  title_zh?: string | null;
   body_en: string | null;
   body_km: string | null;
+  body_zh?: string | null;
   image_url: string | null;
   cta_label_en: string | null;
   cta_label_km: string | null;
+  cta_label_zh?: string | null;
   /** A path inside the shop, e.g. "/series/3". */
   cta_url: string;
   starts_at: string | null;
@@ -41,11 +44,14 @@ export interface StaffPromotion extends Omit<Promotion, "offer"> {
 export type PromotionInput = Partial<{
   title_en: string;
   title_km: string | null;
+  title_zh: string | null;
   body_en: string | null;
   body_km: string | null;
+  body_zh: string | null;
   image_url: string | null;
   cta_label_en: string | null;
   cta_label_km: string | null;
+  cta_label_zh: string | null;
   cta_url: string;
   offer_id: number | null;
   coupon_id?: number | null;
@@ -72,8 +78,12 @@ export const promotionQueries = {
   staffList: () => queryOptions({ queryKey: ["staff", "promotions"], queryFn: promotionsApi.staffList }),
 };
 
-export const promotionText = (p: Pick<Promotion, "title_en" | "title_km" | "body_en" | "body_km" | "cta_label_en" | "cta_label_km">, lang: string) => ({
-  title: (lang === "km" && p.title_km) || p.title_en,
-  body: (lang === "km" && p.body_km) || p.body_en,
-  cta: (lang === "km" && p.cta_label_km) || p.cta_label_en,
+export const promotionText = (
+  p: Pick<Promotion, "title_en" | "title_km" | "body_en" | "body_km" | "cta_label_en" | "cta_label_km"> &
+    Partial<Pick<Promotion, "title_zh" | "body_zh" | "cta_label_zh">>,
+  lang: string,
+) => ({
+  title: (lang === "zh-CN" && p.title_zh) || (lang === "km" && p.title_km) || p.title_en,
+  body: (lang === "zh-CN" && p.body_zh) || (lang === "km" && p.body_km) || p.body_en,
+  cta: (lang === "zh-CN" && p.cta_label_zh) || (lang === "km" && p.cta_label_km) || p.cta_label_en,
 });

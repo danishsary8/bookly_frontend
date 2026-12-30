@@ -98,8 +98,13 @@ export default defineConfig(({ mode, command }) => {
               id.includes("node_modules/axios/")
             )
               return "data";
-            // Dialogs, drawers, menus and selects from the shell: on every page, rarely updated.
-            if (id.includes("node_modules/radix-ui/") || id.includes("node_modules/@radix-ui/")) return "ui";
+            // Shell dialogs, drawers, popovers and toasts stay in a long-cached vendor chunk; matching @radix-ui/*
+            // (and not the radix-ui barrel) lets Rollup tree-shake route-only widgets (select, accordion, switch, etc.).
+            if (
+              id.includes("node_modules/@radix-ui/") &&
+              !/react-(select|accordion|switch|checkbox|radio-group|slider|scroll-area|dropdown-menu|alert-dialog|navigation-menu|menubar|context-menu|hover-card|tooltip|toolbar|toggle|progress|avatar)\//.test(id)
+            )
+              return "ui";
           },
         },
       },

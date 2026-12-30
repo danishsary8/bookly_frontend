@@ -167,11 +167,14 @@ export default function PromotionsAdminPage() {
 type Values = {
   title_en: string;
   title_km: string;
+  title_zh: string;
   body_en: string;
   body_km: string;
+  body_zh: string;
   image_url: string;
   cta_label_en: string;
   cta_label_km: string;
+  cta_label_zh: string;
   cta_url: string;
   offer_id: string;
   coupon_id: string;
@@ -181,18 +184,21 @@ type Values = {
   is_active: boolean;
 };
 type Errors = Partial<Record<keyof Values | "form", string>>;
-const FIELDS = ["title_en", "title_km", "body_en", "body_km", "image_url", "cta_label_en", "cta_label_km", "cta_url", "offer_id", "coupon_id", "starts_at", "ends_at"] as const;
+const FIELDS = ["title_en", "title_km", "title_zh", "body_en", "body_km", "body_zh", "image_url", "cta_label_en", "cta_label_km", "cta_label_zh", "cta_url", "offer_id", "coupon_id", "starts_at", "ends_at"] as const;
 
 function PromotionDialog({ promotion, onClose, onSaved }: { promotion: StaffPromotion | null; onClose: () => void; onSaved: () => void }) {
 
   const [v, setV] = useState<Values>({
     title_en: promotion?.title_en ?? "",
     title_km: promotion?.title_km ?? "",
+    title_zh: promotion?.title_zh ?? "",
     body_en: promotion?.body_en ?? "",
     body_km: promotion?.body_km ?? "",
+    body_zh: promotion?.body_zh ?? "",
     image_url: promotion?.image_url ?? "",
     cta_label_en: promotion?.cta_label_en ?? "",
     cta_label_km: promotion?.cta_label_km ?? "",
+    cta_label_zh: promotion?.cta_label_zh ?? "",
     cta_url: promotion?.cta_url ?? "/books",
     kind: promotion?.coupon_id ? "coupon" : promotion?.offer_id ? "offer" : "announcement",
     coupon_id: promotion?.coupon_id ? String(promotion.coupon_id) : "",
@@ -244,11 +250,14 @@ function PromotionDialog({ promotion, onClose, onSaved }: { promotion: StaffProm
     save.mutate({
       title_en: v.title_en.trim(),
       title_km: orNull(v.title_km),
+      title_zh: orNull(v.title_zh),
       body_en: orNull(v.body_en),
       body_km: orNull(v.body_km),
+      body_zh: orNull(v.body_zh),
       image_url: orNull(v.image_url),
       cta_label_en: orNull(v.cta_label_en),
       cta_label_km: orNull(v.cta_label_km),
+      cta_label_zh: orNull(v.cta_label_zh),
       cta_url: v.cta_url.trim(),
       offer_id: v.kind === "offer" ? Number(v.offer_id) : null,
       coupon_id: v.kind === "coupon" ? Number(v.coupon_id) : null,
@@ -272,8 +281,10 @@ function PromotionDialog({ promotion, onClose, onSaved }: { promotion: StaffProm
           <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2"><legend>Message</legend>
             <TextField label="Title (English)" value={v.title_en} onChange={(e) => set({ title_en: e.target.value })} error={errors.title_en} maxLength={120} />
             <TextField label="Title (Khmer)" optional hint="Empty: the English title shows in Khmer too." value={v.title_km} onChange={(e) => set({ title_km: e.target.value })} error={errors.title_km} maxLength={120} />
+            <TextField label="Title (Chinese)" optional lang="zh-CN" hint="Empty: the English title shows in Chinese too." value={v.title_zh} onChange={(e) => set({ title_zh: e.target.value })} error={errors.title_zh} maxLength={120} />
             <TextAreaField label="Text (English)" optional rows={3} value={v.body_en} onChange={(e) => set({ body_en: e.target.value })} error={errors.body_en} maxLength={500} />
             <TextAreaField label="Text (Khmer)" optional rows={3} value={v.body_km} onChange={(e) => set({ body_km: e.target.value })} error={errors.body_km} maxLength={500} />
+            <TextAreaField label="Text (Chinese)" optional lang="zh-CN" rows={3} value={v.body_zh} onChange={(e) => set({ body_zh: e.target.value })} error={errors.body_zh} maxLength={500} />
           </fieldset>
           <ImageUploadField label="Picture" optional hint="The picture becomes the popup banner. Recommended size: 1200 × 640 px. JPEG, PNG or WebP up to 5 MB." value={v.image_url} onChange={(url) => set({ image_url: url })} error={errors.image_url} />
           <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2"><legend>Destination & schedule</legend>
@@ -306,6 +317,7 @@ function PromotionDialog({ promotion, onClose, onSaved }: { promotion: StaffProm
             <TextField label="Button opens" hint="A page of the shop, like /books or /series/3." value={v.cta_url} onChange={(e) => set({ cta_url: e.target.value })} error={errors.cta_url} maxLength={255} />
             <TextField label="Button text (English)" optional hint="Empty: “Shop now”." value={v.cta_label_en} onChange={(e) => set({ cta_label_en: e.target.value })} error={errors.cta_label_en} maxLength={40} />
             <TextField label="Button text (Khmer)" optional value={v.cta_label_km} onChange={(e) => set({ cta_label_km: e.target.value })} error={errors.cta_label_km} maxLength={40} />
+            <TextField label="Button text (Chinese)" optional lang="zh-CN" value={v.cta_label_zh} onChange={(e) => set({ cta_label_zh: e.target.value })} error={errors.cta_label_zh} maxLength={40} />
             <TextField label="Starts" optional type="datetime-local" value={v.starts_at} onChange={(e) => set({ starts_at: e.target.value })} error={errors.starts_at} />
             <TextField label="Ends" optional type="datetime-local" hint="The pop-up counts down to this time." value={v.ends_at} onChange={(e) => set({ ends_at: e.target.value })} error={errors.ends_at} />
           </fieldset>

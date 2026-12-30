@@ -64,6 +64,7 @@ export const en = {
     minSubtotal: "Minimum matching subtotal (USD)",
     giftNameEn: "Gift name (English)",
     giftNameKm: "Gift name (Khmer)",
+    giftNameZh: "Gift name (Chinese)",
     stock: "Stock",
     active: "Active",
     image: "Image URL",

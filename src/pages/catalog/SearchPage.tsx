@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SNAP_READY, SnapFieldButton } from "@/features/snap/SnapMenu";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useT } from "@/i18n";
+import { categoryLabel } from "@/lib/categoryLabel";
 import { cn } from "@/lib/utils";
 import {
   addRecentSearch,
@@ -64,7 +65,7 @@ function HubSection({
 }
 
 function CategoryIndex() {
-  const { dict } = useT();
+  const { dict, lang } = useT();
   const tree = useQuery(catalogQueries.categoryTree());
   if (tree.isPending) {
     return (
@@ -90,7 +91,7 @@ function CategoryIndex() {
           >
             <span className="min-w-0">
               <span className="block font-semibold leading-snug [overflow-wrap:anywhere] group-hover:text-primary">
-                {c.name}
+                {categoryLabel(c, lang)}
               </span>
               <span className="text-sm tabular-nums text-muted-foreground">
                 {dict.pages.bookCount(c.total_books ?? 0)}
