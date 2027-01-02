@@ -38,6 +38,8 @@ export const LOOKUPS: Record<LookupKind, Config> = {
     searchable: false,
     fields: [
       { name: "name", label: "Name", max: 100, required: true },
+      { name: "name_km", label: "Khmer name", max: 100, hint: "Optional. Shown when Khmer is selected." },
+      { name: "name_zh", label: "Chinese name", max: 100, hint: "Optional. Shown when Simplified Chinese is selected." },
       { name: "slug", label: "Web address name", max: 120, slug: true, hint: "Used in the link, e.g. science-fiction. Leave empty to make one from the name." },
     ],
     detail: { field: "slug", label: "Web address name" },

@@ -9,6 +9,7 @@ import { authorNames } from "@/components/catalog/bookMeta";
 import { useQuery } from "@tanstack/react-query";
 import { catalogQueries } from "@/api/endpoints/catalog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { categoryLabel } from "@/lib/categoryLabel";
 import { formatMoney, useCurrency } from "@/stores/currency";
 import { useT } from "@/i18n";
 
@@ -135,7 +136,7 @@ export function HomeHero({ featured, label, loading }: { featured: HeroBook[]; l
                     to={`/categories/${c.slug}`}
                     className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full bg-on-lapis/[0.07] px-4 py-2 font-medium text-on-lapis ring-1 ring-inset ring-on-lapis/15 transition-[background-color,box-shadow] duration-200 hover:bg-on-lapis/[0.14] hover:ring-gold/50"
                   >
-                    {c.name}
+                    {categoryLabel(c, lang)}
                   </Link>
                 ))}
               </span>

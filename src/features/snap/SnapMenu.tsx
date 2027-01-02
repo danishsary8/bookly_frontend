@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from "react";
+import { lazy, Suspense, useState, type ReactElement } from "react";
 import { ScanSearch, X } from "lucide-react";
 import { Popover } from "radix-ui";
 import { useNavigate } from "react-router-dom";
@@ -7,7 +7,9 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { setSnapPhoto } from "./photo";
-import { SnapChooser } from "./SnapChooser";
+
+const loadSnapChooser = () => import("./SnapChooser");
+const SnapChooser = lazy(() => loadSnapChooser().then((m) => ({ default: m.SnapChooser })));
 
 /** False when the website was built without the cover file: then no search by photo is offered. */
 export const SNAP_READY = import.meta.env.VITE_SNAP !== "off";
@@ -49,7 +51,7 @@ export function SnapMenu({ children, align = "end", onOpen, onNavigate }: SnapMe
           </DrawerHeader>
           <DrawerBody className="grid gap-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
             <DrawerDescription className="text-[15px]">{dict.snap.lead}</DrawerDescription>
-            <SnapChooser onPhoto={onPhoto} />
+            {open ? <Suspense fallback={null}><SnapChooser onPhoto={onPhoto} /></Suspense> : null}
           </DrawerBody>
         </DrawerContent>
       </Drawer>
@@ -74,7 +76,7 @@ export function SnapMenu({ children, align = "end", onOpen, onNavigate }: SnapMe
               <X className="size-5" aria-hidden="true" />
             </Popover.Close>
           </div>
-          <SnapChooser onPhoto={onPhoto} />
+          {open ? <Suspense fallback={null}><SnapChooser onPhoto={onPhoto} /></Suspense> : null}
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
@@ -85,12 +87,17 @@ export function SnapMenu({ children, align = "end", onOpen, onNavigate }: SnapMe
 export function SnapFieldButton({ className, ...menu }: Omit<SnapMenuProps, "children"> & { className?: string }) {
   const { dict } = useT();
   if (!SNAP_READY) return null;
+  const preload = () => {
+    void loadSnapChooser();
+  };
   return (
     <SnapMenu {...menu}>
       <button
         type="button"
         aria-label={dict.snap.title}
         title={dict.snap.title}
+        onPointerEnter={preload}
+        onFocus={preload}
         className={cn(
           "absolute inset-y-px right-px grid w-11 place-items-center rounded-r-[5px] border-l border-border text-primary outline-none transition-colors duration-150",
           "hover:bg-lapis-tint focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=open]:bg-lapis-tint",

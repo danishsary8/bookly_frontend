@@ -9,6 +9,7 @@ import { NotFoundState } from "@/components/catalog/NotFoundState";
 import { RelatedShelf } from "@/components/catalog/RelatedShelf";
 import { ErrorState } from "@/components/ui/error-state";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import { categoryLabel } from "@/lib/categoryLabel";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n";
 
@@ -32,21 +33,23 @@ function CategoryListing() {
   const categories = useQuery(catalogQueries.categories());
   const tree = useQuery(catalogQueries.categoryTree());
   const category = categories.data?.find((c) => c.slug === slug);
-  const { dict } = useT();
+  const { dict, lang } = useT();
   const p = dict.pages;
   const listing = useCatalogListing({ category_id: category?.id }, Boolean(category?.id));
-  useDocumentTitle(category?.name, { description: category ? p.categoryMeta(category.name ?? "") : null });
+  const currentLabel = categoryLabel(category, lang);
+  useDocumentTitle(currentLabel || undefined, { description: category ? p.categoryMeta(currentLabel) : null });
 
   if (categories.isError) return <div className="container-shell py-16"><ErrorState error={categories.error} onRetry={() => categories.refetch()} headingLevel="h1" /></div>;
   if (categories.data && !category) return <NotFoundState what={p.whatCategory} backTo="/books" backLabel={p.browseAll} />;
 
   const parent = category?.parent_id ? tree.data?.find((n) => n.id === category.parent_id) : undefined;
+  const parentLabel = categoryLabel(parent, lang);
   const node = tree.data?.find((n) => n.id === category?.id) ?? parent?.children?.find((n) => n.id === category?.id);
   const family = (parent ? parent.children : node?.children) ?? [];
   const total = node?.total_books ?? category?.books_count ?? listing.data?.meta.total ?? 0;
   const crumbs: Crumb[] = [{ label: p.home, to: "/" }, { label: p.books, to: "/books" }];
-  if (parent) crumbs.push({ label: parent.name ?? "", to: `/categories/${parent.slug}` });
-  crumbs.push({ label: category?.name ?? p.category });
+  if (parent) crumbs.push({ label: parentLabel, to: `/categories/${parent.slug}` });
+  crumbs.push({ label: currentLabel || p.category });
 
   const pill = (active: boolean) =>
     cn(
@@ -59,9 +62,9 @@ function CategoryListing() {
       <CatalogueHeader
         variant="entity"
         crumbs={crumbs}
-        eyebrow={parent?.name ?? p.category}
-        title={category?.name ?? <span aria-hidden="true" className="skeleton inline-block h-10 w-64 max-w-full rounded-sm align-middle" />}
-        lead={category ? p.categoryLead(total, category.name ?? "") : undefined}
+        eyebrow={parentLabel || p.category}
+        title={category ? currentLabel : <span aria-hidden="true" className="skeleton inline-block h-10 w-64 max-w-full rounded-sm align-middle" />}
+        lead={category ? p.categoryLead(total, currentLabel) : undefined}
         covers={coversOf(listing.data?.data)}
         facts={
           family.length > 0 ? (
@@ -70,7 +73,7 @@ function CategoryListing() {
                 {parent ? (
                   <li>
                     <Link to={`/categories/${parent.slug}`} className={pill(false)}>
-                      {dict.catalogue.allOfCategory(parent.name ?? "")}
+                      {dict.catalogue.allOfCategory(parentLabel)}
                     </Link>
                   </li>
                 ) : null}
@@ -79,7 +82,7 @@ function CategoryListing() {
                   return (
                     <li key={child.id}>
                       <Link to={`/categories/${child.slug}`} aria-current={current ? "page" : undefined} className={pill(current)}>
-                        {child.name}
+                        {categoryLabel(child, lang)}
                         <span className={cn("text-xs tabular-nums", current ? "text-primary-foreground/80" : "text-muted-foreground")}>{child.total_books ?? child.books_count ?? 0}</span>
                       </Link>
                     </li>
@@ -95,7 +98,7 @@ function CategoryListing() {
           <CatalogBrowser locked={{ category_id: category.id }} />
           <RelatedShelf
             id={`category-${category.id}-best`}
-            title={dict.shopExtras.categoryBest(category.name ?? "")}
+            title={dict.shopExtras.categoryBest(currentLabel)}
             source={{ kind: "filter", filters: { category_id: category.id, sort: "best_selling" } }}
             seeAllHref={`/books?category_id=${category.id}&sort=best_selling`}
           />

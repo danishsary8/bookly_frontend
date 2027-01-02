@@ -9,6 +9,7 @@ import { SkeletonRow } from "@/components/ui/skeleton";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import useSkeletonVisible from "@/hooks/useSkeletonVisible";
 import { highlightParts } from "@/lib/highlight";
+import { categoryLabel } from "@/lib/categoryLabel";
 import { cn } from "@/lib/utils";
 import { searchPath } from "./nav";
 import { formatMoney, useCurrency } from "@/stores/currency";
@@ -56,7 +57,7 @@ const GROUP_ICONS: Record<"author" | "category" | "series", LucideIcon> = {
   series: Layers,
 };
 
-function buildOptions(s: SearchSuggestions | undefined, books: BookCard[], query: string, authorBooks: (n: number) => string): Option[] {
+function buildOptions(s: SearchSuggestions | undefined, books: BookCard[], query: string, authorBooks: (n: number) => string, lang: string): Option[] {
   const options: Option[] = [];
   if (s?.did_you_mean)
     options.push({
@@ -87,7 +88,7 @@ function buildOptions(s: SearchSuggestions | undefined, books: BookCard[], query
       kind: "category",
       key: `c${c.id}`,
       to: `/categories/${c.slug}`,
-      label: c.name,
+      label: categoryLabel(c, lang),
     });
   for (const x of s?.series ?? [])
     options.push({
@@ -119,7 +120,7 @@ export function LiveSearch({ id, shortcut = false, onNavigate, className, inputC
   const navigate = useNavigate();
   const location = useLocation();
   const currency = useCurrency();
-  const { dict } = useT();
+  const { dict, lang } = useT();
   const listboxId = `${id}-results`;
   const optionId = (index: number) => `${id}-option-${index}`;
   const hintId = useId();
@@ -148,7 +149,7 @@ export function LiveSearch({ id, shortcut = false, onNavigate, className, inputC
   const results = suggest.isError ? fallback : suggest;
   const books: BookCard[] = !enabled ? [] : suggest.isError ? (fallback.data?.data ?? []) : (suggest.data?.books ?? []);
   const total = suggest.isError ? (fallback.data?.meta?.total ?? books.length) : null;
-  const options = enabled && results.isSuccess ? buildOptions(suggest.isError ? undefined : suggest.data, books, query.trim(), dict.shell.authorBooks) : [];
+  const options = enabled && results.isSuccess ? buildOptions(suggest.isError ? undefined : suggest.data, books, query.trim(), dict.shell.authorBooks, lang) : [];
   const matchCount = options.filter((o) => o.kind !== "seeAll" && o.kind !== "didYouMean").length;
   const waiting =
     query.trim().length >= MIN_QUERY && (query.trim() !== term || results.isFetching || (suggest.isError && !fallback.isFetched)) && matchCount === 0;
@@ -375,7 +376,7 @@ export function LiveSearch({ id, shortcut = false, onNavigate, className, inputC
             label={dict.shell.popularCategories}
             items={popular.map((c) => ({
               key: String(c.id),
-              label: c.name,
+              label: categoryLabel(c, lang),
               onClick: () => go(`/categories/${c.slug}`),
             }))}
           />

@@ -222,8 +222,10 @@ function BookPicker({
 type Values = {
   title_en: string;
   title_km: string;
+  title_zh: string;
   description_en: string;
   description_km: string;
+  description_zh: string;
   slug: string;
   starts_at: string;
   ends_at: string;
@@ -245,8 +247,10 @@ export function CollectionForm({
   const [v, setV] = useState<Values>({
     title_en: collection?.title_en ?? "",
     title_km: collection?.title_km ?? "",
+    title_zh: collection?.title_zh ?? "",
     description_en: collection?.description_en ?? "",
     description_km: collection?.description_km ?? "",
+    description_zh: collection?.description_zh ?? "",
     slug: collection?.slug ?? "",
     starts_at: toLocalInput(collection?.starts_at ?? null),
     ends_at: toLocalInput(collection?.ends_at ?? null),
@@ -279,8 +283,10 @@ export function CollectionForm({
       for (const f of [
         "title_en",
         "title_km",
+        "title_zh",
         "description_en",
         "description_km",
+        "description_zh",
         "slug",
         "starts_at",
         "ends_at",
@@ -315,8 +321,10 @@ export function CollectionForm({
     save.mutate({
       title_en: v.title_en.trim(),
       title_km: nullIfEmpty(v.title_km),
+      title_zh: nullIfEmpty(v.title_zh),
       description_en: nullIfEmpty(v.description_en),
       description_km: nullIfEmpty(v.description_km),
+      description_zh: nullIfEmpty(v.description_zh),
       ...(v.slug.trim() ? { slug: v.slug.trim() } : {}), // empty on a new one: the API makes it from the English title
       starts_at: v.starts_at ? new Date(v.starts_at).toISOString() : null,
       ends_at: v.ends_at ? new Date(v.ends_at).toISOString() : null,
@@ -349,6 +357,16 @@ export function CollectionForm({
               error={errors.title_km}
               maxLength={120}
             />
+            <TextField
+              label="Title (Chinese)"
+              optional
+              lang="zh-CN"
+              hint="Empty: Chinese readers see the English title."
+              value={v.title_zh}
+              onChange={(e) => set({ title_zh: e.target.value })}
+              error={errors.title_zh}
+              maxLength={120}
+            />
             <TextAreaField
               label="Description (English)"
               optional
@@ -366,6 +384,16 @@ export function CollectionForm({
               value={v.description_km}
               onChange={(e) => set({ description_km: e.target.value })}
               error={errors.description_km}
+              maxLength={300}
+            />
+            <TextAreaField
+              label="Description (Chinese)"
+              optional
+              lang="zh-CN"
+              rows={2}
+              value={v.description_zh}
+              onChange={(e) => set({ description_zh: e.target.value })}
+              error={errors.description_zh}
               maxLength={300}
             />
           </div>

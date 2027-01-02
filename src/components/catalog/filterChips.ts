@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { BookFilters } from "@/api/endpoints/catalog";
 import { catalogQueries } from "@/api/endpoints/catalog";
 import { AGE_BANDS, customSort, sortLabel, withFilter } from "@/lib/catalog";
+import { categoryLabel } from "@/lib/categoryLabel";
 import { formatUsd } from "@/stores/currency";
 import { formatName, useT } from "@/i18n";
 
@@ -17,14 +18,15 @@ export function useFilterChips(filters: BookFilters, onChange: (next: BookFilter
   const publishers = useQuery(catalogQueries.publishers({ per_page: 100 }));
   const author = useQuery({ ...catalogQueries.author(filters.author_id ?? 0), enabled: filters.author_id !== undefined && locked.author_id === undefined });
   const series = useQuery({ ...catalogQueries.series(filters.series_id ?? 0), enabled: filters.series_id !== undefined && locked.series_id === undefined });
-  const { dict } = useT();
+  const { dict, lang } = useT();
   const t = dict.browse;
 
   const chips: FilterChip[] = [];
   const add = (key: keyof BookFilters, label: string, remove = () => onChange(withFilter(filters, key, undefined))) => {
     if (filters[key] !== undefined && locked[key] === undefined) chips.push({ key, label, remove });
   };
-  add("category_id", categories.data?.find((c) => c.id === filters.category_id)?.name ?? t.category);
+  const selectedCategory = categories.data?.find((c) => c.id === filters.category_id);
+  add("category_id", categoryLabel(selectedCategory, lang) || t.category);
   add("author_id", author.data?.name ? t.byAuthor(author.data.name) : t.author);
   add("series_id", series.data?.name ? t.seriesName(series.data.name) : t.series);
   add("publisher_id", publishers.data?.data.find((p) => p.id === filters.publisher_id)?.name ?? t.publisher);

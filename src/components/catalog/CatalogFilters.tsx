@@ -6,6 +6,7 @@ import { catalogQueries } from "@/api/endpoints/catalog";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { AGE_BANDS, FORMATS, GRADES, LANGUAGES, LEVELS, withFilter } from "@/lib/catalog";
+import { categoryLabel } from "@/lib/categoryLabel";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n";
 
@@ -132,7 +133,7 @@ function PriceRange({ filters, onChange, idPrefix }: Props) {
 export function CatalogFilters({ filters, onChange, locked = {}, idPrefix, facets, hideCategories = false, hideAudience = false }: Props) {
   const tree = useQuery(catalogQueries.categoryTree());
   const publishers = useQuery(catalogQueries.publishers({ per_page: 100 }));
-  const { dict } = useT();
+  const { dict, lang } = useT();
   const t = dict.browse;
   const f = dict.catalogFilters;
   const set = <K extends keyof BookFilters>(key: K, value: BookFilters[K] | undefined) => onChange(withFilter(filters, key, value));
@@ -169,31 +170,34 @@ export function CatalogFilters({ filters, onChange, locked = {}, idPrefix, facet
           <Choice name={`${idPrefix}-category`} checked={filters.category_id === undefined} onSelect={() => set("category_id", undefined)} label={t.allCategories} />
           {tops
             .filter((c) => shown(countOf(categoryCounts, c.id ?? 0), c.id === openTop?.id))
-            .map((c) => (
-              <div key={c.id} className="grid gap-1">
-                <Choice
-                  name={`${idPrefix}-category`}
-                  checked={filters.category_id === c.id}
-                  onSelect={() => set("category_id", c.id)}
-                  label={c.name ?? ""}
-                  count={c.total_books}
-                />
-                {openTop?.id === c.id && (c.children ?? []).length > 0 ? (
-                  <div className="ml-4 grid gap-1 border-l border-border pl-2" role="group" aria-label={f.allOf(c.name ?? "")}>
-                    {(c.children ?? []).map((child) => (
-                      <Choice
-                        key={child.id}
-                        name={`${idPrefix}-category`}
-                        checked={filters.category_id === child.id}
-                        onSelect={() => set("category_id", child.id)}
-                        label={child.name ?? ""}
-                        count={child.total_books}
-                      />
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            ))}
+            .map((c) => {
+              const topName = categoryLabel(c, lang);
+              return (
+                <div key={c.id} className="grid gap-1">
+                  <Choice
+                    name={`${idPrefix}-category`}
+                    checked={filters.category_id === c.id}
+                    onSelect={() => set("category_id", c.id)}
+                    label={topName}
+                    count={c.total_books}
+                  />
+                  {openTop?.id === c.id && (c.children ?? []).length > 0 ? (
+                    <div className="ml-4 grid gap-1 border-l border-border pl-2" role="group" aria-label={f.allOf(topName)}>
+                      {(c.children ?? []).map((child) => (
+                        <Choice
+                          key={child.id}
+                          name={`${idPrefix}-category`}
+                          checked={filters.category_id === child.id}
+                          onSelect={() => set("category_id", child.id)}
+                          label={categoryLabel(child, lang)}
+                          count={child.total_books}
+                        />
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
         </Group>
       ) : null}
 

@@ -413,6 +413,7 @@ const storefront = {
     deliveryEstimate: "预计运费", deliveryArea: "配送区域",
     freeGift: (name, qty) => `赠品：${name} ×${qty}`, include: (name, qty) => `含赠品：${name} ×${qty}`,
     gifts: "赠品", giftType: "满额赠品", percentType: "百分比折扣", amountType: "满减优惠",
+    giftNameZh: "赠品名称（中文）",
     rows: { education: "教育学习", mixed: "全品类", best_sellers: "畅销书", new_arrivals: "新书上架", coming_soon: "即将上架", ebook_deals: "电子书", khmer: "高棉语图书" },
     viewAll: "查看全部", categoryBest: (name) => `「${name}」畅销书`,
     sold: (n) => `近 90 天已售 ${n} 本`, limited: "限量", trust: "支持货到付款或 Bakong KHQR",

@@ -9,6 +9,7 @@ import { CtaGlare } from "@/components/CtaGlare";
 import { buttonVariants } from "@/components/ui/button";
 import { Bookplate } from "@/features/content/Bookplate";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import { categoryLabel } from "@/lib/categoryLabel";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n";
 
@@ -26,7 +27,7 @@ const elsewhere = [
  * popular books, so a broken link still ends one tap from a book.
  */
 export default function NotFoundPage() {
-  const { dict } = useT();
+  const { dict, lang } = useT();
   const c = dict.content;
   useDocumentTitle(c.notFoundDoc, { noindex: true });
   const navigate = useNavigate();
@@ -91,7 +92,7 @@ export default function NotFoundPage() {
                   to={`/categories/${cat.slug}`}
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-sm font-medium outline-none transition-colors hover:border-primary/40 hover:bg-lapis-tint hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  {cat.name}
+                  {categoryLabel(cat, lang)}
                   <span className="text-xs tabular-nums text-muted-foreground">{cat.total_books}</span>
                 </Link>
               </li>

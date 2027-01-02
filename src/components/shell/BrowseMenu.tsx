@@ -4,6 +4,7 @@ import { Popover } from "radix-ui";
 import { ArrowRight, ChevronDown, Layers, BookOpen, Library, PenLine, Star } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { catalogQueries } from "@/api/endpoints/catalog";
+import { categoryLabel } from "@/lib/categoryLabel";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n";
 
@@ -13,7 +14,7 @@ import { useT } from "@/i18n";
  * closes on leave, Escape, or navigation. Motion: .nav-pop (fade + 6px drop), off with reduced motion.
  */
 export function BrowseMenu({ className }: { className?: string }) {
-  const { dict } = useT();
+  const { dict, lang } = useT();
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const timer = useRef<number | undefined>(undefined);
@@ -91,23 +92,26 @@ export function BrowseMenu({ className }: { className?: string }) {
                             onClick={close}
                             className="group/c inline-flex max-w-full items-center gap-1.5 text-[15px] font-semibold text-foreground transition-colors hover:text-primary"
                           >
-                            <span className="truncate">{category.name}</span>
+                            <span className="truncate">{categoryLabel(category, lang)}</span>
                             <ArrowRight className="size-3.5 shrink-0 -translate-x-1 opacity-0 transition-all duration-200 group-hover/c:translate-x-0 group-hover/c:opacity-100" aria-hidden="true" />
                           </Link>
                           {category.children?.length ? (
                             <ul className="-mx-2 mt-2 grid gap-0.5">
-                              {category.children.slice(0, 3).map((child) => (
-                                <li key={child.id} className="min-w-0">
-                                  <Link
-                                    to={`/categories/${child.slug}`}
-                                    onClick={close}
-                                    title={child.name}
-                                    className="block truncate rounded-md px-2 py-1 text-[13.5px] text-muted-foreground transition-colors hover:bg-lapis-tint/60 hover:text-primary"
-                                  >
-                                    {child.name}
-                                  </Link>
-                                </li>
-                              ))}
+                              {category.children.slice(0, 3).map((child) => {
+                                const childName = categoryLabel(child, lang);
+                                return (
+                                  <li key={child.id} className="min-w-0">
+                                    <Link
+                                      to={`/categories/${child.slug}`}
+                                      onClick={close}
+                                      title={childName}
+                                      className="block truncate rounded-md px-2 py-1 text-[13.5px] text-muted-foreground transition-colors hover:bg-lapis-tint/60 hover:text-primary"
+                                    >
+                                      {childName}
+                                    </Link>
+                                  </li>
+                                );
+                              })}
                             </ul>
                           ) : null}
                         </li>

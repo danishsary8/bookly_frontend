@@ -115,5 +115,8 @@ export interface ReturnableItems {
 }
 
 /** GET /search/suggest: what the header search box lists while typing. */
-export type SearchSuggestions = Omit<Schemas["SearchSuggestions"], "books"> & { books: BookCard[] };
+export type SearchSuggestions = Omit<Schemas["SearchSuggestions"], "books" | "categories"> & {
+  books: BookCard[];
+  categories: Array<Schemas["SearchSuggestions"]["categories"][number] & { name_km?: string | null; name_zh?: string | null }>;
+};
 export type SearchInsightRow = Schemas["SearchInsightRow"];
